@@ -58,7 +58,7 @@ export function MonthHeatMap({
   const today = todayInSchool();
   return (
     <div className="grid gap-3">
-      <div className="overflow-hidden rounded-lg border bg-card" role="grid" aria-label={label}>
+      <div className="overflow-hidden rounded-xl bg-card shadow-card" role="grid" aria-label={label}>
         <div role="row" className="grid grid-cols-7 border-b bg-muted/40 text-xs font-medium text-muted-foreground">
           {WEEKDAY_ORDER.map((day) => (
             <div key={day} role="columnheader" className="px-2 py-1.5">

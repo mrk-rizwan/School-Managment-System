@@ -239,7 +239,8 @@ test('sign out posts logout and returns to the platform login', async ({ page })
     schools: [school('s1', 'Green Valley School', 'active')],
   });
   await page.goto('/platform/schools');
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: /^Account menu for / }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/platform\/login$/);
   expect(requests.some((r) => r.url().endsWith('/auth/logout') && r.method() === 'POST')).toBe(
     true,

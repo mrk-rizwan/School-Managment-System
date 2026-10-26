@@ -2,12 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { EyeIcon, KeyRoundIcon, LockIcon, LogOutIcon, PauseCircleIcon } from 'lucide-react';
+import { EyeIcon, KeyRoundIcon, LockIcon, PauseCircleIcon } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { ErrorState, LoadingState } from '@/components/page-states';
 import { SessionRedirects } from '@/components/session-redirects';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import type { MeDto } from '@/lib/api/school-contract';
 import { formatDateTime } from '@/lib/format';
 import { SCHOOL_PATHS, sessionRedirectFor, useSchoolMe, useSignOut } from '@/lib/school-session';
@@ -31,7 +30,7 @@ export function SchoolConsole({ children }: { children: React.ReactNode }) {
     );
   } else if (me.error && !sessionRedirectFor(me.error)) {
     body = (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-xl bg-card shadow-card">
         <ErrorState error={me.error} onRetry={() => void me.refetch()} />
       </div>
     );
@@ -45,23 +44,13 @@ export function SchoolConsole({ children }: { children: React.ReactNode }) {
         nav="school"
         capabilities={me.data?.capabilities ?? []}
         capacities={me.data?.capacities ?? []}
-        topBarEnd={
-          me.data && (
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="hidden truncate text-sm text-muted-foreground sm:inline">
-                {me.data.fullName}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={signOut.isPending}
-                onClick={() => signOut.mutate()}
-              >
-                <LogOutIcon />
-                Sign out
-              </Button>
-            </div>
-          )
+        account={
+          me.data && {
+            name: me.data.fullName,
+            accountHref: SCHOOL_PATHS.account,
+            onSignOut: () => signOut.mutate(),
+            signingOut: signOut.isPending,
+          }
         }
       >
         {body}
@@ -86,7 +75,7 @@ function SessionNotices({ me }: { me: MeDto }) {
   if (!me.passwordIsDefault && !blocked && me.school.status !== 'suspended' && !support) return null;
 
   return (
-    <div className="mb-6 grid gap-3">
+    <div className="mb-4 grid gap-4">
       {support && (
         <Alert role="status" data-testid="support-session-banner">
           <EyeIcon />

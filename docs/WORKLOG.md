@@ -164,6 +164,52 @@ done before slice 0 are not counted.
 
 ---
 
+## 2026-10-26 — UI restyle to the approved Polaris look, Phase 1 (foundation) — built, not committed, awaiting the owner's review
+
+The owner, CEO and senior developer approved the Shopify-admin (Polaris) visual language on
+2026-10-26; the skill `.claude/skills/asms-polaris-ui/` holds the tokens, component rules, screen
+map and approved mockups. Owner decisions: Polaris look, grouped sidebar, role-aware Home covering
+every module, mobile tab bar with icons and labels, near-black primary buttons; "ask before changing
+anything else about the look". Five UI phases: 1 foundation, 2 the mocked screens (Home, Students,
+Student record, Fee collection + receipt, Attendance register), 3 the other modules, 4 the platform
+console, 5 the Android app.
+
+**Phase 1 done (apps/web):** Polaris tokens in `app/globals.css` (the shadcn names kept and pointed
+at them; light only); Inter self-hosted from `app/fonts/` (latin subset, OFL) through
+`next/font/local`, CSP unchanged; every `components/ui` primitive restyled in place (button set with
+the old variant names as aliases, badge with tones and the progress glyph, card, table, dialog,
+menu, one field box shared by input/select/textarea, banner with title strip, dark bottom-centre
+toast); new `components/ui/sheet.tsx`; native checkboxes and radios styled once in the base layer;
+32 hand-made bordered "card" divs switched to the card look; the new frame in
+`components/app-shell.tsx` (dark top bar, ASMS mark, student search, inbox bell, account menu with
+sign-out; grouped sidebar from `lib/nav.ts` with sub-items under the current entry and Settings
+pinned at the bottom; family logins and the platform get a flat list); `PageHeader` extended (back
+arrow, badges); `components/save-bar.tsx` (contextual save bar: replaces the top bar, warns on tab
+close, holds sidebar navigation); a design guard in `apps/web/eslint.config.mjs` (raw colours and
+shadows, a second primitive, a second UI library).
+
+**Behaviour changes to know:** the top-bar search is students only (the only search the API has),
+shown to `student.view` holders, refuses identity numbers before any URL; `/students?q=` seeds the
+list's search. Staff-only pages (My attendance, My leave, My payslips, Academic structure, Calendar)
+no longer appear in a family login's sidebar (the API already refused them). Staff leave, Staff
+attendance, Mark corrections and Result reports are sub-items of Staff, Attendance and Results;
+the settings pages are sub-items of Settings. Sign out is in the account menu.
+
+**Tests:** typecheck and lint clean; full mocked Playwright suite 494/494 (first 4-worker run
+had 140 load timeouts on this PC; the single-worker re-run passed them); `next build` and the R16
+identity-bundle check pass. Three specs updated for the new nav (platform and school sign-out,
+User accounts and Custom roles under Settings). The `*-real` specs were not run (they need the
+test API). `e2e/fidelity.spec.ts` captures the shell at 1440 and 1280 when `ASMS_CAPTURE=1`;
+pixel baselines (`toHaveScreenshot`) come with Phase 2, generated in the Linux Playwright image so
+CI (Linux) can compare them.
+
+**Open:** `DESIGN-BRIEF.md`, cited by the skill, is not in the repository (its §5 sample data is
+missing); sidebar counts arrive with Home (Phase 2); the nav uses lucide outline icons per
+components.md while the mockup draws filled ones; `next-themes` is now unused (not removed, to
+leave the lockfile alone).
+
+---
+
 ## 2026-10-16/17 — Phase 5 close (slice 47) and the phase gate (Opus 5.5 builds, Fable 5.1 reviews) — DONE, phase gate PASS on `8cc75bd`
 
 **R357** — `apps/api/test/phase5/scripted-term.e2e-spec.ts` drives one term through the HTTP API

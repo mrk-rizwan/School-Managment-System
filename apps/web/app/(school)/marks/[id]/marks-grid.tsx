@@ -252,14 +252,14 @@ function MarksGrid({ data }: { data: AssessmentMarksDto }) {
         </Alert>
       )}
       {rows.length === 0 ? (
-        <div className="rounded-lg border bg-card">
+        <div className="rounded-xl bg-card shadow-card">
           <EmptyState
             title="No students"
             description="Nobody was on roll in this section on the test's date."
           />
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="overflow-x-auto rounded-xl bg-card shadow-card">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">

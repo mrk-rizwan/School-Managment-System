@@ -163,7 +163,7 @@ export function ReportRowsTable({
   emptyText?: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div className="overflow-x-auto rounded-xl bg-card shadow-card">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -210,7 +210,7 @@ export function SummaryLines({
   lines: readonly { label: string; amount: number; note?: string; strong?: boolean }[];
 }) {
   return (
-    <dl className="divide-y rounded-lg border bg-card text-sm">
+    <dl className="divide-y rounded-xl bg-card shadow-card text-sm">
       {lines.map((line) => (
         <div key={line.label} className="flex items-baseline justify-between gap-4 px-4 py-2.5">
           <dt className={cn(line.strong ? 'font-medium' : 'text-muted-foreground')}>

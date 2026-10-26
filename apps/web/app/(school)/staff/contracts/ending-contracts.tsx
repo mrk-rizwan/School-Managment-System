@@ -44,7 +44,7 @@ export function EndingContracts() {
             </StateCard>
           ) : (
             <div className="grid gap-3">
-              <div className="overflow-x-auto rounded-lg border bg-card" data-testid="contracts.ending">
+              <div className="overflow-x-auto rounded-xl bg-card shadow-card" data-testid="contracts.ending">
                 <Table>
                   <TableHeader>
                     <TableRow>

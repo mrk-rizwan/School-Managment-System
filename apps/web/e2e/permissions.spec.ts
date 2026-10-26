@@ -235,14 +235,15 @@ const calls = (requests: Request[], method: string, path: string) =>
 // ---- Nav ----
 
 test('nav: office staff see Custom roles; a teacher does not', async ({ page }) => {
+  // Settings pages are listed under the Settings entry while one of them is open.
   await mockApi(page, { me: OFFICE_ME });
-  await page.goto('/account');
+  await page.goto('/academics');
   await expect(page.getByRole('link', { name: 'Custom roles' })).toBeVisible();
 
   await page.unrouteAll();
   await mockApi(page, { me: TEACHER_ME });
   await page.reload();
-  await expect(page.getByRole('link', { name: 'Your account' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Academic structure' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Custom roles' })).toHaveCount(0);
 });
 

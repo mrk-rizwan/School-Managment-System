@@ -157,7 +157,7 @@ function Statement({ data, chosenBasis }: { data: FinancialStatementDto; chosenB
           <EmptyState title="Nothing in this window" />
         </StateCard>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="overflow-x-auto rounded-xl bg-card shadow-card">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">

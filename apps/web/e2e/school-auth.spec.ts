@@ -209,7 +209,9 @@ test.describe('sign in', () => {
     );
 
     // Sidebar from GET /me's capabilities: office staff manage accounts, not school settings.
+    // Settings pages are listed under the Settings entry while one of them is open.
     const nav = page.getByRole('navigation');
+    await nav.getByRole('link', { name: 'Settings', exact: true }).click();
     await expect(nav.getByRole('link', { name: 'User accounts' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Your account' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'School settings' })).toHaveCount(0);
@@ -284,7 +286,8 @@ test.describe('sign in', () => {
   test('sign out posts logout and returns to sign in', async ({ page }) => {
     const requests = await mockSchoolApi(page, { me: PRINCIPAL_ME });
     await open(page, '/account');
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('button', { name: /^Account menu for / }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/login$/);
     expect(posted(requests, '/auth/logout')).toHaveLength(1);
   });

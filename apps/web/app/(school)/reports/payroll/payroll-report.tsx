@@ -57,7 +57,7 @@ export function PayrollReport() {
       </div>
       <ReportStates query={report}>
         {(data) => (
-          <div className="overflow-x-auto rounded-lg border bg-card">
+          <div className="overflow-x-auto rounded-xl bg-card shadow-card">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

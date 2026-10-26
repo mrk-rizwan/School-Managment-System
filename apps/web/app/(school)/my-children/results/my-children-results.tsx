@@ -23,7 +23,7 @@ export function MyChildrenResultsList() {
         <li key={child.studentId}>
           <Link
             href={`/my-children/${child.studentId}/results`}
-            className="flex items-center justify-between rounded-lg border bg-card px-4 py-3 text-sm font-medium transition-colors hover:bg-muted"
+            className="flex items-center justify-between rounded-xl bg-card shadow-card px-4 py-3 text-sm font-medium transition-colors hover:bg-muted"
           >
             {child.fullName}
             <ChevronRightIcon className="size-4 text-muted-foreground" aria-hidden />

@@ -2,13 +2,20 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * The ASMS design tokens: the Polaris 13.9.5 light palette the owner approved on 2026-10-26
+ * (.claude/skills/asms-polaris-ui/references/tokens.md). This file is the only place a colour,
+ * shadow or type size is written as a value; components use the utilities these tokens generate.
+ * The shadcn variable names (--background, --card, --primary, ...) are kept and pointed at the
+ * Polaris values, so every existing primitive takes the look without a second set.
+ * Light only: there is no dark theme.
+ */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -39,92 +46,231 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@theme {
+  /* surfaces */
+  --color-frame: #1A1A1A;
+  --color-canvas: #F1F1F1;
+  --color-nav: #EBEBEB;
+  --color-nav-hover: #F1F1F1;
+  --color-nav-selected: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #F7F7F7;
+  --color-surface-active: #F3F3F3;
+  --color-surface-selected: #F1F1F1;
+  --color-surface-secondary: #F7F7F7;
+  --color-surface-inverse: #303030;
+  --color-fill-secondary: #F1F1F1;
+  --color-fill-tertiary: #E3E3E3;
+  --color-fill-transparent: rgb(0 0 0 / 0.06);
+  --color-fill-transparent-hover: rgb(0 0 0 / 0.05);
+  --color-fill-transparent-selected: rgb(0 0 0 / 0.08);
+  --color-on-frame-hover: rgb(255 255 255 / 0.11);
+
+  /* text, icon, border */
+  --color-text: #303030;
+  --color-text-secondary: #616161;
+  --color-text-disabled: #B5B5B5;
+  --color-text-link: #005BD3;
+  --color-text-inverse: #E3E3E3;
+  --color-text-inverse-secondary: #B5B5B5;
+  --color-icon: #4A4A4A;
+  --color-icon-secondary: #8A8A8A;
+  --color-border-secondary: #EBEBEB;
+  --color-border-tertiary: #CCCCCC;
+  --color-border-inverse: #616161;
+  --color-border-focus: #005BD3;
+  --color-input-bg: #FDFDFD;
+  --color-input-border: #8A8A8A;
+  --color-kbd: #4A4A4A;
+  --color-kbd-text: #CCCCCC;
+  --color-notify: #E51C00;
+  --color-avatar: #2E7D5B;
+
+  /* primary button: near-black, not a brand colour */
+  --color-primary-hover: #1A1A1A;
+
+  /* status: badge background / text, plus banner surfaces and icons */
+  --color-success-bg: #AFFEBF;
+  --color-success-text: #014B40;
+  --color-success-fill: #047B5D;
+  --color-success-surface: #CDFED4;
+  --color-info-bg: #D5EBFF;
+  --color-info-text: #003A5A;
+  --color-info-surface: #EAF4FF;
+  --color-info-icon: #0094D5;
+  --color-info-strip: #91D0FF;
+  --color-info-strip-text: #002133;
+  --color-caution-bg: #FFEB78;
+  --color-caution-text: #4F4700;
+  --color-warning-bg: #FFD6A4;
+  --color-warning-text: #5E4200;
+  --color-warning-surface: #FFF1E3;
+  --color-warning-icon: #B28400;
+  --color-warning-strip: #FFB800;
+  --color-warning-strip-text: #251A00;
+  --color-critical-bg: #FED1D7;
+  --color-critical-text: #8E0B21;
+  --color-critical-fill: #C70A24;
+  --color-critical-surface: #FEE8EB;
+  --color-critical-icon: #E22C38;
+  --color-neutral-bg: #E3E3E3;
+  --color-neutral-text: #303030;
+  --color-success-strip-text: #FAFFFB;
+
+  /* charts */
+  --color-viz-primary: #4BB4E8;
+  --color-viz-primary-fill: rgb(75 180 232 / 0.10);
+  --color-viz-compare: #A6D9F3;
+  --color-viz-grid: #EBEBEB;
+
+  /* type: 12 captions, 13 UI text (Polaris body), 14 fields and sentences, 16, 20 titles */
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-brand: 18px;
+  --text-brand--line-height: 24px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 24px;
+  --font-weight-normal: 450;
+  --font-weight-medium: 550;
+  --font-weight-semibold: 650;
+  --font-weight-bold: 700;
+
+  /* radius: 4 small, 6 segment, 8 controls, 12 cards and popovers */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+  --radius-full: 9999px;
+
+  /* shadows */
+  --shadow-card: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(0 0 0 / 0.08);
+  --shadow-bevel: 1px 0 0 0 rgb(0 0 0 / 0.13) inset, -1px 0 0 0 rgb(0 0 0 / 0.13) inset,
+    0 -1px 0 0 rgb(0 0 0 / 0.17) inset, 0 1px 0 0 rgb(204 204 204 / 0.5) inset;
+  --shadow-popover: 0 8px 16px -4px rgb(26 26 26 / 0.22), 0 0 0 1px rgb(0 0 0 / 0.08);
+  --shadow-modal: 0 12px 20px -8px rgb(26 26 26 / 0.24), 0 0 0 1px rgb(0 0 0 / 0.08);
+  --shadow-button: 0 -1px 0 0 #B5B5B5 inset, 0 0 0 1px rgb(0 0 0 / 0.1) inset, 0 0.5px 0 1.5px #FFFFFF inset;
+  --shadow-button-hover: 0 1px 0 0 #EBEBEB inset, -1px 0 0 0 #EBEBEB inset, 1px 0 0 0 #EBEBEB inset,
+    0 -1px 0 0 #CCCCCC inset;
+  --shadow-button-active: -1px 0 1px 0 rgb(26 26 26 / 0.122) inset, 1px 0 1px 0 rgb(26 26 26 / 0.122) inset,
+    0 2px 1px 0 rgb(26 26 26 / 0.2) inset;
+  --shadow-button-primary: 0 -1px 0 1px rgb(0 0 0 / 0.8) inset, 0 0 0 1px #303030 inset,
+    0 0.5px 0 1.5px rgb(255 255 255 / 0.25) inset;
+  --shadow-button-primary-hover: 0 1px 0 0 rgb(255 255 255 / 0.24) inset, 1px 0 0 0 rgb(255 255 255 / 0.2) inset,
+    -1px 0 0 0 rgb(255 255 255 / 0.2) inset, 0 -1px 0 0 #000000 inset, 0 -1px 0 1px #1A1A1A;
+  --shadow-button-critical: 0 -1px 0 1px rgb(142 31 11 / 0.8) inset, 0 0 0 1px rgb(181 38 11 / 0.8) inset,
+    0 0.5px 0 1.5px rgb(255 255 255 / 0.349) inset;
+  --shadow-button-light: 0 -1px 0 0 #B5B5B5 inset, 0 0.5px 0 1.5px #FFFFFF inset;
+  --shadow-button-dark:0 0 0 1px #4A4A4A inset, 0 1px 0 0 rgb(255 255 255 / 0.08) inset;
+  --shadow-nav-selected: 0 1px 0 0 rgb(0 0 0 / 0.04);
+  --shadow-focus: 0 0 0 1px #005BD3, 0 0 0 3px rgb(0 91 211 / 0.25);
+
+  /* the subtle top-lit gradient on filled buttons */
+  --gradient-button: linear-gradient(180deg, rgb(48 48 48 / 0) 63.53%, rgb(255 255 255 / 0.15) 100%);
+
+  /* layout */
+  --spacing-topbar: 56px;
+  --spacing-sidebar: 240px;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.48 0.15 258);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.62 0.12 258);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.48 0.15 258);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.7 0.13 258);
-  --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.7 0.13 258);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #F1F1F1;
+  --foreground: #303030;
+  --card: #FFFFFF;
+  --card-foreground: #303030;
+  --popover: #FFFFFF;
+  --popover-foreground: #303030;
+  --primary: #303030;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1F1F1;
+  --secondary-foreground: #303030;
+  --muted: #F7F7F7;
+  --muted-foreground: #616161;
+  --accent: #F7F7F7;
+  --accent-foreground: #303030;
+  --destructive: #8E0B21;
+  --border: #E3E3E3;
+  --input: #8A8A8A;
+  --ring: #005BD3;
+  --chart-1: #4BB4E8;
+  --chart-2: #A6D9F3;
+  --chart-3: #047B5D;
+  --chart-4: #B28400;
+  --chart-5: #C70A24;
+  --radius: 8px;
+  --sidebar: #EBEBEB;
+  --sidebar-foreground: #303030;
+  --sidebar-primary: #303030;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FAFAFA;
+  --sidebar-accent-foreground: #303030;
+  --sidebar-border: #E3E3E3;
+  --sidebar-ring: #005BD3;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    font-feature-settings: "calt" 1, "cv05" 1;
+  }
+  body {
+    @apply bg-background text-sm font-normal text-foreground;
+  }
+  a {
+    @apply text-text-link;
+  }
+
+  /*
+   * The one checkbox and radio: native inputs drawn in the Polaris look, so every form keeps the
+   * browser's keyboard and screen-reader behaviour and no call site changes.
+   */
+  input[type="checkbox"],
+  input[type="radio"] {
+    appearance: none;
+    @apply inline-grid size-4 shrink-0 cursor-pointer place-content-center border-[0.66px] border-input-border bg-input-bg align-middle transition-colors;
+  }
+  input[type="checkbox"] {
+    @apply rounded-sm;
+  }
+  input[type="radio"] {
+    @apply rounded-full;
+  }
+  input[type="checkbox"]:checked,
+  input[type="checkbox"]:indeterminate,
+  input[type="radio"]:checked {
+    @apply border-primary bg-primary;
+  }
+  input[type="checkbox"]:checked::after {
+    content: "";
+    @apply h-1 w-2 -translate-y-px -rotate-45 border-b-[1.75px] border-l-[1.75px] border-primary-foreground;
+  }
+  input[type="checkbox"]:indeterminate::after {
+    content: "";
+    @apply h-[1.75px] w-2 rounded-[1px] bg-primary-foreground;
+  }
+  input[type="radio"]:checked::after {
+    content: "";
+    @apply size-1.5 rounded-full bg-primary-foreground;
+  }
+  input[type="checkbox"]:focus-visible,
+  input[type="radio"]:focus-visible {
+    @apply shadow-focus outline-none;
+  }
+  input[type="checkbox"]:disabled,
+  input[type="radio"]:disabled {
+    @apply cursor-not-allowed opacity-50;
   }
 }

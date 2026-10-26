@@ -53,7 +53,7 @@ export function ExpensesReport() {
             </p>
             <section className="grid gap-2">
               <h2 className="text-sm font-medium">At or below the approval threshold, by recorder</h2>
-              <div className="overflow-x-auto rounded-lg border bg-card">
+              <div className="overflow-x-auto rounded-xl bg-card shadow-card">
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">

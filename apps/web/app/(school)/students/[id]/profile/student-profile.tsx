@@ -168,7 +168,7 @@ function Section({ title, badge, children }: { title: string; badge?: React.Reac
         <h2 className="text-sm font-medium">{title}</h2>
         {badge}
       </div>
-      <div className="grid gap-2 rounded-lg border bg-card p-4 print:border-0 print:p-0">{children}</div>
+      <div className="grid gap-2 rounded-xl bg-card shadow-card p-4 print:border-0 print:p-0">{children}</div>
     </section>
   );
 }

@@ -135,7 +135,7 @@ export function RegisterSheet({ view }: { view: RegisterViewDto }) {
 
   if (view.roster.length === 0) {
     return (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-xl bg-card shadow-card">
         <EmptyState title="No children on this register" description="Nobody was on roll in this section on this date." />
       </div>
     );
@@ -171,7 +171,7 @@ export function RegisterSheet({ view }: { view: RegisterViewDto }) {
         </Alert>
       )}
 
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      <div className="overflow-x-auto rounded-xl bg-card shadow-card">
         <Table aria-describedby={editable ? 'register-keys' : undefined}>
           <TableHeader>
             <TableRow className="hover:bg-transparent">

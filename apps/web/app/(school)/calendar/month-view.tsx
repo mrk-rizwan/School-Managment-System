@@ -131,7 +131,7 @@ function MonthGrid({
 }) {
   const weeks = monthGrid(month);
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
+    <div className="overflow-hidden rounded-xl bg-card shadow-card">
       <div className="grid grid-cols-7 border-b bg-muted/40 text-xs font-medium text-muted-foreground">
         {WEEKDAY_ORDER.map((day) => (
           <div key={day} className="px-2 py-1.5">

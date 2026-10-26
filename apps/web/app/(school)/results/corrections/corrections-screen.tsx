@@ -73,7 +73,7 @@ export function CorrectionsScreen() {
       <QueryStates query={list} loadingRows={6}>
         {(page) =>
           page.data.length === 0 ? (
-            <div className="rounded-lg border bg-card">
+            <div className="rounded-xl bg-card shadow-card">
               <EmptyState
                 title={state === 'pending' ? 'Nothing waiting' : 'None yet'}
                 description={
@@ -152,7 +152,7 @@ function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
   });
   const busy = approve.isPending || reject.isPending || withdraw.isPending;
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div className="overflow-x-auto rounded-xl bg-card shadow-card">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

@@ -214,7 +214,7 @@ function StaffDaySheet({ date }: { date: string }) {
         </Alert>
       )}
 
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      <div className="overflow-x-auto rounded-xl bg-card shadow-card">
         {list.error ? (
           isPermissionDenied(list.error) ? (
             <NoPermissionState />

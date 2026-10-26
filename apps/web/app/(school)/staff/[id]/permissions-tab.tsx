@@ -132,7 +132,7 @@ export function PermissionsTab({ staff, userId }: { staff: StaffDto; userId: str
 function Column({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col rounded-lg border bg-card">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col rounded-xl bg-card shadow-card">
       <h2 id={id} className="flex items-baseline justify-between border-b px-4 py-3 text-sm font-semibold">
         {title}
         <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span>

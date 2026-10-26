@@ -246,7 +246,7 @@ function SectionSummary({ report }: { report: SectionSummaryReportDto }) {
 
 function Tile({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
-    <div className="rounded-lg border bg-card px-4 py-3">
+    <div className="rounded-xl bg-card shadow-card px-4 py-3">
       <div className="text-sm text-muted-foreground">{label}</div>
       <div className="text-xl font-semibold tabular-nums" data-testid={testId}>
         {value}

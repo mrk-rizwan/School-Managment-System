@@ -2,10 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { LogOutIcon } from 'lucide-react';
 import { AppShell } from '@/components/app-shell';
 import { ErrorState, LoadingState } from '@/components/page-states';
-import { Button } from '@/components/ui/button';
 import { nextPathFor, PLATFORM_PATHS, sessionRedirectFor, usePlatformMe, useSignOut } from '@/lib/platform-session';
 
 /**
@@ -28,7 +26,7 @@ export function PlatformConsole({ children }: { children: React.ReactNode }) {
   if (ready) body = children;
   else if (me.error && !sessionRedirectFor(me.error)) {
     body = (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-xl bg-card shadow-card">
         <ErrorState error={me.error} onRetry={() => void me.refetch()} />
       </div>
     );
@@ -38,23 +36,12 @@ export function PlatformConsole({ children }: { children: React.ReactNode }) {
     <AppShell
       title="ASMS Platform"
       nav="platform"
-      topBarEnd={
-        me.data && (
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="hidden truncate text-sm text-muted-foreground sm:inline">
-              {me.data.email}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={signOut.isPending}
-              onClick={() => signOut.mutate()}
-            >
-              <LogOutIcon />
-              Sign out
-            </Button>
-          </div>
-        )
+      account={
+        me.data && {
+          name: me.data.email,
+          onSignOut: () => signOut.mutate(),
+          signingOut: signOut.isPending,
+        }
       }
     >
       {body}

@@ -200,7 +200,7 @@ export function AudiencePicker({
                 data-testid="audience-chip"
                 data-invalid={refused ? true : undefined}
                 className={cn(
-                  'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-1.5 text-sm',
+                  'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-card shadow-card px-3 py-1.5 text-sm',
                   refused && 'border-destructive',
                 )}
               >

@@ -150,7 +150,7 @@ function SimpleTable({
   empty: string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
+    <div className="overflow-x-auto rounded-xl bg-card shadow-card">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

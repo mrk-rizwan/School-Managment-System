@@ -59,7 +59,7 @@ export function PunchesDay() {
       {!valid ? (
         <p className="text-sm text-destructive">Choose a date that is not in the future.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
+        <div className="overflow-x-auto rounded-xl bg-card shadow-card">
           {punches.error ? (
             isPermissionDenied(punches.error) ? (
               <NoPermissionState />

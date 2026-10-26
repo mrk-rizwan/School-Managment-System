@@ -53,7 +53,7 @@ export function ApprovalsBoard() {
 
 function Tile({ label, value, detail, href, testId }: { label: string; value: React.ReactNode; detail?: string; href: string; testId: string }) {
   return (
-    <Link href={href} className="rounded-lg border bg-card p-4 transition-colors hover:bg-muted/50" data-testid={`approvals.tile.${testId}`}>
+    <Link href={href} className="rounded-xl bg-card shadow-card p-4 transition-colors hover:bg-muted/50" data-testid={`approvals.tile.${testId}`}>
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       {detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}

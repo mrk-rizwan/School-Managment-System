@@ -30,7 +30,7 @@ export function CheckboxField<T extends FieldValues>({
           <input
             id={id}
             type="checkbox"
-            className="mt-0.5 size-4 accent-primary disabled:opacity-50"
+            className="mt-0.5"
             checked={Boolean(field.value)}
             disabled={disabled}
             onChange={(event) => field.onChange(event.target.checked)}

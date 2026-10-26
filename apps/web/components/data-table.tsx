@@ -115,7 +115,7 @@ export function DataTable<TData extends object>({
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id} className="hover:bg-transparent">
               {group.headers.map((header) => (
-                <TableHead key={header.id} className="px-4 text-muted-foreground">
+                <TableHead key={header.id}>
                   {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                 </TableHead>
               ))}
@@ -127,7 +127,7 @@ export function DataTable<TData extends object>({
             ? Array.from({ length: Math.min(limit, 8) }, (_, i) => (
                 <TableRow key={i} className="hover:bg-transparent">
                   {columns.map((_, j) => (
-                    <TableCell key={j} className="px-4">
+                    <TableCell key={j}>
                       <Skeleton className="h-4 w-full max-w-40" />
                     </TableCell>
                   ))}
@@ -136,7 +136,7 @@ export function DataTable<TData extends object>({
             : rows.map((row) => (
                 <TableRow key={row.id}>
                   {row.getAllCells().map((cell) => (
-                    <TableCell key={cell.id} className="px-4">
+                    <TableCell key={cell.id}>
                       <table.FlexRender cell={cell} />
                     </TableCell>
                   ))}
@@ -171,7 +171,7 @@ export function TablePagination({
   const first = total === 0 ? 0 : (page - 1) * limit + 1;
   const last = Math.min(page * limit, total);
   return (
-    <div className="flex items-center justify-between gap-4 border-t px-4 py-3 text-sm text-muted-foreground">
+    <div className="flex items-center justify-between gap-4 rounded-b-xl border-t border-border-secondary bg-surface-secondary px-3 py-2 text-xs text-text-secondary">
       <span aria-live="polite">{loading ? 'Loading…' : `Showing ${first}–${last} of ${total}`}</span>
       <div className="flex items-center gap-2">
         <span className="hidden sm:inline">
@@ -226,7 +226,7 @@ export function SortHeader<F extends string>({
   return (
     <button
       type="button"
-      className="-mx-1 inline-flex items-center gap-1 rounded px-1 font-medium hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 font-medium hover:text-text focus-visible:outline-2 focus-visible:outline-border-focus"
       onClick={() => onSort(direction === 'ascending' ? `-${field}` : field)}
     >
       {label}
@@ -275,5 +275,5 @@ export function MissingBadge({ children }: { children: React.ReactNode }) {
 }
 
 function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="overflow-hidden rounded-lg border bg-card">{children}</div>;
+  return <div className="overflow-hidden rounded-xl bg-card shadow-card">{children}</div>;
 }

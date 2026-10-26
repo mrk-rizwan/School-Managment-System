@@ -316,7 +316,7 @@ function YearGrid({
       {canManage && year.status === 'closed' && (
         <p className="mb-4 text-sm text-muted-foreground">This year is closed: its amounts can no longer change.</p>
       )}
-      <div className="overflow-hidden rounded-lg border bg-card">{body}</div>
+      <div className="overflow-hidden rounded-xl bg-card shadow-card">{body}</div>
 
       <Dialog open={setting !== null} onOpenChange={(next) => !next && setSetting(null)}>
         <DialogContent>

@@ -59,7 +59,7 @@ export function InboxList() {
             ))}
           </FilterSelect>
         </div>
-        <div className="overflow-hidden rounded-lg border bg-card">
+        <div className="overflow-hidden rounded-xl bg-card shadow-card">
           {inbox.error ? (
             isPermissionDenied(inbox.error) ? (
               <NoPermissionState />

@@ -127,7 +127,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
 
 /** The bordered card a state is shown in when it stands in for a whole screen. */
 export function StateCard({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-lg border bg-card">{children}</div>;
+  return <div className="rounded-xl bg-card shadow-card">{children}</div>;
 }
 
 /** The part of a TanStack Query result `QueryStates` reads. */

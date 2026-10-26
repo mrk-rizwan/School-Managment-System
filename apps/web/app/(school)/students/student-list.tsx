@@ -5,6 +5,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
 import { PlusIcon, SearchIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useId, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
 import { DataTable, SortHeader, type DataTableFeatures } from '@/components/data-table';
@@ -54,7 +55,14 @@ export function StudentList() {
   const { can } = useCapabilities();
   const canAdmit = can(Capability.STUDENT_CREATE);
   const [sort, setSort] = useState<StudentSort>('fullName');
-  const [search, setSearch] = useState('');
+  // The top bar's search arrives as ?q= (never an identity number: the top bar refuses those).
+  const asked = useSearchParams().get('q') ?? '';
+  const [search, setSearch] = useState(asked);
+  const [lastAsked, setLastAsked] = useState(asked);
+  if (asked !== lastAsked) {
+    setLastAsked(asked);
+    setSearch(asked);
+  }
   const [status, setStatus] = useState<StudentStatus | ''>('active');
   const [placement, setPlacement] = useState<Placement>(NO_PLACEMENT);
   const [hasLogin, setHasLogin] = useState<Flag>('');
