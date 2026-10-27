@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ali Raza · Students · ASMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="asms-polaris.css">
+<script src="asms.js"></script>
+<style>
+.ledger{width:100%;border-collapse:collapse}
+.ledger td{padding:8px 0;border-top:1px solid var(--p-color-border-secondary);vertical-align:middle}
+.ledger tr:first-child td{border-top:0}
+.ledger td.r{text-align:right}
+.ledger .term{font-weight:550}
+.ledger .sub{font-size:12px;color:var(--p-color-text-secondary)}
+.res td{padding:6px 0}
+.side h3{font-size:13px;font-weight:650;margin:0}
+.side .sub-h{font-size:13px;font-weight:650;margin:16px 0 4px}
+.copyline{display:flex;align-items:center;gap:6px}
+.copyline .ic{width:16px;height:16px;color:#8A8A8A}.copyline .ic svg{width:16px;height:16px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span data-mark></span><span class="word">asms</span></div>
+  <div class="search"><span data-i="search"></span><span class="sph">Search students, guardians, receipts</span><span class="kbd"><b>⌘</b><b>K</b></span></div>
+  <div class="tb-right">
+    <span class="tb-icon"><span data-i="bell"></span><span class="dot"></span></span>
+    <span class="tb-user"><span class="avatar">GV</span>Green Valley School</span>
+  </div>
+</header>
+<div class="frame">
+  <nav class="nav">
+    <a href="home.html"><span data-i="home"></span>Home</a>
+    <a class="on" href="students.html"><span data-i="students"></span>Students</a>
+    <a class="sub" href="#">Guardians</a>
+    <a class="sub" href="#">Documents</a>
+    <a class="sub" href="#">Certificates</a>
+    <a href="#"><span data-i="admissions"></span>Admissions<span class="count">4</span></a>
+    <a href="attendance.html"><span data-i="attendance"></span>Attendance</a>
+    <a href="fee-collect.html"><span data-i="fees"></span>Fees<span class="count">12</span></a>
+    <a href="#"><span data-i="results"></span>Results</a>
+    <a href="#"><span data-i="timetable"></span>Timetable</a>
+    <a href="#"><span data-i="staff"></span>Staff</a>
+    <a href="#"><span data-i="messages"></span>Messages</a>
+    <a href="#"><span data-i="reports"></span>Reports</a>
+    <div class="section">Daily desks <span data-i="chevright"></span></div>
+    <a href="fee-collect.html"><span data-i="cash"></span>Fee counter</a>
+    <a href="#"><span data-i="slip"></span>Deposit slips</a>
+    <a href="#"><span data-i="approvals"></span>Approvals<span class="count">7</span></a>
+    <div class="section">Campus <span data-i="chevright"></span></div>
+    <a href="#"><span data-i="transport"></span>Transport</a>
+    <a href="#"><span data-i="calendar"></span>Calendar</a>
+    <div class="spacer"></div>
+    <a href="#"><span data-i="settings"></span>Settings</a>
+  </nav>
+  <main class="main">
+    <div class="page">
+      <div class="ph">
+        <a class="back" href="students.html"><span data-i="back"></span></a>
+        <div class="title-wrap">
+          <h1>Ali Raza</h1>
+          <span class="badge success">Active</span>
+          <span class="badge critical"><span class="pip"></span>Fee overdue</span>
+        </div>
+        <div class="actions">
+          <span class="btn">Print profile</span>
+          <span class="btn">More actions <span data-i="chevdown"></span></span>
+          <a class="btn primary" href="fee-collect.html">Collect fee</a>
+          <span class="pager"><span class="btn"><span data-i="chevleft"></span></span><span class="btn"><span data-i="chevright"></span></span></span>
+        </div>
+      </div>
+
+      <div class="layout">
+        <div class="primary">
+          <div class="card sum-strip">
+            <div><div class="k">Outstanding</div><div class="v">Rs 8,800</div></div>
+            <div><div class="k">Attendance this term</div><div class="v">94.2%</div></div>
+            <div><div class="k">Last result</div><div class="v">78% · A</div></div>
+            <div><div class="k">Student since</div><div class="v">Apr 2019</div></div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head"><h2>Fee ledger</h2><span style="display:flex;gap:12px"><a class="link">View statement</a><a class="link">Add charge</a></span></div>
+            <table class="ledger">
+              <tr><td><div class="term">October 2026</div><div class="sub">Tuition Rs 6,500 · Mid-term exam Rs 1,500 · Computer lab Rs 800 · due 10 Oct</div></td><td class="r"><span class="badge critical"><span class="pip"></span>Overdue</span></td><td class="r money" style="width:96px;font-weight:550">Rs 8,800</td></tr>
+              <tr><td><div class="term">September 2026</div><div class="sub">Tuition · paid 12 Sep at counter · R-2026-03977</div></td><td class="r"><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r money">Rs 6,500</td></tr>
+              <tr><td><div class="term">August 2026</div><div class="sub">Tuition + annual charges · paid 9 Aug by JazzCash · R-2026-03104</div></td><td class="r"><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r money">Rs 11,500</td></tr>
+              <tr><td><div class="term">July 2026</div><div class="sub">Summer vacation · tuition, 50% concession</div></td><td class="r"><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r money">Rs 3,250</td></tr>
+            </table>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head"><h2>Recent attendance</h2><span class="muted" style="font-size:12px">October · 20 of 22 days present · 1 late</span></div>
+            <div class="att-strip" id="att"></div>
+            <div class="att-days" id="attd"></div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head"><h2>Results</h2><a class="link">Report card</a></div>
+            <table class="ledger res">
+              <tr><td><div class="term">First term 2026</div><div class="sub">Published 2 Oct · position 6 of 32</div></td><td class="r"><span class="badge success">Passed</span></td><td class="r money" style="width:96px;font-weight:550">78% · A</td></tr>
+              <tr><td><div class="term">Annual exam 2025 (Class 8)</div><div class="sub">Promoted to Class 9 · position 9 of 34</div></td><td class="r"><span class="badge">Promoted</span></td><td class="r money">74% · B+</td></tr>
+            </table>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 12px"><h2 style="font-size:14px;margin:0;font-weight:650">Timeline</h2><label class="muted" style="display:flex;gap:8px;align-items:center;font-size:13px"><span class="check on"></span>Show comments</label></div>
+            <div class="comment-box">
+              <div class="row"><span class="avatar" style="background:#5C6AC4;width:32px;height:32px;border-radius:50%">SR</span><span class="muted" style="flex:1">Leave a note…</span></div>
+              <div class="tools"><span class="btn tertiary icon"><span data-i="emoji"></span></span><span class="btn tertiary icon"><span data-i="mention"></span></span><span class="btn tertiary icon"><span data-i="attach"></span></span><span class="btn" style="margin-left:auto;opacity:.6">Post</span></div>
+            </div>
+            <p class="help" style="text-align:right;margin:6px 0 0;font-size:12px">Only staff can see notes</p>
+            <div class="timeline">
+              <div class="tl-date">Today</div>
+              <div class="tl-item"><span class="tl-dot"><i></i></span><div class="tl-body"><span class="t">Marked <b>present</b> in 9-A by Ms Hina Javed</span><span class="time">8:04 AM</span></div></div>
+              <div class="tl-item"><span class="tl-dot"><i></i></span><div class="tl-body"><span class="t">Fee reminder for Rs 8,800 sent to Asghar Raza on WhatsApp · <span class="muted">Delivered</span></span><span class="time">7:30 AM</span></div></div>
+              <div class="tl-date">22 October</div>
+              <div class="tl-item"><span class="tl-dot"><i style="background:#303030"></i></span><div class="tl-body"><span class="t"><b>Sadia Rehman</b> (Principal) left a note: “Father called; will clear October dues by month end. No late fee waiver.”</span><span class="time">11:12 AM</span></div></div>
+              <div class="tl-item"><span class="tl-dot"><i></i></span><div class="tl-body"><span class="t">Marked <b>absent</b> in 9-A · SMS sent to guardian</span><span class="time">8:09 AM</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="card card-pad">
+            <div class="card-head" style="margin-bottom:8px"><h3>Guardian</h3><span class="btn tertiary icon" style="height:24px"><span data-i="more"></span></span></div>
+            <a class="link" href="#">Asghar Raza</a><div class="muted">Father · 2 children at school</div>
+            <div class="sub-h">Contact information</div>
+            <div class="copyline"><span>0300 482 7715</span><span data-i="copy"></span></div>
+            <div style="margin-top:4px"><span class="badge success">WhatsApp</span> <span class="muted" style="font-size:12px;margin-left:4px">messages go to WhatsApp</span></div>
+            <div class="muted" style="margin-top:4px">CNIC 35202-4471923-5</div>
+            <div class="sub-h">Address</div>
+            <div>House 41, Street 7<br>Gulberg III, Lahore</div>
+            <div class="sub-h">Sibling</div>
+            <a class="link" href="#">Sara Raza</a> <span class="muted">· 5-B</span>
+          </div>
+          <div class="card card-pad">
+            <div class="card-head" style="margin-bottom:8px"><h3>Class and section</h3><span class="btn tertiary icon" style="height:24px"><span data-i="pencil"></span></span></div>
+            <div class="line-row"><span class="muted">Class</span><span>9-A · Science</span></div>
+            <div class="line-row"><span class="muted">Roll no.</span><span>14</span></div>
+            <div class="line-row"><span class="muted">Class teacher</span><span>Ms Hina Javed</span></div>
+            <div class="line-row"><span class="muted">Admission no.</span><span>GVS-0231</span></div>
+            <div class="line-row"><span class="muted">B-Form</span><span>35202-9915320-7</span></div>
+            <div class="line-row"><span class="muted">Transport</span><span>Route 3 · Gulberg</span></div>
+          </div>
+          <div class="card card-pad">
+            <div class="card-head" style="margin-bottom:8px"><h3>Tags</h3><span class="btn tertiary icon" style="height:24px"><span data-i="pencil"></span></span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="tag">Sibling discount<span class="x" data-i="x"></span></span><span class="tag">Science group<span class="x" data-i="x"></span></span><span class="tag">Van route 3<span class="x" data-i="x"></span></span></div>
+          </div>
+          <div class="card card-pad">
+            <div class="card-head" style="margin-bottom:8px"><h3>Notes</h3><span class="btn tertiary icon" style="height:24px"><span data-i="pencil"></span></span></div>
+            <div>Carries an asthma inhaler. Sits in the front row (eyesight).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var d=[['1','p'],['2','p'],['3','p'],['5','p'],['6','p'],['7','p'],['8','p'],['9','l'],['10','p'],['12','p'],['13','p'],['14','p'],['15','p'],['16','p'],['17','p'],['19','p'],['20','p'],['21','p'],['22','a'],['23','p'],['24','p'],['26','p']];
+  var s='',t='';d.forEach(function(x){s+='<span class="att-cell '+x[1]+'" title="'+x[0]+' Oct">'+x[1].toUpperCase()+'</span>';t+='<span>'+x[0]+'</span>'});
+  document.getElementById('att').innerHTML=s;document.getElementById('attd').innerHTML=t;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register 9-A · Attendance · ASMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="asms-polaris.css">
+<script src="asms.js"></script>
+<style>
+.wk{display:inline-flex;gap:3px}
+.wk i{width:10px;height:10px;border-radius:3px;background:#E3E3E3;display:inline-block}
+.wk i.a{background:#E22C38}.wk i.l{background:#FFB800}.wk i.o{background:#91D0FF}
+.note-in{height:28px;width:200px;display:inline-flex;align-items:center;padding:0 8px;border:.66px solid #8A8A8A;border-top-color:#898F94;border-radius:8px;background:#FDFDFD;color:#8A8A8A;font-size:12px}
+.note-in.val{color:#303030}
+.chg{width:6px;height:6px;border-radius:50%;background:#005BD3;display:inline-block;margin-left:6px;vertical-align:middle}
+table.it td{height:44px}
+.mstrip{display:flex}
+.mstrip > div{flex:1;padding:10px 16px;border-left:1px solid var(--p-color-border-secondary)}
+.mstrip > div:first-child{border-left:0}
+.mstrip .lbl{font-size:12px;font-weight:550;border-bottom:1.5px dotted #B5B5B5;display:inline-block;line-height:16px}
+.mstrip .v{margin-top:4px;font-weight:650;font-size:13px;display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<header class="csb" id="csb">
+  <div class="brand"><span data-mark></span><span class="word">asms</span></div>
+  <div class="msg"><span data-i="alert"></span>Unsaved changes<span class="muted" style="color:#B5B5B5;font-weight:450;font-size:13px">· <span id="chg-n">3</span> marks changed</span>
+    <span class="acts"><span class="btn dark lg">Discard</span><span class="btn light lg">Save</span></span></div>
+  <div></div>
+</header>
+<div class="frame">
+  <nav class="nav">
+    <a href="home.html"><span data-i="home"></span>Home</a>
+    <a href="students.html"><span data-i="students"></span>Students</a>
+    <a href="#"><span data-i="admissions"></span>Admissions<span class="count">4</span></a>
+    <a class="on" href="attendance.html"><span data-i="attendance"></span>Attendance</a>
+    <a class="sub on" href="attendance.html">Take register</a>
+    <a class="sub" href="#">Daily summary</a>
+    <a class="sub" href="#">Staff attendance</a>
+    <a class="sub" href="#">Reports</a>
+    <a href="fee-collect.html"><span data-i="fees"></span>Fees<span class="count">12</span></a>
+    <a href="#"><span data-i="results"></span>Results</a>
+    <a href="#"><span data-i="timetable"></span>Timetable</a>
+    <a href="#"><span data-i="staff"></span>Staff</a>
+    <a href="#"><span data-i="messages"></span>Messages</a>
+    <a href="#"><span data-i="reports"></span>Reports</a>
+    <div class="section">Daily desks <span data-i="chevright"></span></div>
+    <a href="fee-collect.html"><span data-i="cash"></span>Fee counter</a>
+    <a href="#"><span data-i="slip"></span>Deposit slips</a>
+    <a href="#"><span data-i="approvals"></span>Approvals<span class="count">7</span></a>
+    <div class="spacer"></div>
+    <a href="#"><span data-i="settings"></span>Settings</a>
+  </nav>
+  <main class="main">
+    <div class="page">
+      <div class="ph">
+        <a class="back" href="#"><span data-i="back"></span></a>
+        <div class="title-wrap"><h1>Register · 9-A</h1><span class="badge attention"><span class="pip half"></span>Not saved</span>
+          <span class="subtitle">Monday 26 October 2026 · morning register · class teacher Ms Hina Javed</span></div>
+        <div class="actions">
+          <span class="btn"><span data-i="calendar"></span>26 Oct 2026</span>
+          <span class="btn">Section 9-A <span data-i="chevdown"></span></span>
+          <span class="pager"><span class="btn"><span data-i="chevleft"></span></span><span class="btn"><span data-i="chevright"></span></span></span>
+        </div>
+      </div>
+
+      <div class="card mstrip" style="margin-bottom:16px">
+        <div><span class="lbl">Present</span><div class="v"><span id="n-p">28</span> <span class="muted" style="font-weight:450">of 32</span></div></div>
+        <div><span class="lbl">Absent</span><div class="v" id="n-a">2</div></div>
+        <div><span class="lbl">Late</span><div class="v" id="n-l">1</div></div>
+        <div><span class="lbl">On leave</span><div class="v">1</div></div>
+        <div><span class="lbl">Absence alerts on save</span><div class="v">2 <span class="muted" style="font-weight:450">1 WhatsApp · 1 SMS</span></div></div>
+      </div>
+
+      <div class="card" data-select-table>
+        <div class="itable-top">
+          <div class="tabs"><button class="tab on">All</button><button class="tab">Absent</button><button class="tab">Late</button><button class="tab">On leave</button><button class="tab">Changed</button></div>
+          <div class="tools"><span class="btn">Mark all present</span><span class="btn icon"><span data-i="searchfilter"></span></span><span class="btn icon"><span data-i="sort"></span></span></div>
+        </div>
+        <table class="it">
+          <thead>
+            <tr class="norm-head"><th class="cb"><span class="check head-check"></span></th><th style="width:44px">Roll</th><th>Student</th><th>Guardian contact</th><th>Last 5 days</th><th>Today</th><th>Note</th></tr>
+            <tr class="bulk-head"><th class="cb"><span class="check head-check"></span></th><th colspan="6"><span class="sel-count"><span><span class="sel-n">0</span> selected</span></span></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="it-foot"><span>32 students · press P, A or L to mark the focused row</span></div>
+        <div class="bulkbar" style="position:fixed;left:calc(240px + (100vw - 240px)/2)"><span class="btn">Mark present</span><span class="btn">Mark absent</span><span class="btn">Mark late</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+(function(){
+var S=[['Abdullah Khan','WhatsApp'],['Ahmed Ali','WhatsApp'],['Anaya Malik','App'],['Areeba Siddiqui','App'],['Ayan Sheikh','WhatsApp'],['Bilal Ahmed','SMS'],['Daniyal Butt','WhatsApp'],['Eman Zahid','App'],['Fatima Noor','WhatsApp'],['Hamza Iqbal','WhatsApp'],['Haris Qureshi','SMS'],['Hira Batool','App'],['Inaya Chaudhry','WhatsApp'],['Ali Raza','WhatsApp'],['Junaid Akhtar','WhatsApp'],['Khadija Imran','App'],['Mahnoor Rizvi','WhatsApp'],['Moiz Farooq','SMS'],['Muhammad Hassan','WhatsApp'],['Muneeb Asif','WhatsApp'],['Nimra Yousaf','App'],['Omer Saleem','WhatsApp'],['Rayyan Haider','WhatsApp'],['Rida Kamran','App'],['Saad Rafiq','WhatsApp'],['Sana Javed','SMS'],['Shahzaib Anwar','WhatsApp'],['Talha Nadeem','WhatsApp'],['Umme Habiba','App'],['Wajahat Hussain','WhatsApp'],['Zara Ashraf','App'],['Zoya Hameed','WhatsApp']];
+var today={'Bilal Ahmed':'a','Hamza Iqbal':'a','Muhammad Hassan':'l','Fatima Noor':'o'};
+var changed={'Bilal Ahmed':1,'Hamza Iqbal':1,'Muhammad Hassan':1};
+var notes={'Muhammad Hassan':'Arrived 8:21 AM','Fatima Noor':'Medical leave to 28 Oct · approved','Hamza Iqbal':'','Bilal Ahmed':''};
+var wk={'Bilal Ahmed':'pppap','Hamza Iqbal':'ppppp','Usman':'','Muhammad Hassan':'plppp','Fatima Noor':'pppoo','Ali Raza':'ppppa'};
+var h='';S.forEach(function(s,i){var st=today[s[0]]||'p';var w=(wk[s[0]]||'ppppp').split('');
+ var wkh='<span class="wk">'+w.map(function(c){return '<i class="'+(c=='p'?'':c)+'"></i>'}).join('')+'</span>';
+ var seg=st=='o'?'<span class="badge info">On leave</span>':'<span class="seg"><button class="p'+(st=='p'?' on':'')+'"><span class="d"></span>Present</button><button class="a'+(st=='a'?' on':'')+'"><span class="d"></span>Absent</button><button class="l'+(st=='l'?' on':'')+'"><span class="d"></span>Late</button></span>';
+ var n=notes[s[0]];var note=n===undefined?'':(n?'<span class="note-in val">'+n+'</span>':'<span class="note-in">Reason (optional)</span>');
+ if(st=='o')note='<span class="muted">'+n+'</span>';
+ h+='<tr><td class="cb"><span class="check"></span></td><td class="muted num">'+(i+1)+'</td><td class="name">'+s[0]+(changed[s[0]]?'<span class="chg" title="Changed"></span>':'')+'</td><td class="muted">'+s[1]+'</td><td>'+wkh+'</td><td>'+seg+'</td><td>'+note+'</td></tr>';});
+document.getElementById('rows').innerHTML=h;
+})();
+</script>
+</body>
+</html>

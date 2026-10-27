@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Students · ASMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="asms-polaris.css">
+<script src="asms.js"></script>
+<style>
+.mstrip{display:flex;align-items:stretch}
+.mstrip > div{flex:1;padding:10px 16px;border-left:1px solid var(--p-color-border-secondary)}
+.mstrip > div:first-child{flex:none;border-left:0;display:flex;align-items:center;padding:10px 12px}
+.mstrip .lbl{font-size:12px;font-weight:550;border-bottom:1.5px dotted #B5B5B5;display:inline-block;line-height:16px}
+.mstrip .v{display:flex;align-items:center;gap:8px;margin-top:4px;font-weight:650;font-size:13px}
+.mstrip svg.spark{margin-left:auto}
+.bulkbar{position:fixed;left:calc(240px + (100vw - 240px)/2);bottom:20px;transform:translateX(-50%)}
+.crit-t{color:#8E0B21}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span data-mark></span><span class="word">asms</span></div>
+  <div class="search"><span data-i="search"></span><span class="sph">Search students, guardians, receipts</span><span class="kbd"><b>⌘</b><b>K</b></span></div>
+  <div class="tb-right">
+    <span class="tb-icon"><span data-i="bell"></span><span class="dot"></span></span>
+    <span class="tb-user"><span class="avatar">GV</span>Green Valley School</span>
+  </div>
+</header>
+<div class="frame">
+  <nav class="nav">
+    <a href="home.html"><span data-i="home"></span>Home</a>
+    <a class="on" href="students.html"><span data-i="students"></span>Students</a>
+    <a class="sub" href="#">Guardians</a>
+    <a class="sub" href="#">Documents</a>
+    <a class="sub" href="#">Certificates</a>
+    <a href="#"><span data-i="admissions"></span>Admissions<span class="count">4</span></a>
+    <a href="attendance.html"><span data-i="attendance"></span>Attendance</a>
+    <a href="fee-collect.html"><span data-i="fees"></span>Fees<span class="count">12</span></a>
+    <a href="#"><span data-i="results"></span>Results</a>
+    <a href="#"><span data-i="timetable"></span>Timetable</a>
+    <a href="#"><span data-i="staff"></span>Staff</a>
+    <a href="#"><span data-i="messages"></span>Messages</a>
+    <a href="#"><span data-i="reports"></span>Reports</a>
+    <div class="section">Daily desks <span data-i="chevright"></span></div>
+    <a href="fee-collect.html"><span data-i="cash"></span>Fee counter</a>
+    <a href="#"><span data-i="slip"></span>Deposit slips</a>
+    <a href="#"><span data-i="approvals"></span>Approvals<span class="count">7</span></a>
+    <div class="section">Campus <span data-i="chevright"></span></div>
+    <a href="#"><span data-i="transport"></span>Transport</a>
+    <a href="#"><span data-i="calendar"></span>Calendar</a>
+    <div class="spacer"></div>
+    <a href="#"><span data-i="settings"></span>Settings</a>
+  </nav>
+  <main class="main">
+    <div class="page" style="max-width:1160px">
+      <div class="ph">
+        <div class="title-wrap"><span class="ic" data-i="students" style="color:#303030"></span><h1>Students</h1></div>
+        <div class="actions">
+          <span class="btn">Export</span><span class="btn">Import</span>
+          <span class="btn">More actions <span data-i="chevdown"></span></span>
+          <span class="btn primary">Add student</span>
+        </div>
+      </div>
+
+      <div class="card mstrip" style="margin-bottom:16px">
+        <div><span class="chip-btn" style="height:28px"><span data-i="calendar"></span>Today</span></div>
+        <div><span class="lbl">Enrolled</span><div class="v">384 <span class="muted" style="font-weight:450">—</span></div></div>
+        <div><span class="lbl">Present today</span><div class="v">352 <span class="delta up"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg>1.4%</span></div></div>
+        <div><span class="lbl">Unpaid fees</span><div class="v">61 <span class="delta good-down"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 3.5l5 5M8.5 4.5v4h-4"/></svg>9%</span></div></div>
+        <div><span class="lbl">Absent 3+ days</span><div class="v">5 <span class="delta down"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg>2</span></div></div>
+        <div><span class="lbl">New admissions</span><div class="v">14 <span class="delta up"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg>27%</span></div></div>
+      </div>
+
+      <div class="card" data-select-table>
+        <div class="itable-top">
+          <div class="tabs">
+            <button class="tab on">All</button><button class="tab">Unpaid fees</button><button class="tab">Absent today</button><button class="tab">New admissions</button><button class="tab">Left school</button>
+            <button class="tab" style="padding:4px 6px"><span data-i="plus"></span></button>
+          </div>
+          <div class="tools"><span class="btn icon"><span data-i="searchfilter"></span></span><span class="btn icon"><span data-i="sort"></span></span></div>
+        </div>
+        <div class="filters-bar">
+          <div class="input"><span data-i="search"></span><span class="plc">Search by name, admission no., B-Form or guardian phone</span></div>
+          <span class="btn tertiary">Cancel</span><span class="btn">Save as</span>
+        </div>
+        <div class="filters-bar" style="padding:8px 8px 8px 12px">
+          <span class="fpill set">Class is 9 <span data-i="x"></span></span>
+          <span class="fpill">Section <span data-i="chevdown"></span></span>
+          <span class="fpill">Fee status <span data-i="chevdown"></span></span>
+          <span class="fpill">Guardian contact <span data-i="chevdown"></span></span>
+          <span class="fpill">Transport <span data-i="chevdown"></span></span>
+          <span class="fpill">Add filter <span data-i="plus"></span></span>
+          <a class="link" style="margin-left:4px;font-size:12px">Clear all</a>
+        </div>
+        <table class="it">
+          <thead>
+            <tr class="norm-head"><th class="cb"><span class="check head-check"></span></th><th>Student</th><th>Adm. no.</th><th>Class</th><th>Guardian</th><th>Fee status</th><th class="r">Attendance</th><th>Last payment</th><th class="r">Balance</th></tr>
+            <tr class="bulk-head"><th class="cb"><span class="check head-check"></span></th><th colspan="8"><span class="sel-count"><span><span class="sel-n">3</span> selected</span></span></th></tr>
+          </thead>
+          <tbody>
+            <tr class="sel"><td class="cb"><span class="check"></span></td><td class="name">Ali Raza</td><td class="muted">GVS-0231</td><td>9-A</td><td>Asghar Raza</td><td><span class="badge critical"><span class="pip"></span>Overdue</span></td><td class="r num">94.2%</td><td class="num">12 Sep · Rs 6,500</td><td class="r num">Rs 8,800</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Areeba Siddiqui</td><td class="muted">GVS-0244</td><td>9-A</td><td>Nadia Siddiqui</td><td><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r num">98.6%</td><td class="num">8 Oct · Rs 6,500</td><td class="r num muted">Rs 0</td></tr>
+            <tr class="sel"><td class="cb"><span class="check"></span></td><td class="name">Muhammad Hassan</td><td class="muted">GVS-0259</td><td>9-A</td><td>Imran Hassan</td><td><span class="badge warning"><span class="pip half"></span>Partially paid</span></td><td class="r num">89.1%</td><td class="num">15 Oct · Rs 3,000</td><td class="r num">Rs 5,800</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Fatima Noor</td><td class="muted">GVS-0262</td><td>9-A</td><td>Khalid Mehmood</td><td><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r num">96.4%</td><td class="num">5 Oct · Rs 7,300</td><td class="r num muted">Rs 0</td></tr>
+            <tr class="sel"><td class="cb"><span class="check"></span></td><td class="name">Zain ul Abideen</td><td class="muted">GVS-0270</td><td>9-B</td><td>Tariq Mahmood</td><td><span class="badge attention"><span class="pip"></span>Unpaid</span></td><td class="r num">91.0%</td><td class="num">10 Sep · Rs 6,500</td><td class="r num">Rs 8,800</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Hira Batool</td><td class="muted">GVS-0281</td><td>9-A</td><td>Syed Abbas Shah</td><td><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r num">99.3%</td><td class="num">3 Oct · Rs 6,500</td><td class="r num muted">Rs 0</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Usman Ghani</td><td class="muted">GVS-0288</td><td>9-B</td><td>Abdul Ghani</td><td><span class="badge critical"><span class="pip"></span>Overdue</span></td><td class="r num crit-t">78.5%</td><td class="num">21 Aug · Rs 6,500</td><td class="r num">Rs 15,300</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Ayesha Khan</td><td class="muted">GVS-0293</td><td>9-B</td><td>Naveed Khan</td><td><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r num">97.1%</td><td class="num">9 Oct · Rs 6,500</td><td class="r num muted">Rs 0</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Hamza Iqbal</td><td class="muted">GVS-0301</td><td>9-A</td><td>Javed Iqbal</td><td><span class="badge attention"><span class="pip"></span>Unpaid</span></td><td class="r num">93.8%</td><td class="num">11 Sep · Rs 6,500</td><td class="r num">Rs 8,800</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Maryam Aslam</td><td class="muted">GVS-0307</td><td>9-B</td><td>Muhammad Aslam</td><td><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r num">95.0%</td><td class="num">7 Oct · Rs 5,850</td><td class="r num muted">Rs 0</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Bilal Ahmed</td><td class="muted">GVS-0312</td><td>9-A</td><td>Shahid Ahmed</td><td><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r num">92.7%</td><td class="num">6 Oct · Rs 6,500</td><td class="r num muted">Rs 0</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Laiba Arshad</td><td class="muted">GVS-0318</td><td>9-B</td><td>Arshad Mehmood</td><td><span class="badge warning"><span class="pip half"></span>Partially paid</span></td><td class="r num">88.4%</td><td class="num">18 Oct · Rs 4,000</td><td class="r num">Rs 4,800</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Saad Rafiq</td><td class="muted">GVS-0325</td><td>9-A</td><td>Rafiq Ahmed</td><td><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r num">97.9%</td><td class="num">4 Oct · Rs 6,500</td><td class="r num muted">Rs 0</td></tr>
+            <tr><td class="cb"><span class="check"></span></td><td class="name">Noor Fatima</td><td class="muted">GVS-0331</td><td>9-B</td><td>Ghulam Mustafa</td><td><span class="badge"><span class="pip full"></span>Paid</span></td><td class="r num">98.0%</td><td class="num">2 Oct · Rs 6,500</td><td class="r num muted">Rs 0</td></tr>
+          </tbody>
+        </table>
+        <div class="it-foot"><span>1–14 of 68 students in Class 9</span><span class="pg"><span class="btn"><span data-i="chevleft"></span></span><span class="btn"><span data-i="chevright"></span></span></span></div>
+        <div class="bulkbar">
+          <span class="btn">Send fee reminder</span>
+          <span class="btn">Print fee slips</span>
+          <span class="btn">Mark absent today</span>
+          <span class="btn">Add tags</span>
+          <span class="btn icon"><span data-i="more"></span></span>
+        </div>
+      </div>
+      <p class="help" style="text-align:center;margin-top:16px">Learn more about <a href="#">student records</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home · ASMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="asms-polaris.css">
+<script src="asms.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span data-mark></span><span class="word">asms</span></div>
+  <div class="search"><span data-i="search"></span><span class="sph">Search students, guardians, receipts</span><span class="kbd"><b>⌘</b><b>K</b></span></div>
+  <div class="tb-right">
+    <span class="tb-icon"><span data-i="bell"></span><span class="dot"></span></span>
+    <span class="tb-user"><span class="avatar">GV</span>Green Valley School</span>
+  </div>
+</header>
+<div class="frame">
+  <nav class="nav">
+    <a class="on" href="home.html"><span data-i="home"></span>Home</a>
+    <a href="students.html"><span data-i="students"></span>Students</a>
+    <a href="#"><span data-i="admissions"></span>Admissions<span class="count">4</span></a>
+    <a href="attendance.html"><span data-i="attendance"></span>Attendance</a>
+    <a href="fee-collect.html"><span data-i="fees"></span>Fees<span class="count">12</span></a>
+    <a href="#"><span data-i="results"></span>Results</a>
+    <a href="#"><span data-i="timetable"></span>Timetable</a>
+    <a href="#"><span data-i="staff"></span>Staff</a>
+    <a href="#"><span data-i="messages"></span>Messages</a>
+    <a href="#"><span data-i="reports"></span>Reports</a>
+    <div class="section">Daily desks <span data-i="chevright"></span></div>
+    <a href="fee-collect.html"><span data-i="cash"></span>Fee counter</a>
+    <a href="#"><span data-i="slip"></span>Deposit slips</a>
+    <a href="#"><span data-i="approvals"></span>Approvals<span class="count">7</span></a>
+    <div class="section">Campus <span data-i="chevright"></span></div>
+    <a href="#"><span data-i="transport"></span>Transport</a>
+    <a href="#"><span data-i="calendar"></span>Calendar</a>
+    <div class="spacer"></div>
+    <a href="#"><span data-i="settings"></span>Settings</a>
+  </nav>
+  <main class="main">
+    <div class="page narrow" style="padding-top:10px">
+      <div class="filters-row">
+        <span class="chip-btn"><span data-i="calendar"></span>Today</span>
+        <span class="chip-btn">All classes <span data-i="chevdown"></span></span>
+        <span class="chip-btn"><span class="live"></span>352 present</span>
+        <span class="chip-btn right">October collected: Rs 21,86,400</span>
+      </div>
+
+      <div class="card">
+        <div style="display:flex">
+          <div class="metrics" style="flex:1">
+            <div class="metric on"><span class="lbl">Fees collected today</span><span class="edit" data-i="pencil" style="width:16px;height:16px"></span>
+              <div class="val">Rs 1,24,300 <span class="delta up"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg>12%</span></div></div>
+            <div class="metric"><span class="lbl">Present today</span>
+              <div class="val">352 <span class="muted" style="font-weight:450">of 384</span> <span class="delta up"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg>1.4%</span></div></div>
+            <div class="metric"><span class="lbl">Outstanding fees</span>
+              <div class="val">Rs 18,42,500 <span class="delta good-down"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 3.5l5 5M8.5 4.5v4h-4"/></svg>6%</span></div></div>
+            <div class="metric"><span class="lbl">Admissions this month</span>
+              <div class="val">14 <span class="delta up"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 8.5l5-5M4.5 3.5h4v4"/></svg>27%</span></div></div>
+          </div>
+          <span class="collapse-btn"><span data-i="chevup"></span></span>
+        </div>
+        <div class="chart">
+          <div style="display:flex;justify-content:flex-end;margin:4px 0 0"><span class="ic" data-i="chartsearch" style="color:#616161"></span></div>
+          <div id="chart" style="height:156px"></div>
+          <div class="legend"><span><i></i>26 Oct 2026</span><span><i class="cmp"></i>26 Sep 2026</span></div>
+        </div>
+      </div>
+
+      <div class="todos">
+        <span class="todo"><span data-i="slip"></span>12 fee slips to verify</span>
+        <span class="todo"><span data-i="attendance"></span>2 registers not marked</span>
+        <span class="todo"><span data-i="leave"></span>3 leave requests</span>
+      </div>
+
+      <div class="caught"><span data-i="checkc"></span>All caught up</div>
+
+      <div class="card">
+        <div class="card-section" style="padding-bottom:8px">
+          <div class="card-head" style="margin-bottom:0"><h2>Recent activity</h2><a class="link" href="#">View all</a></div>
+        </div>
+        <div style="padding:0 8px 8px">
+          <div class="act"><span class="ai g" data-i="receipt"></span><div><b>Rs 17,740</b> received from <a href="#">Asghar Raza</a> by JazzCash · receipt R-2026-04812 <div class="muted">Ali Raza (9-A), Sara Raza (5-B) · sent on WhatsApp</div></div><span class="time">4:31 PM</span></div>
+          <div class="act"><span class="ai" data-i="slip"></span><div>Deposit slip uploaded by <a href="#">Nadia Siddiqui</a> for <a href="#">Areeba Siddiqui</a> (7-B) · Rs 6,200 <span class="badge attention" style="margin-left:4px"><span class="pip"></span>To verify</span></div><span class="time">3:58 PM</span></div>
+          <div class="act"><span class="ai" data-i="attendance"></span><div>Register for <b>6-C</b> saved by Ms Rabia Anwar · 29 present, 2 absent, 1 late</div><span class="time">8:16 AM</span></div>
+          <div class="act"><span class="ai" data-i="admissions"></span><div>New admission <a href="#">Hamza Tariq</a> to Class 3-A · B-Form verified</div><span class="time">Yesterday</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<style>
+.act{display:flex;gap:12px;align-items:flex-start;padding:8px;border-radius:8px}
+.act:hover{background:var(--p-color-bg-surface-hover)}
+.act > div{flex:1}
+.act .ai{width:28px;height:28px;border-radius:8px;background:#F1F1F1;display:grid;place-items:center;flex:none}
+.act .ai svg{width:16px;height:16px}
+.act .ai.g{background:#CDFED4;color:#047B5D}
+.act .time{font-size:12px;color:var(--p-color-text-secondary);white-space:nowrap;padding-top:1px}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var el=document.getElementById('chart');var W=el.clientWidth,H=156,L=34,R=4,T=10,B=26;
+  var today=[1.2,.4,0,0,0,.6,2.5,11.5,22.3,27,18,14.5,10.6,6.1,4.2,3.0,2.4];
+  var last=[.8,.2,0,0,0,.3,1.9,9.2,17.5,21.1,15.8,12.2,9.0,5.5,3.8,2.9,2.6,3.9,6.2,4.4,3.0,1.8,1.0,.6,.4];
+  var max=30;function x(i){return L+(W-L-R)*i/24}function y(v){return T+(H-T-B)*(1-v/max)}
+  function path(d){var p=d.map(function(v,i){return [x(i),y(v)]});var s='M'+p[0][0]+','+p[0][1];
+    for(var i=0;i<p.length-1;i++){var p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;var t=.18;
+      var c1=[p1[0]+(p2[0]-p0[0])*t,p1[1]+(p2[1]-p0[1])*t],c2=[p2[0]-(p3[0]-p1[0])*t,p2[1]-(p3[1]-p1[1])*t];
+      c1[1]=Math.min(c1[1],y(0));c2[1]=Math.min(c2[1],y(0));
+      s+=' C'+c1[0].toFixed(1)+','+c1[1].toFixed(1)+' '+c2[0].toFixed(1)+','+c2[1].toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);}return s}
+  var g='';[0,15,30].forEach(function(v){g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#EBEBEB"/><text x="'+(L-10)+'" y="'+(y(v)+4)+'" text-anchor="end">'+(v?v+'K':'0')+'</text>'});
+  var lbl=[[0,'12:00 AM'],[6,'6:00 AM'],[12,'12:00 PM'],[18,'6:00 PM'],[24,'12:00 AM']];
+  lbl.forEach(function(l,i){g+='<text x="'+x(l[0])+'" y="'+(H-6)+'" text-anchor="'+(i==0?'start':i==4?'end':'middle')+'">'+l[1]+'</text>'});
+  var tp=path(today);var area=tp+' L'+x(16)+','+y(0)+' L'+x(0)+','+y(0)+'Z';
+  el.innerHTML='<svg width="'+W+'" height="'+H+'" style="display:block;font:12px Inter;fill:#616161">'+
+   '<defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4BB4E8" stop-opacity=".16"/><stop offset="1" stop-color="#4BB4E8" stop-opacity=".02"/></linearGradient></defs>'+g+
+   '<path d="'+path(last)+'" fill="none" stroke="#A6D9F3" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>'+
+   '<path d="'+area+'" fill="url(#fg)"/><path d="'+tp+'" fill="none" stroke="#4BB4E8" stroke-width="2.25" stroke-linecap="round"/>'+
+   '<circle cx="'+x(16)+'" cy="'+y(2.4)+'" r="3.5" fill="#fff" stroke="#4BB4E8" stroke-width="2"/></svg>';
+});
+</script>
+</body>
+</html>
