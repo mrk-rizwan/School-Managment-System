@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { mockSchoolApi, open, PRINCIPAL_ME } from './support/wave-e';
+import { mockSchoolApi, open, PRINCIPAL_ME, TEACHER_ME } from './support/wave-e';
 import type { StudentDto } from '../lib/api/school-students-contract';
 import { homeHandler } from './support/home';
 import { charge, studentRecordHandler } from './support/student-record';
@@ -152,5 +152,46 @@ for (const size of SIZES) {
     await page.getByRole('button', { name: 'Preview' }).click();
     await page.getByText('Where the money goes').waitFor();
     await page.screenshot({ path: `test-results/fidelity/fee-counter-${size.width}.png`, fullPage: true });
+  });
+}
+
+// Class 6 A's register, being taken (DESIGN-BRIEF.md §5.8).
+const ROSTER = ['Abdul Rehman', 'Amna Shah', 'Bilal Qureshi', 'Danish Iqbal', 'Fatima Noor', 'Faisal Khan', 'Hamza Ali', 'Hassan Raza', 'Iqra Malik', 'Junaid Ahmed', 'Kiran Butt', 'Usman Tariq'];
+const REGISTER_VIEW = {
+  section: { id: 'sec-a', name: 'A', classId: 'c6', className: 'Class 6', academicYearId: 'y1', attendanceMode: 'daily' },
+  date: '2026-10-06',
+  period: 1,
+  periodsPerDay: 8,
+  teachingDay: true,
+  register: null,
+  roster: ROSTER.map((name, i) => ({
+    enrolmentId: `e${i + 1}`,
+    studentId: `s${i + 1}`,
+    studentFullName: name,
+    rollNo: i + 1,
+    onRoster: true,
+    mark: null,
+    alert: null,
+  })),
+  canSubmit: true,
+  amendable: true,
+  callerRole: 'class_teacher',
+};
+
+for (const size of SIZES) {
+  test(`attendance register at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await mockSchoolApi(page, {
+      me: TEACHER_ME,
+      handler: ({ method, path }) =>
+        method === 'GET' && path === '/sections/sec-a/register' ? { status: 200, body: REGISTER_VIEW } : undefined,
+    });
+    await open(page, '/attendance/register?section=sec-a');
+    await page.getByRole('button', { name: 'Mark the rest present' }).click();
+    for (const [name, status] of [['Bilal Qureshi', 'Absent'], ['Danish Iqbal', 'Late'], ['Hassan Raza', 'On leave'], ['Junaid Ahmed', 'Absent']]) {
+      await page.getByRole('radiogroup', { name: `Attendance for ${name}` }).getByRole('radio', { name: status }).click();
+    }
+    await page.getByLabel('Arrival time of Danish Iqbal').fill('08:40');
+    await page.screenshot({ path: `test-results/fidelity/attendance-${size.width}.png` });
   });
 }

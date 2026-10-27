@@ -17,6 +17,8 @@ export type SaveBarOptions = {
   onDiscard: () => void;
   saving?: boolean;
   saveLabel?: string;
+  /** Save cannot be pressed yet (a field to fix first); Discard still can. */
+  saveDisabled?: boolean;
 };
 
 type Registered = Omit<SaveBarOptions, 'onSave' | 'onDiscard'> & { save: () => void; discard: () => void };
@@ -74,6 +76,7 @@ export function useSaveBar(options: SaveBarOptions | null): void {
   const detail = options?.detail;
   const saving = options?.saving;
   const saveLabel = options?.saveLabel;
+  const saveDisabled = options?.saveDisabled;
 
   useEffect(() => {
     if (!active) return;
@@ -81,11 +84,12 @@ export function useSaveBar(options: SaveBarOptions | null): void {
       detail,
       saving,
       saveLabel,
+      saveDisabled,
       save: () => latest.current?.onSave(),
       discard: () => latest.current?.onDiscard(),
     });
     return () => register(null);
-  }, [active, detail, saving, saveLabel, register]);
+  }, [active, detail, saving, saveLabel, saveDisabled, register]);
 
   useEffect(() => {
     if (!active) return;
@@ -110,7 +114,7 @@ export function SaveBar({ bar, held }: { bar: Registered; held: boolean }) {
         <Button variant="inverse-secondary" disabled={bar.saving} onClick={bar.discard}>
           Discard
         </Button>
-        <Button variant="inverse-primary" disabled={bar.saving} onClick={bar.save}>
+        <Button variant="inverse-primary" disabled={bar.saving || bar.saveDisabled} onClick={bar.save}>
           {bar.saving ? 'Saving…' : (bar.saveLabel ?? 'Save')}
         </Button>
       </div>

@@ -162,7 +162,7 @@ test('class teacher takes the first register with the keyboard; the whole roster
   await expect(radio(page, 'Ali Khan', 'Present')).toHaveAttribute('aria-checked', 'true');
   await expect(radio(page, 'Fatima Zahra', 'Absent')).toHaveAttribute('aria-checked', 'true');
   await expect(radio(page, 'Hamza Iqbal', 'Late')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('register-counts')).toHaveText('Present 1 · Absent 1 · Late 1 · On leave 0');
+  await expect(page.getByTestId('register-counts')).toHaveText(/Presents*1 of 3s*Absents*1s*Lates*1s*On leaves*0/);
 
   await page.getByLabel('Arrival time of Hamza Iqbal').fill('08:40');
   await page.getByLabel('Note for Fatima Zahra').fill('Fever, mother called');
@@ -193,10 +193,10 @@ test('a first save with a child unmarked is stopped before the server; "Mark the
   await expect(page.getByText('2 children are not marked.', { exact: false })).toBeVisible();
   expect(calls(requests, 'POST', '/sections/sec-a/submit-register')).toHaveLength(0);
   await page.getByRole('button', { name: 'Mark the rest present' }).click();
-  await expect(page.getByTestId('register-counts')).toHaveText('Present 2 · Absent 1 · Late 0 · On leave 0');
+  await expect(page.getByTestId('register-counts')).toHaveText(/Presents*2 of 3s*Absents*1s*Lates*0s*On leaves*0/);
   // Nobody is missing any more: the warning goes with them.
   await expect(page.getByText('children are not marked.', { exact: false })).toHaveCount(0);
-  await expect(row(page, 'e2')).not.toHaveClass(/bg-destructive/);
+  await expect(row(page, 'e2')).not.toHaveClass(/bg-critical-surface/);
 });
 
 test('ROSTER_INCOMPLETE from the server (an admission meanwhile) is explained and the roster reloaded', async ({ page }) => {
@@ -222,7 +222,8 @@ test('changing a saved mark asks for a reason listing the change, and sends only
   const state = { view: RECORDED };
   const { requests } = await mockSchoolApi(page, { me: TEACHER_ME, handler: registerHandler(state) });
   await open(page, '/attendance/register');
-  await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  // Nothing unsaved: no save bar, so nothing to save.
+  await expect(page.getByTestId('save-bar')).toHaveCount(0);
   await radio(page, 'Ali Khan', 'Absent').click();
   await page.getByRole('button', { name: 'Save changes (1)' }).click();
   const dialog = page.getByRole('dialog', { name: 'Why are these marks changing?' });

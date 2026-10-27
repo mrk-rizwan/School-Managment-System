@@ -10,9 +10,10 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { unwrap } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { attendanceApi } from '@/lib/api/school-attendance-contract';
-import { todayInSchool } from '@/lib/format';
+import { formatDay, todayInSchool } from '@/lib/format';
 import { useSchoolMe } from '@/lib/school-session';
-import { cn } from '@/lib/utils';
+import { tabClass } from '@/components/area-tabs';
+import { Badge } from '@/components/ui/badge';
 import { NO_PLACEMENT, PlacementSelects, type Placement } from '../../students/_lib/placement';
 import { AttendanceTabs } from '../_lib/attendance-nav';
 import { attendanceKeys, mySections } from '../_lib/attendance-ui';
@@ -68,15 +69,29 @@ export function RegisterScreen({
     <>
       <PageHeader
         title="Attendance register"
+        badges={
+          data &&
+          (data.register ? (
+            <Badge variant="success" progress="complete">
+              Recorded
+            </Badge>
+          ) : (
+            <Badge variant="attention" progress="incomplete">
+              Not recorded
+            </Badge>
+          ))
+        }
         description={
-          data ? `${data.section.className} ${data.section.name}` : 'Choose a section and a date to take or read its register.'
+          data
+            ? `${data.section.className} ${data.section.name} · ${formatDay(data.date)}${periodMode ? ` · period ${data.period}` : ''}`
+            : 'Choose a section and a date to take or read its register.'
         }
       />
       <AttendanceTabs />
-      <div className="mb-6 grid gap-4">
+      <div className="mb-4 grid gap-3">
         {mine.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Your sections">
-            <span className="text-sm text-muted-foreground">Your sections:</span>
+          <div className="flex flex-wrap items-center gap-0.5" role="group" aria-label="Your sections">
+            <span className="mr-1.5 text-sm text-text-secondary">Your sections</span>
             {mine.map((s) => (
               <button
                 key={s.sectionId}
@@ -87,20 +102,17 @@ export function RegisterScreen({
                   setPlacement(NO_PLACEMENT);
                   setPeriod(1);
                 }}
-                className={cn(
-                  'rounded-full border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                  chosen === s.sectionId ? 'border-primary bg-primary/10 font-medium' : 'hover:bg-muted',
-                )}
+                className={tabClass(chosen === s.sectionId)}
               >
                 {s.className} {s.sectionName}
               </button>
             ))}
           </div>
         )}
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <PlacementSelects
             value={placement}
-            compact
+            pills
             onChange={(next) => {
               setPlacement(next);
               if (next.sectionId) {
@@ -109,14 +121,18 @@ export function RegisterScreen({
               }
             }}
           />
-          <div className="grid w-full gap-1.5 sm:w-44">
-            <Label htmlFor={dateId}>Date</Label>
-            <Input id={dateId} type="date" max={today} value={date} onChange={(event) => setDate(event.target.value)} />
+          <div className="flex items-center gap-2">
+            <Label htmlFor={dateId} className="text-text-secondary">
+              Date
+            </Label>
+            <Input id={dateId} type="date" className="h-7 w-40 text-sm" max={today} value={date} onChange={(event) => setDate(event.target.value)} />
           </div>
           {periodMode && (
-            <div className="grid w-full gap-1.5 sm:w-32">
-              <Label htmlFor={periodId}>Period</Label>
-              <NativeSelect id={periodId} value={String(period)} onChange={(event) => setPeriod(Number(event.target.value))}>
+            <div className="flex items-center gap-2">
+              <Label htmlFor={periodId} className="text-text-secondary">
+                Period
+              </Label>
+              <NativeSelect id={periodId} className="w-32" value={String(period)} onChange={(event) => setPeriod(Number(event.target.value))}>
                 {Array.from({ length: periods }, (_, i) => (
                   <option key={i + 1} value={i + 1}>
                     Period {i + 1}

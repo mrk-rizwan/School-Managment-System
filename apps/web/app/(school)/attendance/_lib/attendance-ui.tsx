@@ -67,7 +67,21 @@ export const STATUS_FILL: Record<DayStatus, string> = {
   partial: 'bg-caution-bg text-caution-text',
 };
 
-/** The P/A/L/O buttons of one row. Read-only rows show the value only. */
+/** The chosen segment (attendance.png): present is the white raised one, the others take their tone. */
+const SEGMENT_SELECTED: Record<AttendanceStatus, string> = {
+  present: 'bg-surface text-text shadow-button',
+  absent: 'bg-critical-bg text-critical-text',
+  late: 'bg-warning-bg text-warning-text',
+  on_leave: 'bg-info-bg text-info-text',
+};
+const SEGMENT_DOT: Record<AttendanceStatus, string> = {
+  present: 'bg-success-fill',
+  absent: 'bg-critical-fill',
+  late: 'bg-warning-icon',
+  on_leave: 'bg-info-icon',
+};
+
+/** The Present / Absent / Late / On leave segments of one row (keys P, A, L, O). */
 export function StatusButtons({
   value,
   onChange,
@@ -85,7 +99,12 @@ export function StatusButtons({
 }) {
   const groupId = useId();
   return (
-    <div role="radiogroup" aria-label={`Attendance for ${label}`} id={groupId} className="inline-flex gap-1">
+    <div
+      role="radiogroup"
+      aria-label={`Attendance for ${label}`}
+      id={groupId}
+      className="inline-flex gap-0.5 rounded-lg border border-border-secondary bg-fill-secondary p-0.5"
+    >
       {MARK_STATUSES.map((status) => {
         const selected = value === status;
         return (
@@ -100,12 +119,16 @@ export function StatusButtons({
             disabled={disabled}
             onClick={() => onChange(status)}
             className={cn(
-              'size-8 rounded-md border text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed',
-              selected ? cn(STATUS_FILL[status], 'border-transparent') : 'bg-background text-muted-foreground hover:bg-muted',
+              'inline-flex h-6 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-border-focus disabled:cursor-not-allowed',
+              selected ? SEGMENT_SELECTED[status] : 'text-text-secondary hover:bg-fill-transparent-hover hover:text-text',
               disabled && !selected && 'opacity-50',
             )}
           >
-            {STATUS_LETTER[status]}
+            <span
+              aria-hidden="true"
+              className={cn('size-1.5 rounded-full', selected ? SEGMENT_DOT[status] : 'bg-current opacity-50')}
+            />
+            {STATUS_LABELS[status]}
           </button>
         );
       })}
