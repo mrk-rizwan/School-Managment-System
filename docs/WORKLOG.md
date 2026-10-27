@@ -164,7 +164,54 @@ done before slice 0 are not counted.
 
 ---
 
-## 2026-10-26 — UI restyle to the approved Polaris look, Phase 1 (foundation) — built, not committed, awaiting the owner's review
+## 2026-10-27 — UI restyle, Phase 2: the mocked-up screens (Opus 5.5) — built and committed, not pushed
+
+`docs/DESIGN-BRIEF.md` was added by the owner (2026-10-27) and read. Commits on `master`:
+`df10c47` Home · `bb7c6bd` Students list · `e629986` Student record · `9a4d2a0` fee counter and
+one tab style · `43946b3` attendance register. Phase 1 is `8b535e6`.
+
+- **Home (`/`)**, new: today's figures (fees collected today with this month's daily chart
+  against last month, present today, outstanding, admissions this month), the decision queue as
+  to-do chips (one row: up to three, or two and "+N more"), recent receipts and deposit slips. All
+  from existing endpoints, each asked for only with a key that reads it; no new API. The mockup's
+  chart is hourly; the API groups collections by day, so the chart is by day (no new endpoint).
+  A sign-in now lands on Home; a family login is sent on to `/my-children` or `/my-results`; the
+  `/` → `/login` redirect in `next.config.ts` is gone. `components/chart.tsx` is the one chart
+  (inline SVG from the tokens, figures in a screen-reader table).
+- **Students list**: **look only, by the owner's choice** (2026-10-27, asked because the mockup
+  shows guardian, fee status, attendance %, last payment, balance columns, bulk actions, saved
+  views and export/import that do not exist). Status views as tabs, a full-width search bar,
+  filter pills (`FilterPill` in `list-filters.tsx`, `PlacementSelects pills`), the table, its
+  paired pager, all inside one card (`DataTable` gained a `toolbar` slot).
+- **Student record** opens on a new **Overview** tab (summary figures, fee ledger, this month's
+  attendance strip, results, guardians, class and section, status and login cards); Details is the
+  edit form. **The mockup's CNIC and B-Form lines are left out on purpose** (identity numbers are
+  never shown). One primary in the header (Collect fee → the counter, which takes no student in its
+  URL).
+- **Fee counter**: the mockup's cards (family, dues lines with class chips and Overdue badges,
+  payment card with the allocation summary, success banner and paid lines after saving). Still
+  amount-based, oldest dues first (rule 18): the mockup's per-charge checkboxes are not a
+  behaviour the product has.
+- **Attendance register**: the contextual save bar replaces the bottom Save (labels kept: Save
+  register / Save changes (n)); summary strip; view tabs; segmented Present / Absent / Late /
+  On leave with dot and word (`StatusButtons`, shared with the staff day sheet and the dialogs).
+  Attendance status fills (`STATUS_FILL`) moved to the badge tokens.
+- **One tab style:** the eight hand-rolled underline tab strips now use `tabClass`
+  (`components/area-tabs.tsx`); `FilterTabs` is the in-page variant.
+- **Found and fixed:** `school-real.spec.ts` clicked "Academic structure" in the sidebar, which
+  Phase 1 nested under Settings; the real-API specs do not run locally, so CI would have failed.
+- **Tests:** specs updated where the screens changed on purpose (sign-in lands on Home; `/` is
+  Home; the record opens on Overview; the Overview's reads come first; the register's counts strip
+  and save bar). New `e2e/home.spec.ts`; fixtures in `e2e/support/home.ts` and
+  `student-record.ts`; `e2e/fidelity.spec.ts` captures every mocked screen at 1440 and 1280.
+  Pixel baselines are still to do: they must be generated in the Linux Playwright image.
+- **Not done in Phase 2, for Phase 3:** the staff day sheet and the other editable grids (marks,
+  result sheet, timetable editor, promotion) still save from the bottom; the receipt print page is
+  unchanged (server HTML, A4, as required).
+
+---
+
+## 2026-10-26 — UI restyle to the approved Polaris look, Phase 1 (foundation) — committed `8b535e6`
 
 The owner, CEO and senior developer approved the Shopify-admin (Polaris) visual language on
 2026-10-26; the skill `.claude/skills/asms-polaris-ui/` holds the tokens, component rules, screen

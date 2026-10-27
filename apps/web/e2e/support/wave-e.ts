@@ -163,6 +163,8 @@ export async function mockSchoolApi(
         });
       }
     }
+    const overview = studentOverviewReply(method, path);
+    if (overview) return json(overview);
     unmocked.push(`${method} ${path}`);
     return json({ status: 500, body: errorBody('INTERNAL_ERROR', `Unmocked ${method} ${path}`) });
   });
@@ -189,3 +191,56 @@ export async function expectNoSidewaysScroll(page: Page) {
 }
 
 export const TABLET = { width: 768, height: 1024 };
+
+/**
+ * The student record's Overview reads (fee statement, dues, attendance, results, guardians,
+ * transport), answered empty for any student: specs about other parts of the record need not mock
+ * them, and their own handlers still answer first.
+ */
+export function studentOverviewReply(method: string, path: string): Reply | undefined {
+  const match = method === 'GET' && path.match(/^\/students\/([^/]+)\/(fee-statement|dues-clearance|attendance|results|guardian-links|transport)$/);
+  if (!match) return undefined;
+  const [, studentId, read] = match;
+  const empty = { data: [], page: 1, limit: 25, total: 0 };
+  switch (read) {
+    case 'fee-statement':
+      return {
+        status: 200,
+        body: {
+          studentId,
+          academicYearId: 'y1',
+          charges: empty,
+          payments: [],
+          adjustments: [],
+          concessions: [],
+          totals: { charged: 0, concession: 0, adjustments: 0, paid: 0, outstanding: 0, advance: 0 },
+        },
+      };
+    case 'dues-clearance':
+      return { status: 200, body: { studentId, outstanding: 0, openCharges: [], advance: 0, cleared: true, override: null } };
+    case 'attendance':
+      return {
+        status: 200,
+        body: {
+          studentId,
+          dateFrom: TODAY,
+          dateTo: TODAY,
+          percentage: null,
+          countedDays: 0,
+          teachingDays: 0,
+          present: 0,
+          absent: 0,
+          late: 0,
+          onLeave: 0,
+          partial: 0,
+          excludedLeaveDays: 0,
+          unrecorded: 0,
+          days: [],
+        },
+      };
+    case 'transport':
+      return { status: 200, body: { current: null, history: [] } };
+    default:
+      return { status: 200, body: empty };
+  }
+}

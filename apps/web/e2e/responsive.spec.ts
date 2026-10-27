@@ -6,6 +6,7 @@ import { BILLING_STATUS, INVOICES, PLANS, SCHOOL_BILLING } from './support/billi
 import { FINANCE_SETTINGS } from './support/settings';
 import { TT_FUTURE_VERSION, TT_SUBSTITUTION, TT_VERSION, ttGrid, ttWeek } from './support/timetable';
 import { EV_DRAFT, EV_PAYMENT, EV_PUBLISHED, EV_REPORT, EV_ROSTER } from './support/events';
+import { studentOverviewReply } from './support/wave-e';
 import type {
   AcademicYearDto,
   ClassDto,
@@ -1140,6 +1141,8 @@ async function mockApi(page: Page, session: Session) {
       '/events/ev2/report': EV_REPORT,
     };
     if (one[path]) return json(200, one[path]);
+    const overview = studentOverviewReply(method, path);
+    if (overview) return json(overview.status, overview.body);
     unmocked.push(`${method} ${path}`);
     return json(500, errorBody('INTERNAL_ERROR', `Unmocked ${method} ${path}`));
   });
