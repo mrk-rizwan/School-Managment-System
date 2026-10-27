@@ -19,10 +19,11 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { PageHeader } from '@/components/app-shell';
+import { tabClass } from '@/components/area-tabs';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { BackLink, QueryStates } from '@/components/page-states';
+import { QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,7 +43,6 @@ import {
 } from '@/lib/api/school-students-contract';
 import { formatDate, formatDay, todayInSchool } from '@/lib/format';
 import { schoolKeys, useCapabilities } from '@/lib/school-session';
-import { cn } from '@/lib/utils';
 import { formatIdentityInput, nameSchema, optionalCnicSchema } from '@/lib/validation';
 import {
   dateOfBirthProblem,
@@ -64,8 +64,10 @@ import { ResultsPanel } from './results-panel';
 import { TransportCard } from './transport-card';
 import { FeeStatementTab } from '../../fees/_lib/fee-statement';
 import { NotesField } from '../_lib/notes-field';
+import { OverviewTab } from './overview-tab';
 
 type Tab =
+  | 'overview'
   | 'details'
   | 'guardians'
   | 'enrolments'
@@ -81,15 +83,15 @@ type Tab =
 /** contracts/slice-6.md §3, §10. Write controls follow GET /me; the API checks every request. */
 export function StudentDetail({ id }: { id: string }) {
   const { can } = useCapabilities();
-  const [tab, setTab] = useState<Tab>('details');
+  // The record opens on its summary, not an edit form (DESIGN-BRIEF §8.1 item 15, student.png).
+  const [tab, setTab] = useState<Tab>('overview');
   const student = useQuery({
     queryKey: studentsKeys.detail(id),
     queryFn: () => unwrap(studentsApi.GET('/api/v1/students/{id}', { params: { path: { id } } })),
   });
 
   return (
-    <>
-      <BackLink href="/students">Students</BackLink>
+    <div className="mx-auto max-w-250">
       {/* Absent, another school's, or outside a teacher's sections: one answer, 404 (§1). */}
       <QueryStates
         query={student}
@@ -100,6 +102,7 @@ export function StudentDetail({ id }: { id: string }) {
       >
         {(data) => {
           const tabs: { value: Tab; label: string }[] = [
+            { value: 'overview', label: 'Overview' },
             { value: 'details', label: 'Details' },
             { value: 'guardians', label: 'Guardians' },
             { value: 'enrolments', label: 'Enrolment history' },
@@ -126,22 +129,29 @@ export function StudentDetail({ id }: { id: string }) {
                 {data.photoDocumentId && <StudentPhoto key={data.photoDocumentId} documentId={data.photoDocumentId} />}
                 <div className="min-w-0 flex-1">
                   <PageHeader
+                    back={{ href: '/students', label: 'Students' }}
                     title={data.fullName}
+                    badges={<StudentStatusBadge status={data.status} />}
                     description={[`Admission no. ${data.admissionNo}`, place].filter(Boolean).join(' · ')}
                     actions={
-                      <div className="flex flex-wrap items-center gap-3">
-                        <StudentStatusBadge status={data.status} />
+                      <>
                         {/* Phase 5 slice 42: the one-page profile, read with student.view like this page. */}
                         <Link href={`/students/${id}/profile`} className={buttonVariants({ variant: 'outline' })}>
                           <PrinterIcon />
                           Print profile
                         </Link>
-                      </div>
+                        {/* The one primary: the counter, where the office finds the family. */}
+                        {can(Capability.PAYMENT_RECORD) && (
+                          <Link href="/fees/counter" className={buttonVariants()}>
+                            Collect fee
+                          </Link>
+                        )}
+                      </>
                     }
                   />
                 </div>
               </div>
-              <div role="tablist" aria-label="Student record" className="mb-6 flex flex-wrap gap-1 border-b">
+              <div role="tablist" aria-label="Student record" className="mb-4 flex gap-0.5 overflow-x-auto">
                 {tabs.map(({ value, label }) => (
                   <button
                     key={value}
@@ -151,26 +161,29 @@ export function StudentDetail({ id }: { id: string }) {
                     aria-selected={tab === value}
                     aria-controls={`panel-${value}`}
                     onClick={() => setTab(value)}
-                    className={cn(
-                      '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-                      tab === value
-                        ? 'border-primary font-medium text-foreground'
-                        : 'border-transparent text-muted-foreground hover:text-foreground',
-                    )}
+                    className={tabClass(tab === value)}
                   >
                     {label}
                   </button>
                 ))}
               </div>
               <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+                {tab === 'overview' && (
+                  <OverviewTab
+                    student={data}
+                    onOpen={setTab}
+                    side={
+                      <>
+                        <StatusCard student={data} />
+                        <LoginCard student={data} />
+                      </>
+                    }
+                  />
+                )}
                 {tab === 'details' && (
-                  <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                  <div className="max-w-2xl">
                     {/* Keyed by the last update so the form restarts from the saved values. */}
                     <DetailsCard key={data.updatedAt} student={data} />
-                    <div className="grid gap-6">
-                      <StatusCard student={data} />
-                      <LoginCard student={data} />
-                    </div>
                   </div>
                 )}
                 {tab === 'guardians' && <GuardianLinksTab student={data} />}
@@ -193,7 +206,7 @@ export function StudentDetail({ id }: { id: string }) {
           );
         }}
       </QueryStates>
-    </>
+    </div>
   );
 }
 
@@ -390,7 +403,7 @@ function StatusCard({ student }: { student: StudentDetailDto }) {
             </Button>
           )}
           {canReadmit && (
-            <Link href={`/students/${student.id}/readmit`} className={buttonVariants()}>
+            <Link href={`/students/${student.id}/readmit`} className={buttonVariants({ variant: 'outline' })}>
               Readmit
             </Link>
           )}
@@ -578,7 +591,9 @@ function LoginCard({ student }: { student: StudentDetailDto }) {
       </CardHeader>
       {canIssue && (
         <CardContent>
-          <Button onClick={() => setOpen(true)}>Issue login</Button>
+          <Button variant="outline" onClick={() => setOpen(true)}>
+            Issue login
+          </Button>
           <IssueStudentLoginDialog student={student} open={open} onOpenChange={setOpen} />
         </CardContent>
       )}

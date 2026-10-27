@@ -351,11 +351,13 @@ test('the status dialog warns of unpaid dues before a leaving status, without bl
     },
   });
   await open(page, '/students/st1');
+  // The overview reads the dues for its Outstanding figure; a non-leaving status asks for nothing more.
+  const read = calls(requests, 'GET', '/students/st1/dues-clearance').length;
   await page.getByRole('button', { name: 'Change status' }).click();
   const dialog = page.getByRole('dialog', { name: 'Change status: Hamza Tariq' });
   await dialog.getByLabel('New status').selectOption('suspended');
   await expect(dialog.getByText(/This student owes/)).toHaveCount(0);
-  expect(calls(requests, 'GET', '/students/st1/dues-clearance')).toHaveLength(0);
+  expect(calls(requests, 'GET', '/students/st1/dues-clearance')).toHaveLength(read);
   await dialog.getByLabel('New status').selectOption('withdrawn');
   await expect(
     dialog.getByText("This student owes Rs 3,000 across all years; the leaving certificate will need the dues cleared or a principal's override."),

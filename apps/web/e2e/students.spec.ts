@@ -364,6 +364,8 @@ test('a teacher sees a read-only list and record: no admission, no edits, no doc
 
   await page.getByRole('link', { name: 'Ali Khan' }).click();
   await expect(page.getByRole('heading', { name: 'Ali Khan' })).toBeVisible();
+  // The record opens on its overview; the edit form is the Details tab.
+  await page.getByRole('tab', { name: 'Details' }).click();
   await expect(page.getByLabel('Full name')).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Change status' })).toHaveCount(0);
@@ -397,6 +399,7 @@ test('details: only changes are sent; a B-Form already on record links to that s
     replies: {},
   });
   await page.goto('/students/st1');
+  await page.getByRole('tab', { name: 'Details' }).click();
   await page.getByLabel('Full name').fill('Ali Raza Khan');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Student saved.')).toBeVisible();

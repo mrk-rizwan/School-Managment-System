@@ -55,13 +55,16 @@ export const STATUS_KEYS: Record<string, AttendanceStatus> = {
   v: 'on_leave',
 };
 
-/** Restrained fills for a status: the selected button and the heat-map cell. */
+/**
+ * Restrained fills for a status: the selected button and the heat-map cell, from the badge tokens
+ * (asms-polaris-ui student.png, attendance.png). Present is quiet grey: the letter carries it.
+ */
 export const STATUS_FILL: Record<DayStatus, string> = {
-  present: 'bg-primary text-primary-foreground',
-  absent: 'bg-destructive text-white',
-  late: 'bg-amber-700 text-white',
-  on_leave: 'bg-slate-500 text-white',
-  partial: 'bg-amber-200 text-amber-950',
+  present: 'bg-fill-secondary text-icon',
+  absent: 'bg-critical-bg text-critical-text',
+  late: 'bg-warning-bg text-warning-text',
+  on_leave: 'bg-info-bg text-info-text',
+  partial: 'bg-caution-bg text-caution-text',
 };
 
 /** The P/A/L/O buttons of one row. Read-only rows show the value only. */

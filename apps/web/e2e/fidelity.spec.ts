@@ -2,6 +2,7 @@ import { test } from '@playwright/test';
 import { mockSchoolApi, open, PRINCIPAL_ME } from './support/wave-e';
 import type { StudentDto } from '../lib/api/school-students-contract';
 import { homeHandler } from './support/home';
+import { studentRecordHandler } from './support/student-record';
 
 // Fidelity captures for the side-by-side check against the approved mockups
 // (.claude/skills/asms-polaris-ui/references/fidelity-checklist.md). Not an assertion: a person
@@ -85,5 +86,14 @@ for (const size of SIZES) {
     });
     await open(page, '/students');
     await page.screenshot({ path: `test-results/fidelity/students-${size.width}.png` });
+  });
+}
+
+for (const size of SIZES) {
+  test(`student record at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await mockSchoolApi(page, { me: PRINCIPAL_ME, handler: studentRecordHandler });
+    await open(page, '/students/st1');
+    await page.screenshot({ path: `test-results/fidelity/student-${size.width}.png` });
   });
 }

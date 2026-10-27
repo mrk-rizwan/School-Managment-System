@@ -10,7 +10,7 @@ export interface AreaTab {
 }
 
 /** The one tab look (Polaris, the index tabs of students.png), for links and in-page tabs alike. */
-const tabClass = (active: boolean) =>
+export const tabClass = (active: boolean) =>
   cn(
     'inline-flex h-7 shrink-0 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-border-focus',
     active ? 'bg-fill-transparent-selected text-text' : 'text-icon hover:bg-fill-transparent-hover hover:text-text',
