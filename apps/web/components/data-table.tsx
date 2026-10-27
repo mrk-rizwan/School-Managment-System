@@ -63,6 +63,12 @@ type DataTableProps<TData extends object> = {
   emptyTitle?: string;
   emptyDescription?: string;
   emptyAction?: React.ReactNode;
+  /**
+   * The index card's top (students.png): view tabs, the search bar and filter pills, drawn inside
+   * the table's card above the rows. It stays when the list is empty or fails, so a filter can be
+   * undone where it was set.
+   */
+  toolbar?: React.ReactNode;
 };
 
 export function DataTable<TData extends object>({
@@ -75,6 +81,7 @@ export function DataTable<TData extends object>({
   emptyTitle,
   emptyDescription,
   emptyAction,
+  toolbar,
 }: DataTableProps<TData>) {
   const result = query.data;
   const data: TData[] = result?.data ?? NO_ROWS;
@@ -88,7 +95,7 @@ export function DataTable<TData extends object>({
 
   if (error) {
     return (
-      <Frame>
+      <Frame toolbar={toolbar}>
         {isPermissionDenied(error) ? (
           <NoPermissionState />
         ) : (
@@ -102,14 +109,14 @@ export function DataTable<TData extends object>({
 
   if (!isLoading && rows.length === 0) {
     return (
-      <Frame>
+      <Frame toolbar={toolbar}>
         <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
       </Frame>
     );
   }
 
   return (
-    <Frame>
+    <Frame toolbar={toolbar}>
       <Table aria-busy={isLoading}>
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
@@ -171,15 +178,16 @@ export function TablePagination({
   const first = total === 0 ? 0 : (page - 1) * limit + 1;
   const last = Math.min(page * limit, total);
   return (
-    <div className="flex items-center justify-between gap-4 rounded-b-xl border-t border-border-secondary bg-surface-secondary px-3 py-2 text-xs text-text-secondary">
+    <div className="flex items-center justify-center gap-3 rounded-b-xl border-t border-border-secondary bg-surface-secondary px-3 py-2 text-xs text-text-secondary">
       <span aria-live="polite">{loading ? 'Loading…' : `Showing ${first}–${last} of ${total}`}</span>
-      <div className="flex items-center gap-2">
-        <span className="hidden sm:inline">
-          Page {page} of {pageCount}
-        </span>
+      <span className="hidden sm:inline">
+        Page {page} of {pageCount}
+      </span>
+      <div className="flex items-center">
         <Button
           variant="outline"
           size="icon-sm"
+          className="rounded-r-none"
           aria-label="Previous page"
           disabled={loading || page <= 1}
           onClick={() => onPageChange(page - 1)}
@@ -189,6 +197,7 @@ export function TablePagination({
         <Button
           variant="outline"
           size="icon-sm"
+          className="-ml-px rounded-l-none"
           aria-label="Next page"
           disabled={loading || page >= pageCount}
           onClick={() => onPageChange(page + 1)}
@@ -274,6 +283,11 @@ export function MissingBadge({ children }: { children: React.ReactNode }) {
   return <Badge variant="outline">{children}</Badge>;
 }
 
-function Frame({ children }: { children: React.ReactNode }) {
-  return <div className="overflow-hidden rounded-xl bg-card shadow-card">{children}</div>;
+function Frame({ toolbar, children }: { toolbar?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-xl bg-card shadow-card">
+      {toolbar && <div className="border-b border-border-secondary">{toolbar}</div>}
+      {children}
+    </div>
+  );
 }

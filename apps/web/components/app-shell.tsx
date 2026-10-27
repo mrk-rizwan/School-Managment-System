@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeftIcon, BellIcon, ChevronRightIcon, MenuIcon, SearchIcon, SettingsIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, BellIcon, ChevronRightIcon, MenuIcon, SearchIcon, SettingsIcon, XIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { listSearchTerm } from '@/lib/list-search';
 import { Button } from '@/components/ui/button';
@@ -422,12 +422,15 @@ function NavEntry({
  */
 export function PageHeader({
   title,
+  icon: Icon,
   description,
   back,
   badges,
   actions,
 }: {
   title: string;
+  /** An index page's icon before its title (students.png). */
+  icon?: LucideIcon;
   description?: React.ReactNode;
   /** Where the back arrow goes, and what it is called for screen readers. */
   back?: { href: string; label: string };
@@ -447,6 +450,7 @@ export function PageHeader({
       )}
       <div className="min-w-0 flex-1">
         <div className="flex min-h-9 flex-wrap items-center gap-2">
+          {Icon && <Icon className="size-5 shrink-0 text-text" strokeWidth={1.75} aria-hidden="true" />}
           <h1 className="text-xl font-bold tracking-[-0.2px] text-text">{title}</h1>
           {badges}
         </div>

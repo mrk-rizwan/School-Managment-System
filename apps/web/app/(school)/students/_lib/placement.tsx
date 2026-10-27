@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { FilterPill } from '@/components/list-filters';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useClasses, useSections, useYears, type Call } from '../../academics/_lib/options';
@@ -28,6 +29,7 @@ export function PlacementSelects({
   call,
   errors,
   compact = false,
+  pills = false,
 }: {
   value: Placement;
   onChange: (value: Placement) => void;
@@ -39,6 +41,8 @@ export function PlacementSelects({
   errors?: Partial<Record<keyof Placement, string>>;
   /** Filter-bar widths instead of a form column. */
   compact?: boolean;
+  /** The index-card look: filter pills ("Class is 9 ×"). Needs `anyLabel`. */
+  pills?: boolean;
 }) {
   const ids = { year: useId(), cls: useId(), section: useId() };
   const yearId = fixedYearId ?? value.academicYearId;
@@ -60,7 +64,24 @@ export function PlacementSelects({
     onPick: (id: string) => void,
     error: string | undefined,
     off: boolean,
-  ) => (
+  ) =>
+    pills ? (
+      <FilterPill
+        key={id}
+        label={label}
+        value={current}
+        valueLabel={options.find((o) => o.id === current)?.name ?? ''}
+        onChange={onPick}
+        disabled={disabled || off}
+      >
+        <option value="">{loading ? 'Loading…' : blank}</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </FilterPill>
+    ) : (
     <div className={`grid gap-1.5 ${width}`}>
       <Label htmlFor={id}>{label}</Label>
       <NativeSelect

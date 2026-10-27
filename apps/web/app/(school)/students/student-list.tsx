@@ -1,15 +1,16 @@
 'use client';
 
-import { Capability, STUDENT_STATUSES, normaliseIdentityDigits } from '@asms/shared';
+import { Capability, STUDENT_STATUSES, normaliseIdentityDigits, type StudentStatus as Status } from '@asms/shared';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon, SearchIcon } from 'lucide-react';
+import { PlusIcon, SearchIcon, UserRoundIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useId, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
 import { DataTable, SortHeader, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect, SearchField } from '@/components/list-filters';
+import { FilterTabs } from '@/components/area-tabs';
+import { ClearFilters, FilterSelect, SearchField } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -45,6 +46,12 @@ import {
 } from './_lib/students-ui';
 
 const LIMIT = 25;
+
+// The status views along the top of the card (students.png). Active is the default.
+const STATUS_TABS: { value: Status | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...STUDENT_STATUSES.map((s) => ({ value: s, label: STUDENT_STATUS_LABELS[s] })),
+];
 type Flag = '' | 'true' | 'false';
 
 /**
@@ -107,12 +114,16 @@ export function StudentList() {
           <span className="flex flex-wrap items-center gap-2">
             <Link
               href={`/students/${info.row.original.id}`}
-              className="font-medium underline-offset-4 hover:underline"
+              className="font-semibold text-text no-underline underline-offset-4 hover:underline"
             >
               {info.getValue()}
             </Link>
             {/* Phase 5 slice 40 (R323): a query on the student, never a gate. */}
-            {info.row.original.documentsIncomplete && <Badge variant="outline">Documents incomplete</Badge>}
+            {info.row.original.documentsIncomplete && (
+              <Badge variant="attention" progress="incomplete">
+                Documents incomplete
+              </Badge>
+            )}
           </span>
         ),
       }),
@@ -120,7 +131,7 @@ export function StudentList() {
         header: () => (
           <SortHeader field="admissionNo" label="Admission no." sort={sort} onSort={onSort} />
         ),
-        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
+        cell: (info) => <span className="text-text-secondary tabular-nums">{info.getValue()}</span>,
       }),
       column.display({
         id: 'class',
@@ -169,8 +180,8 @@ export function StudentList() {
   return (
     <>
       <PageHeader
+        icon={UserRoundIcon}
         title="Students"
-        description="Admissions, guardians, classes and documents."
         actions={
           canAdmit && (
             <>
@@ -186,55 +197,58 @@ export function StudentList() {
           )
         }
       />
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder="Name or admission no."
-          className="sm:w-64"
-          hint={
-            identity ? (
-              <>
-                That looks like a B-Form number.{' '}
-                {canAdmit ? (
-                  <button
-                    type="button"
-                    className="font-medium text-foreground underline underline-offset-4"
-                    onClick={openLookupWithSearch}
-                  >
-                    Use Find by B-Form
-                  </button>
-                ) : (
-                  'Search by name or admission number.'
-                )}
-              </>
-            ) : (
-              hint
-            )
-          }
-        />
-        <FilterSelect label="Status" value={status} onChange={setStatus} className="sm:w-36">
-          <option value="">Any</option>
-          {STUDENT_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {STUDENT_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-        <PlacementSelects
-          value={placement}
-          onChange={setPlacement}
-          anyLabel="Any"
-          includeClosedYears
-          compact
-        />
-        <FilterSelect label="Login" value={hasLogin} onChange={setHasLogin} className="sm:w-36">
-          <option value="">Any</option>
-          <option value="true">Has login</option>
-          <option value="false">No login</option>
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <>
+            <div className="flex min-h-11 items-center px-2 py-1.5">
+              <FilterTabs label="Student status" tabs={STATUS_TABS} value={status} onChange={setStatus} />
+            </div>
+            <div className="border-t border-border-secondary p-2">
+                <SearchField
+                  bar
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Search by name or admission no."
+                  hint={
+                    identity ? (
+                      <>
+                        That looks like a B-Form number.{' '}
+                        {canAdmit ? (
+                          <button
+                            type="button"
+                            className="font-medium text-foreground underline underline-offset-4"
+                            onClick={openLookupWithSearch}
+                          >
+                            Use Find by B-Form
+                          </button>
+                        ) : (
+                          'Search by name or admission number.'
+                        )}
+                      </>
+                    ) : (
+                      hint
+                    )
+                  }
+                />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-border-secondary py-2 pr-2 pl-3">
+              <PlacementSelects value={placement} onChange={setPlacement} anyLabel="Any" includeClosedYears pills />
+              <FilterSelect pill label="Login" value={hasLogin} onChange={setHasLogin}>
+                <option value="">Any</option>
+                <option value="true">Has login</option>
+                <option value="false">No login</option>
+              </FilterSelect>
+              {(academicYearId || hasLogin) && (
+                <ClearFilters
+                  onClear={() => {
+                    setPlacement(NO_PLACEMENT);
+                    setHasLogin('');
+                  }}
+                />
+              )}
+            </div>
+          </>
+        }
         columns={columns}
         query={students}
         getRowId={(row) => row.id}
