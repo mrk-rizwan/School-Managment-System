@@ -18,7 +18,7 @@ import {
   type SubjectReportDto,
 } from '@/lib/api/school-my-results-contract';
 import { resultsApi } from '@/lib/api/school-results-contract';
-import { cn } from '@/lib/utils';
+import { tabClass } from '@/components/area-tabs';
 import { useClasses } from '../../academics/_lib/options';
 import { ReportStates, useDefaultYearId, useTerms, YearFilter } from '../../reports/_lib/reports-ui';
 import { MeritListTab } from './merit-list';
@@ -44,7 +44,7 @@ export function ResultReports() {
   return (
     <>
       <PageHeader title="Result reports" description="Pass rates, averages and grades from the published results." />
-      <div role="tablist" aria-label="Result reports" className="mb-6 flex flex-wrap gap-1 border-b">
+      <div role="tablist" aria-label="Result reports" className="mb-4 flex gap-0.5 overflow-x-auto">
         {(
           [
             ['section', 'Section summary'],
@@ -58,12 +58,7 @@ export function ResultReports() {
             role="tab"
             aria-selected={tab === value}
             onClick={() => setTab(value)}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-              tab === value
-                ? 'border-primary font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
+            className={tabClass(tab === value)}
           >
             {label}
           </button>

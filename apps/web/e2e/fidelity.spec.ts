@@ -2,7 +2,7 @@ import { test } from '@playwright/test';
 import { mockSchoolApi, open, PRINCIPAL_ME } from './support/wave-e';
 import type { StudentDto } from '../lib/api/school-students-contract';
 import { homeHandler } from './support/home';
-import { studentRecordHandler } from './support/student-record';
+import { charge, studentRecordHandler } from './support/student-record';
 
 // Fidelity captures for the side-by-side check against the approved mockups
 // (.claude/skills/asms-polaris-ui/references/fidelity-checklist.md). Not an assertion: a person
@@ -95,5 +95,62 @@ for (const size of SIZES) {
     await mockSchoolApi(page, { me: PRINCIPAL_ME, handler: studentRecordHandler });
     await open(page, '/students/st1');
     await page.screenshot({ path: `test-results/fidelity/student-${size.width}.png` });
+  });
+}
+
+// The counter for Imran Ali's family (DESIGN-BRIEF.md §5.2, §5.6).
+const family = (studentId: string, fullName: string, className: string, owed: number[]) => ({
+  studentId,
+  fullName,
+  className,
+  enrolmentId: `e-${studentId}`,
+  academicYearId: 'y1',
+  academicYearName: '2026-27',
+  academicYearClosed: false,
+  advance: 0,
+  outstanding: owed.reduce((a, b) => a + b, 0),
+  openCharges: owed.map((amount, i) => ({
+    ...charge(`${studentId}-${i}`, i === 0 ? '2026-10' : '2026-09', amount, 'open', amount),
+    studentId,
+    studentName: fullName,
+    description: `Tuition ${i === 0 ? 'October' : 'September'} 2026`,
+  })),
+});
+const DUES = {
+  guardianId: 'g1',
+  fullName: 'Imran Ali',
+  children: [family('st1', 'Hamza Ali', 'Class 6 A', [4500, 4500]), family('st2', 'Sara Ali', 'Class 3 B', [3500])],
+};
+
+for (const size of SIZES) {
+  test(`fee counter at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await mockSchoolApi(page, {
+      me: PRINCIPAL_ME,
+      handler: ({ method, path }) => {
+        if (method === 'GET' && path === '/guardians') return { status: 200, body: { data: [{ id: 'g1', fullName: 'Imran Ali', phone: '0300 4561237' }], page: 1, limit: 10, total: 1 } };
+        if (method === 'GET' && path === '/guardians/g1/dues') return { status: 200, body: DUES };
+        if (method === 'POST' && path === '/payments/preview') {
+          return {
+            status: 200,
+            body: {
+              allocations: [
+                { chargeId: 'st1-1', studentId: 'st1', studentName: 'Hamza Ali', feeHeadName: 'Tuition', period: '2026-09', amount: 4500, fromAdvance: false },
+                { chargeId: 'st2-0', studentId: 'st2', studentName: 'Sara Ali', feeHeadName: 'Tuition', period: '2026-10', amount: 3500, fromAdvance: false },
+              ],
+              remainder: 0,
+            },
+          };
+        }
+        return undefined;
+      },
+    });
+    await open(page, '/fees/counter');
+    await page.getByLabel('Guardian').fill('Imran');
+    await page.getByRole('button', { name: /Imran Ali/ }).click();
+    await page.getByLabel('Amount (Rs)').fill('8000');
+    await page.getByRole('button', { name: 'Preview' }).click();
+    await page.getByText('Where the money goes').waitFor();
+    await page.screenshot({ path: `test-results/fidelity/fee-counter-${size.width}.png`, fullPage: true });
   });
 }

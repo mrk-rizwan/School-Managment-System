@@ -16,6 +16,7 @@ import { ApiError, describeApiError } from '@/lib/api/errors';
 import { academics } from '@/lib/api/school-academics-contract';
 import type { ReportRowDto } from '@/lib/api/school-reports-contract';
 import { todayInSchool } from '@/lib/format';
+import { tabClass } from '@/components/area-tabs';
 import { cn } from '@/lib/utils';
 import { useYears } from '../../academics/_lib/options';
 
@@ -42,7 +43,7 @@ const TABS = [
 export function ReportsTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Finance reports" className="mb-6 flex flex-wrap gap-1 border-b">
+    <nav aria-label="Finance reports" className="mb-4 flex gap-0.5 overflow-x-auto">
       {TABS.map(({ href, label }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -50,12 +51,7 @@ export function ReportsTabs() {
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-              active
-                ? 'border-primary font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
+            className={tabClass(active)}
           >
             {label}
           </Link>

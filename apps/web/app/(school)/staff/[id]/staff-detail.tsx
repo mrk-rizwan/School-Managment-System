@@ -25,7 +25,7 @@ import {
   type UpdateStaffBody,
 } from '@/lib/api/school-staff-contract';
 import { useCapabilities, useSchoolMe } from '@/lib/school-session';
-import { cn } from '@/lib/utils';
+import { tabClass } from '@/components/area-tabs';
 import { blankToNull, formatIdentityInput } from '@/lib/validation';
 import {
   STAFF_STATUS_LABELS,
@@ -122,7 +122,7 @@ export function StaffDetail({ id, initialTab }: { id: string; initialTab?: strin
                   </AlertDescription>
                 </Alert>
               )}
-              <div role="tablist" aria-label="Staff member" className="mb-6 flex flex-wrap gap-1 border-b">
+              <div role="tablist" aria-label="Staff member" className="mb-4 flex gap-0.5 overflow-x-auto">
                 {tabs.map((t) => (
                   <button
                     key={t.id}
@@ -132,12 +132,7 @@ export function StaffDetail({ id, initialTab }: { id: string; initialTab?: strin
                     aria-selected={active === t.id}
                     aria-controls={`staff-panel-${t.id}`}
                     onClick={() => setTab(t.id)}
-                    className={cn(
-                      '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-                      active === t.id
-                        ? 'border-primary font-medium text-foreground'
-                        : 'border-transparent text-muted-foreground hover:text-foreground',
-                    )}
+                    className={tabClass(active === t.id)}
                   >
                     {t.label}
                   </button>

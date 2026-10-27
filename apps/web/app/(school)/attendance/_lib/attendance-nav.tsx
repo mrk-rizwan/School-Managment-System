@@ -4,7 +4,7 @@ import { Capability } from '@asms/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCapabilities } from '@/lib/school-session';
-import { cn } from '@/lib/utils';
+import { tabClass } from '@/components/area-tabs';
 
 // The student attendance screens' tab row (contracts/slice-11.md §13). A tab is shown only when
 // GET /me lists a key its route admits (§1.1); the API checks every request regardless.
@@ -21,7 +21,7 @@ export function AttendanceTabs() {
   const { can } = useCapabilities();
   const tabs = TABS.filter((tab) => tab.any.some((c) => can(c)));
   return (
-    <nav aria-label="Attendance" className="mb-6 flex flex-wrap gap-1 border-b">
+    <nav aria-label="Attendance" className="mb-4 flex gap-0.5 overflow-x-auto">
       {tabs.map(({ href, label }) => {
         const active = pathname === href;
         return (
@@ -29,12 +29,7 @@ export function AttendanceTabs() {
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-              active
-                ? 'border-primary font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
+            className={tabClass(active)}
           >
             {label}
           </Link>

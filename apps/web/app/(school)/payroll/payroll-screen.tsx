@@ -21,7 +21,7 @@ import { payrollApi, type AdvanceDto, type CounterPaymentMethod, type PayrollRun
 import { formatDay } from '@/lib/format';
 import { useListPage } from '@/lib/hooks';
 import { DEFAULT_PASSWORD_HINT, useBlockedActions, useCapabilities, useSchoolMe } from '@/lib/school-session';
-import { cn } from '@/lib/utils';
+import { tabClass } from '@/components/area-tabs';
 import { AdvanceStatusBadge, PAYROLL_REFUSALS, RunStatusBadge, payrollKeys } from './_lib/payroll-ui';
 
 // Payroll (phase-3-financial.md slice 25): the monthly runs (prepare → review → finalise → mark
@@ -34,7 +34,7 @@ export function PayrollScreen() {
   return (
     <>
       <PageHeader title="Payroll" description="Monthly salary runs and salary advances." />
-      <div role="tablist" aria-label="Payroll" className="mb-6 flex gap-1 border-b">
+      <div role="tablist" aria-label="Payroll" className="mb-4 flex gap-0.5 overflow-x-auto">
         {(['runs', 'advances'] as const).map((t) => (
           <button
             key={t}
@@ -42,10 +42,7 @@ export function PayrollScreen() {
             role="tab"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm',
-              tab === t ? 'border-primary font-medium' : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
+            className={tabClass(tab === t)}
           >
             {t === 'runs' ? 'Runs' : 'Advances'}
           </button>

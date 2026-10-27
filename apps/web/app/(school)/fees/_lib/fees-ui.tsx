@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { z } from 'zod';
 import { useCapabilities, useSchoolMe } from '@/lib/school-session';
-import { cn } from '@/lib/utils';
+import { tabClass } from '@/components/area-tabs';
 
 // Pieces shared by the fee screens (phase-3-financial.md slices 18 and 19).
 
@@ -42,7 +42,7 @@ export function FeesTabs() {
   const { can } = useCapabilities();
   const tabs = TABS.filter((t) => t.keys.length === 0 || t.keys.some((key) => can(key)));
   return (
-    <nav aria-label="Fees" className="mb-6 flex flex-wrap gap-1 border-b">
+    <nav aria-label="Fees" className="mb-4 flex gap-0.5 overflow-x-auto">
       {tabs.map(({ href, label }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -50,12 +50,7 @@ export function FeesTabs() {
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-              active
-                ? 'border-primary font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
+            className={tabClass(active)}
           >
             {label}
           </Link>

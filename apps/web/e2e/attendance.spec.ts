@@ -688,6 +688,8 @@ function studentAttendance(percentage: number | null): StudentAttendanceDto {
 test('student attendance tab: heat map and "{n} recorded of {m} teaching days"; "no recorded days" when empty', async ({ page }) => {
   const replies: Record<string, Reply[]> = {
     'GET /students/s-e2/attendance': [
+      // The overview reads this month first; then the tab, then the previous month.
+      { status: 200, body: studentAttendance(80) },
       { status: 200, body: studentAttendance(80) },
       { status: 200, body: studentAttendance(null) },
     ],
@@ -706,7 +708,7 @@ test('student attendance tab: heat map and "{n} recorded of {m} teaching days"; 
   await expect(page.locator('[data-date="2026-10-05"]')).toHaveAttribute('data-status', 'absent');
   await expect(page.locator('[data-date="2026-10-04"]')).toHaveAttribute('data-status', 'off');
   await expect(page.locator('[data-date="2026-10-02"]')).toHaveAttribute('data-status', 'present');
-  const q = new URL(calls(requests, 'GET', '/students/s-e2/attendance')[0].url()).searchParams;
+  const q = new URL(calls(requests, 'GET', '/students/s-e2/attendance')[1].url()).searchParams;
   expect([q.get('dateFrom'), q.get('dateTo')]).toEqual(['2026-10-01', '2026-10-31']);
 
   await page.getByRole('button', { name: 'Previous month' }).click();

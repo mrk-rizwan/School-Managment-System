@@ -54,7 +54,7 @@ const link: GuardianLinkDto = {
   guardianUserId: 'u-g1',
 };
 
-const charge = (id: string, period: string, amount: number, status: ChargeDto['status'], outstanding: number): ChargeDto => ({
+export const charge = (id: string, period: string, amount: number, status: ChargeDto['status'], outstanding: number): ChargeDto => ({
   id,
   studentId: 'st1',
   studentName: 'Hamza Ali',

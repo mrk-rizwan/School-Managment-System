@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/lib/school-session';
-import { cn } from '@/lib/utils';
+import { tabClass } from '@/components/area-tabs';
 import { HolidayDialogs, type HolidayAction } from './holiday-dialogs';
 import { HolidayList } from './holiday-list';
 import { MonthView } from './month-view';
@@ -37,7 +37,7 @@ export function CalendarScreen() {
           )
         }
       />
-      <div role="tablist" aria-label="Calendar view" className="mb-6 flex gap-1 border-b">
+      <div role="tablist" aria-label="Calendar view" className="mb-4 flex gap-0.5 overflow-x-auto">
         {VIEWS.map((v) => (
           <button
             key={v.id}
@@ -47,12 +47,7 @@ export function CalendarScreen() {
             aria-selected={view === v.id}
             aria-controls={`calendar-panel-${v.id}`}
             onClick={() => setView(v.id)}
-            className={cn(
-              '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
-              view === v.id
-                ? 'border-primary font-medium text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
+            className={tabClass(view === v.id)}
           >
             {v.label}
           </button>
