@@ -31,6 +31,7 @@ import {
   FileTextIcon,
   FileCheckIcon,
   FileUpIcon,
+  HouseIcon,
   GraduationCapIcon,
   ChartColumnIcon,
   MegaphoneIcon,
@@ -78,6 +79,9 @@ export type NavItem = {
 };
 
 export const schoolNav: NavItem[] = [
+  // Home (asms-polaris-ui screens-web.md §3): what is waiting and today's figures. A family login
+  // has its own pages, so its Home entry is its fees or results page instead.
+  { href: '/', label: 'Home', icon: HouseIcon, capability: null, capacity: 'staff', group: 'main' },
   // Phase 3 slice 27: the decision queues and the principal's tiles, for whoever holds one of the
   // four decision keys (R227).
   {
@@ -285,6 +289,6 @@ export function visibleNav(
 export function currentHref(items: readonly NavItem[], pathname: string): string | undefined {
   return items
     .map((item) => item.href)
-    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .filter((href) => pathname === href || (href !== '/' && pathname.startsWith(`${href}/`)))
     .sort((a, b) => b.length - a.length)[0];
 }

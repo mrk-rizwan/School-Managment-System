@@ -19,8 +19,8 @@ export const SCHOOL_PATHS = {
   login: '/login',
   forgot: '/forgot',
   account: '/account',
-  /** Where a sign-in lands. Every school user can open their account page. */
-  home: '/account',
+  /** Where a sign-in lands: Home, which sends a family login on to its own pages. */
+  home: '/',
 } as const;
 
 export const schoolKeys = {

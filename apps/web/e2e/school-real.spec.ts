@@ -93,11 +93,12 @@ test('a new school: principal login, academic year, class and guardian', async (
   await page.getByLabel('CNIC or B-Form number').fill(cnic);
   await page.getByLabel('Password').fill(cnic);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/:\d+\/$/); // a sign-in lands on Home
   await expect(page.getByText('You are still using the default password')).toBeVisible();
 
   // ---- Academic structure: a year, then a class in it.
-  await page.getByRole('link', { name: 'Academic structure' }).click();
+  // Academic structure is the first page under Settings.
+  await page.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page).toHaveURL(/\/academics\/years$/);
   await page.getByRole('button', { name: 'New academic year' }).click();
   let dialog = page.getByRole('dialog');

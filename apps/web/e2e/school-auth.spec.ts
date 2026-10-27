@@ -186,7 +186,7 @@ const posted = (requests: Request[], suffix: string) =>
   requests.filter((r) => r.method() !== 'GET' && new URL(r.url()).pathname.endsWith(suffix));
 
 test.describe('sign in', () => {
-  test('remembered code, dashed CNIC, lands on the account page with the banner', async ({ page }) => {
+  test('remembered code, dashed CNIC, lands on Home with the banner', async ({ page }) => {
     await page.addInitScript(() => {
       // Only on the first load: later navigations must see what the app itself stored.
       if (!sessionStorage.getItem('seeded')) {
@@ -202,7 +202,7 @@ test.describe('sign in', () => {
     await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page).toHaveURL(/\/account$/);
+    await expect(page).toHaveURL(/:\d+\/$/); // a sign-in lands on Home
     await expect(page.getByTestId('default-password-banner')).toBeVisible();
     await expect(page.getByTestId('default-password-banner')).toContainText(
       'Add and verify an email address',

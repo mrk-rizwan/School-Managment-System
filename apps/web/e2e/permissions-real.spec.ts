@@ -65,7 +65,7 @@ async function schoolSignIn(page: Page, cnic: string) {
   await page.getByLabel('CNIC or B-Form number').fill(cnic);
   await page.getByLabel('Password').fill(cnic);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/:\d+\/$/); // a sign-in lands on Home
 }
 
 /** The signed-in user's effective capabilities, as their next request sees them. */

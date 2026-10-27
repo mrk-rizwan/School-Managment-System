@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test('/ redirects to /login', async ({ page }) => {
+test('/ is Home; without a session it sends you to /login', async ({ page }) => {
+  await page.route('**/api/v1/**', (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: { code: 'AUTH_REQUIRED', message: 'Sign in first.', details: null, requestId: 'r1' } }),
+    }),
+  );
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
 });

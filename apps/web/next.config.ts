@@ -19,10 +19,6 @@ const nextConfig: NextConfig = {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
 
-  async redirects() {
-    return [{ source: '/', destination: '/login', permanent: false }];
-  },
-
   async rewrites() {
     return {
       // beforeFiles: /api/* never reaches an app route, whatever is added under app/ later.

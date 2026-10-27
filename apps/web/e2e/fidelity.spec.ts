@@ -1,5 +1,6 @@
 import { test } from '@playwright/test';
 import { mockSchoolApi, open, PRINCIPAL_ME } from './support/wave-e';
+import { homeHandler } from './support/home';
 
 // Fidelity captures for the side-by-side check against the approved mockups
 // (.claude/skills/asms-polaris-ui/references/fidelity-checklist.md). Not an assertion: a person
@@ -25,5 +26,14 @@ for (const size of SIZES) {
     });
     await open(page, '/inbox');
     await page.screenshot({ path: `test-results/fidelity/shell-${size.width}.png` });
+  });
+}
+
+for (const size of SIZES) {
+  test(`home at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await mockSchoolApi(page, { me: PRINCIPAL_ME, handler: homeHandler() });
+    await open(page, '/');
+    await page.screenshot({ path: `test-results/fidelity/home-${size.width}.png` });
   });
 }
