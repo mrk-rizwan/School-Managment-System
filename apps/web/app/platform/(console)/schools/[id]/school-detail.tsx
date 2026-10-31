@@ -21,6 +21,7 @@ import {
 import { formatDate, formatDateTime } from '@/lib/format';
 import { platformKeys } from '@/lib/platform-session';
 import { nameSchema } from '@/lib/validation';
+import { DemoDataBanner } from '../demo-data';
 import { SchoolStatusBadge, useTimezoneOptions } from '../school-ui';
 import { IssuePrincipalLogin } from './issue-principal-login';
 import { MessagingKnobsForm } from './messaging-knobs';
@@ -68,6 +69,7 @@ export function SchoolDetail({ id }: { id: string }) {
               <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
                 {/* Keyed by the last update so the forms restart from the saved values. */}
                 <div className="grid gap-6">
+                  <DemoDataBanner schoolId={data.id} shortCode={data.shortCode} />
                   <EditSchoolForm key={data.updatedAt} school={data} />
                   <MessagingKnobsForm key={`messaging-${data.updatedAt}`} school={data} />
                   {/* Slice 26: plan, student count, SMS limit and invoices. */}

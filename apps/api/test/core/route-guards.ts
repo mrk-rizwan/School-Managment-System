@@ -188,6 +188,9 @@ export const ROUTE_GUARDS: Record<string, string> = {
   'PATCH /api/v1/platform/schools/:id': 'platform-session: full',
   'POST /api/v1/platform/schools/:id/change-status': 'platform-session: full',
   'POST /api/v1/platform/schools/:id/issue-principal-login': 'platform-session: full',
+  // Development only: "Fill with demo data" (404 unless DEMO_DATA_ENABLED).
+  'GET /api/v1/platform/demo-data': 'platform-session: full',
+  'POST /api/v1/platform/schools/:id/demo-data': 'platform-session: full',
   'GET /api/v1/platform/settings': 'platform-session: full',
   'PATCH /api/v1/platform/settings': 'platform-session: full',
   // Phase 5 slice 45 (contracts/slice-45.md §1): support sessions and the six read views; the

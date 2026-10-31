@@ -362,6 +362,11 @@ platform module that may each import one platform repository are listed in ESLin
    `sms_provider`) are columns on `schools`, set through the existing `PATCH /platform/schools/:id`;
    platform-wide defaults live in the one-row `platform_settings`. They are not new operations
    inside a school.
+   **Development only** (`DEMO_DATA_ENABLED`, which the API refuses in production, against a
+   non-localhost database and while a real SMS or WhatsApp sender is set; added 2026-10-28):
+   "Fill with demo data" (`src/modules/platform/demo/`, `docs/DEMO-DATA.md`) issues the demo
+   principal through the second operation above and records that principal's password as chosen;
+   everything else it writes goes through the school's own HTTP routes as that principal.
    Platform login requires a second factor: one platform password would otherwise open every
    school. Tenant code that reads its own school row uses `OwnSchoolRepository`, whose only
    predicate is `id = schoolId`, and a school reads its own platform bill (its live plan and its

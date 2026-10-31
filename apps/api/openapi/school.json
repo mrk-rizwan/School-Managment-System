@@ -7553,6 +7553,7 @@
           "SUPPORT_SESSION_ENDED",
           "SUPPORT_WRITE_REFUSED",
           "SUPPORT_SESSION_LIMIT",
+          "DEMO_DATA_RUNNING",
           "UNEXPECTED_RESPONSE"
         ],
         "type": "string"

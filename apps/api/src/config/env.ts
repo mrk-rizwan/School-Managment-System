@@ -160,7 +160,25 @@ const schema = z.object({
   SMS_API_URL: z.url({ protocol: /^https$/ }).default('https://sendpk.com/api'),
   /** The worker's own health endpoint (contracts/slice-9.md §7.12). */
   WORKER_HEALTH_PORT: port.default(3002),
+  /**
+   * Development only: the platform console's "Fill with demo data" (src/modules/platform/demo).
+   * Refused in production, against a database that is not on this machine, and while any real
+   * SMS or WhatsApp sender is configured, so made-up families are never messaged.
+   */
+  DEMO_DATA_ENABLED: optional(z.enum(['true', 'false'])).transform((value) => value === 'true'),
 }).superRefine((env, ctx) => {
+  if (env.DEMO_DATA_ENABLED) {
+    const host = new URL(env.DATABASE_URL).hostname;
+    const refusal =
+      env.NODE_ENV === 'production'
+        ? 'not allowed in production'
+        : !['localhost', '127.0.0.1', '::1', '[::1]'].includes(host)
+          ? 'needs a database on this machine (localhost)'
+          : env.SMS_API_KEY !== undefined || env.WAHA_URL !== undefined || env.META_APP_SECRET !== undefined
+            ? 'not allowed while SMS_API_KEY, WAHA_URL or META_APP_SECRET is set (real messages)'
+            : null;
+    if (refusal) ctx.addIssue({ code: 'custom', path: ['DEMO_DATA_ENABLED'], message: refusal });
+  }
   if (env.NODE_ENV === 'production') {
     const required = [
       ...PRODUCTION_DRIVER_KEYS,

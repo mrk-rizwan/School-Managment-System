@@ -51,7 +51,11 @@ type MockState = {
   schools: School[];
   /** When set, GET /schools answers 401 (a session that died mid-use). */
   schoolsUnauthorized?: boolean;
+  /** GET /demo-data: DEMO_DATA_ENABLED on the API (a developer machine). Off by default. */
+  demoData?: DemoStatus;
 };
+
+type DemoStatus = components['schemas']['DemoDataStatusDto'];
 
 async function mockPlatformApi(page: Page, state: MockState) {
   const requests: Request[] = [];
@@ -83,6 +87,27 @@ async function mockPlatformApi(page: Page, state: MockState) {
         otpauthUri: `otpauth://totp/ASMS%20Platform:${state.me.email}?secret=${SECRET}&issuer=ASMS%20Platform&algorithm=SHA1&digits=6&period=30`,
         secret: SECRET,
       });
+    }
+    if (method === 'GET' && path === '/demo-data') return json(200, state.demoData ?? { enabled: false, runs: [] });
+    if (method === 'POST' && path === '/schools') {
+      const body = request.postDataJSON() as { name: string; shortCode: string };
+      const created = { ...school(`s${state.schools.length + 1}`, body.name, 'trial'), shortCode: body.shortCode };
+      state.schools.push(created);
+      return json(201, created);
+    }
+    const demo = path.match(/^\/schools\/([^/]+)\/demo-data$/);
+    if (method === 'POST' && demo && state.demoData?.enabled) {
+      const run: DemoStatus['runs'][number] = {
+        schoolId: demo[1]!,
+        state: 'running',
+        step: 'Admitting students (12 of 60)',
+        waitingForWorker: false,
+        error: null,
+        startedAt: new Date().toISOString(),
+        finishedAt: null,
+      };
+      state.demoData.runs.push(run);
+      return json(201, run);
     }
     if (method === 'GET' && path === '/schools') {
       if (state.schoolsUnauthorized) return unauthorized();
@@ -245,4 +270,31 @@ test('sign out posts logout and returns to the platform login', async ({ page })
   expect(requests.some((r) => r.url().endsWith('/auth/logout') && r.method() === 'POST')).toBe(
     true,
   );
+});
+
+test('the New school form offers demo data only where the API enables it', async ({ page }) => {
+  await mockPlatformApi(page, { me: FULL_ME, schools: [] });
+  await page.goto('/platform/schools/new');
+  await expect(page.getByRole('heading', { name: 'New school' })).toBeVisible();
+  await expect(page.getByLabel('School name')).toBeVisible();
+  await expect(page.getByLabel('Fill with demo data for testing')).toHaveCount(0);
+});
+
+test('ticking demo data creates the school, starts the fill and shows its progress', async ({ page }) => {
+  const requests = await mockPlatformApi(page, {
+    me: FULL_ME,
+    schools: [],
+    demoData: { enabled: true, runs: [] },
+  });
+  await page.goto('/platform/schools/new');
+  await page.getByLabel('School name').fill('Demo Valley School');
+  await page.getByLabel('Short code').fill('demovalley');
+  await page.getByLabel('Fill with demo data for testing').check();
+  await page.getByRole('button', { name: 'Create school' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Demo Valley School' })).toBeVisible();
+  await expect(page.getByText('Adding demo data', { exact: true })).toBeVisible();
+  await expect(page.getByText('Admitting students (12 of 60).', { exact: false })).toBeVisible();
+  const started = requests.filter((r) => r.method() === 'POST' && r.url().endsWith('/schools/s1/demo-data'));
+  expect(started).toHaveLength(1);
 });

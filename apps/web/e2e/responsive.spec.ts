@@ -1037,6 +1037,8 @@ async function mockApi(page: Page, session: Session) {
       if (method === 'GET' && p === '/invoices') return json(200, page1(INVOICES));
       // Phase 5 slice 45: support sessions.
       if (method === 'GET' && p === '/support-sessions') return json(200, page1([]));
+      // Development only: off, as everywhere but a developer machine.
+      if (method === 'GET' && p === '/demo-data') return json(200, { enabled: false, runs: [] });
       if (method === 'GET' && /^\/schools\/[^/]+\/billing$/.test(p)) return json(200, SCHOOL_BILLING);
       const detail = p.match(/^\/schools\/([^/]+)$/);
       const found = detail && SCHOOLS.find((s) => s.id === detail[1]);

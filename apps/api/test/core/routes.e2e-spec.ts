@@ -470,6 +470,14 @@ const MUTATION_AUDIT: Record<string, AuditClass> = {
     'user.principal_login_issued',
     'school.principal_login_issued',
   ],
+  // Development only (DEMO_DATA_ENABLED): issues the demo principal, then fills the school over
+  // the school's own routes as that principal, each audited by its own route.
+  'POST /api/v1/platform/schools/:id/demo-data': [
+    'staff.created',
+    'user.principal_login_issued',
+    'school.principal_login_issued',
+    'school.demo_data_started',
+  ],
   'PATCH /api/v1/school/settings': ['school_settings.updated'],
   // Phase 3 slice 18 (phase-3-financial.md R230). A repeated archive or disable writes no row.
   'POST /api/v1/fee-heads': ['fee_head.created'],

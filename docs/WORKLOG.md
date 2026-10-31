@@ -164,6 +164,47 @@ done before slice 0 are not counted.
 
 ---
 
+## 2026-10-28 — "Fill with demo data" for local testing (Opus 5.5) — built, not committed
+
+The owner asked for an option on the platform's New school form that fills the school with test
+data (parents, students, staff, fees, attendance, marks, classes, subjects). Built **development
+only**; the guide is `docs/DEMO-DATA.md`.
+
+- **Switch:** `DEMO_DATA_ENABLED` (env.ts). parseEnv refuses it in production, with a database
+  that is not localhost, and while `SMS_API_KEY`, `WAHA_URL` or `META_APP_SECRET` is set, so
+  made-up families are never messaged (tests in env.spec.ts). Off everywhere by default.
+- **API:** `src/modules/platform/demo/`. `GET /platform/demo-data` (enabled, runs) and
+  `POST /platform/schools/:id/demo-data` (404 when off; 409 ACTIVE_PRINCIPAL_EXISTS when the
+  school has a principal; 409 DEMO_DATA_RUNNING, a new shared code). It issues the demo principal
+  through `PrincipalLoginService` (exception 1's second operation; the module now exports it),
+  records that principal's password as chosen so rule 24 lets it issue logins (the digits stay the
+  password, as `seed:dev-school` does), then fills the school in the background **through the
+  API's own HTTP routes as that principal** (`demo-seeder.ts`, zod-checked replies), so every
+  guard, validation rule and audit row is the real one. Progress is in memory only.
+- **Data:** one year with its default terms; six subjects; Class 1-5 × A/B with subject lists and
+  next-class links; principal, office, ten teachers with logins and assignments; sixty students,
+  siblings, three parent logins; ten days of student and staff registers (today left unmarked);
+  a monthly test with marks in every class-subject; six expenses (one awaiting approval); tuition
+  structures, April-to-now charges (needs the worker) and month-by-month payments with some
+  arrears. A full fill took ~6.5 min locally (admissions are rate-limited to 30 a minute).
+- **Web:** the box on `schools/new/create-school-form.tsx` (rendered only when enabled) and
+  `DemoDataBanner` on the school page (`schools/demo-data.tsx`). Two new tests in
+  `e2e/platform.spec.ts`; `responsive.spec.ts` answers the new GET. OpenAPI and the web and
+  mobile clients regenerated.
+- **Verified:** four local fills (the first three found and fixed: default terms already exist;
+  Idempotency-Key on assessments and fee structures; letter-only mark entry keys, since a 13-digit
+  run is refused as an identity number). The fourth completed with 60 students, 52 guardians, 15
+  logins, 100 registers, 336 marks, 420 charges, 381 payments; the demo logins sign in. The
+  trial schools `demo76709`, `demo32043`, `demo4683`, `demo91887` (partial) and `demo30727`
+  (complete) remain in the local database.
+- **Tests:** `test/platform-schools/demo-data.e2e-spec.ts` (off → 404, session needed, demo principal
+  with a chosen password, both audit rows, the run's failure carries no value, 409 on a second
+  start); the two routes added to `test/core/route-guards.ts` and the R57 audit table. Guardrail,
+  core, platform and config suites pass (the test database needed `migrate-test-db`; one
+  lint-boundary case timed out at 30 s under load and passes alone).
+- **Not done:** no security review of the new route yet; it is development-only by construction
+  but adds a platform write inside a school (the password flag), recorded in CLAUDE.md exception 1.
+
 ## 2026-10-27 — UI restyle, Phase 2: the mocked-up screens (Opus 5.5) — built and committed, not pushed
 
 `docs/DESIGN-BRIEF.md` was added by the owner (2026-10-27) and read. Commits on `master`:

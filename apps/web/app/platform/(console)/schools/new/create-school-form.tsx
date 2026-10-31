@@ -12,7 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -20,11 +20,13 @@ import { PageHeader } from '@/components/app-shell';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { unwrap } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { platform, type CreateSchoolBody, type SchoolDto } from '@/lib/api/platform-contract';
 import { platformKeys } from '@/lib/platform-session';
 import { nameSchema } from '@/lib/validation';
+import { startDemoData, useDemoData } from '../demo-data';
 import { useTimezoneOptions } from '../school-ui';
 
 // contracts/slice-1.md §4.2. The API repeats every rule; these only save a round trip.
@@ -55,6 +57,10 @@ export function CreateSchoolForm() {
   // Set when the short code is taken by a school we can show: after a timed-out first attempt
   // that school is most likely the one this form already created (contract §4.2).
   const [existing, setExisting] = useState<SchoolDto | null>(null);
+  // Development only: shown when the API has DEMO_DATA_ENABLED.
+  const demo = useDemoData();
+  const [withDemoData, setWithDemoData] = useState(false);
+  const demoId = useId();
 
   const form = useForm<CreateValues>({
     resolver: zodResolver(schema),
@@ -69,10 +75,19 @@ export function CreateSchoolForm() {
   const create = useMutation({
     mutationFn: (body: CreateSchoolBody) =>
       unwrap(platform.POST('/api/v1/platform/schools', { body })),
-    onSuccess: (school) => {
+    onSuccess: async (school) => {
       queryClient.setQueryData(platformKeys.school(school.id), school);
       void queryClient.invalidateQueries({ queryKey: platformKeys.schools });
       toast.success(`${school.name} created.`);
+      if (withDemoData && demo.data?.enabled) {
+        try {
+          await startDemoData(school.id);
+          toast.success('Adding demo data. The school page shows how far it has got.');
+        } catch (error) {
+          toast.error(error instanceof ApiError ? error.message : 'Demo data could not be started.');
+        }
+        void queryClient.invalidateQueries({ queryKey: platformKeys.demoData });
+      }
       router.push(`/platform/schools/${school.id}`);
     },
     onError: async (error, body) => {
@@ -136,6 +151,25 @@ export function CreateSchoolForm() {
               type="number"
               inputMode="numeric"
             />
+            {demo.data?.enabled && (
+              <div className="grid gap-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    id={demoId}
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={withDemoData}
+                    onChange={(event) => setWithDemoData(event.target.checked)}
+                    aria-describedby={`${demoId}-hint`}
+                  />
+                  <Label htmlFor={demoId}>Fill with demo data for testing</Label>
+                </div>
+                <p id={`${demoId}-hint`} className="text-sm text-text-secondary">
+                  Development only. Adds a demo principal, staff, classes, subjects, students and families, attendance,
+                  test marks, fees and payments. Do not issue a principal login yourself.
+                </p>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2 pt-2">
               <Button type="submit" disabled={create.isPending}>
                 {create.isPending ? 'Creating…' : 'Create school'}

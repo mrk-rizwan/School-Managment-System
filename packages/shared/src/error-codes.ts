@@ -266,6 +266,7 @@ export const ErrorCode = {
   SUPPORT_SESSION_ENDED: 'SUPPORT_SESSION_ENDED', // 403, details.reason: expired | revoked | closed
   SUPPORT_WRITE_REFUSED: 'SUPPORT_WRITE_REFUSED', // 403
   SUPPORT_SESSION_LIMIT: 'SUPPORT_SESSION_LIMIT', // 409, at most 3 open per platform user
+  DEMO_DATA_RUNNING: 'DEMO_DATA_RUNNING', // 409, development only: the school is being filled
   // Client-side only: the web app's label for a failed response whose body was not the error
   // envelope (a proxy page, say). The API never sends it.
   UNEXPECTED_RESPONSE: 'UNEXPECTED_RESPONSE',

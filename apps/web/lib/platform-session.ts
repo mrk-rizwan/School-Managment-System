@@ -34,6 +34,8 @@ export const platformKeys = {
   // Slice 45: support sessions.
   support: ['platform', 'support'] as const,
   supportSession: (id: string) => ['platform', 'support', 'detail', id] as const,
+  // Development only: "Fill with demo data".
+  demoData: ['platform', 'demo-data'] as const,
 };
 
 /** Where a session in this state belongs: enrolment first, then the password, then the console. */

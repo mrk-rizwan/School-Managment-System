@@ -328,6 +328,80 @@
         ],
         "type": "string"
       },
+      "DemoDataStatusDto": {
+        "properties": {
+          "enabled": {
+            "description": "DEMO_DATA_ENABLED: false everywhere but a developer machine",
+            "type": "boolean"
+          },
+          "runs": {
+            "description": "Since the API last started",
+            "items": {
+              "$ref": "#/components/schemas/DemoRunDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "runs"
+        ],
+        "type": "object"
+      },
+      "DemoRunDto": {
+        "properties": {
+          "error": {
+            "description": "The refused route and error code",
+            "nullable": true,
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DemoRunState"
+              }
+            ]
+          },
+          "step": {
+            "description": "What it is doing, in words: \"Admitting students (12 of 60)\"",
+            "type": "string"
+          },
+          "waitingForWorker": {
+            "description": "The monthly charges are waiting for the worker process",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "schoolId",
+          "state",
+          "step",
+          "waitingForWorker",
+          "error",
+          "startedAt",
+          "finishedAt"
+        ],
+        "type": "object"
+      },
+      "DemoRunState": {
+        "enum": [
+          "running",
+          "done",
+          "failed"
+        ],
+        "type": "string"
+      },
       "ErrorCode": {
         "enum": [
           "MALFORMED_REQUEST",
@@ -570,6 +644,7 @@
           "SUPPORT_SESSION_ENDED",
           "SUPPORT_WRITE_REFUSED",
           "SUPPORT_SESSION_LIMIT",
+          "DEMO_DATA_RUNNING",
           "UNEXPECTED_RESPONSE"
         ],
         "type": "string"
@@ -2353,6 +2428,67 @@
         },
         "tags": [
           "platform auth"
+        ]
+      }
+    },
+    "/api/v1/platform/demo-data": {
+      "get": {
+        "operationId": "DemoDataController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoDataStatusDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "platform: demo data"
         ]
       }
     },
@@ -4393,6 +4529,107 @@
         },
         "tags": [
           "platform: schools"
+        ]
+      }
+    },
+    "/api/v1/platform/schools/{id}/demo-data": {
+      "post": {
+        "operationId": "DemoDataController_start",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[1-9][0-9]{0,18}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoRunDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": [
+          "platform: demo data"
         ]
       }
     },

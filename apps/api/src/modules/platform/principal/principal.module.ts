@@ -27,5 +27,7 @@ import { PrincipalLoginService } from './principal.service';
     AuditLogRepository,
     PlatformAuditRepository,
   ],
+  // The demo filler issues its principal through this operation (src/modules/platform/demo).
+  exports: [PrincipalLoginService],
 })
 export class PrincipalLoginModule {}

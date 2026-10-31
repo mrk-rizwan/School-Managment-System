@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PlatformAuthModule } from './auth/platform-auth.module';
 import { PlatformBillingModule } from './billing/platform-billing.module';
+import { DemoDataModule } from './demo/demo-data.module';
 import { PrincipalLoginModule } from './principal/principal.module';
 import { PlatformMessagingModule } from './messaging/platform-messaging.module';
 import { PlatformSchoolsModule } from './schools/platform-schools.module';
@@ -16,6 +17,7 @@ import { PlatformSupportModule } from './support/support.module';
     PlatformAuthModule,
     PlatformSchoolsModule,
     PrincipalLoginModule,
+    DemoDataModule,
     PlatformSettingsModule,
     PlatformMessagingModule,
     PlatformBillingModule,
