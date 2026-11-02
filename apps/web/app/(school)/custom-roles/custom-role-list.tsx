@@ -3,12 +3,13 @@
 import { CUSTOM_ROLE_STATUSES, Capability } from '@asms/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
+import { KeyRoundIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, SortHeader, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect, SearchField } from '@/components/list-filters';
+import { IndexToolbar, SearchField } from '@/components/list-filters';
 import { buttonVariants } from '@/components/ui/button';
 import { unwrap } from '@/lib/api/client';
 import {
@@ -28,6 +29,10 @@ import { CUSTOM_ROLE_STATUS_LABELS, CustomRoleStatusBadge, accessKeys } from './
 // custom role); write controls only with role.manage.
 
 const LIMIT = 25;
+const STATUS_TABS: { value: CustomRoleStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...CUSTOM_ROLE_STATUSES.map((s) => ({ value: s, label: CUSTOM_ROLE_STATUS_LABELS[s] })),
+];
 
 export function CustomRoleList() {
   const { can } = useCapabilities();
@@ -100,6 +105,7 @@ export function CustomRoleList() {
   return (
     <>
       <PageHeader
+        icon={KeyRoundIcon}
         title="Custom roles"
         description="Roles your school defines beyond principal, office staff and teacher. Each is a set of capabilities given to staff as one."
         actions={
@@ -111,25 +117,23 @@ export function CustomRoleList() {
           )
         }
       />
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder="Name or key"
-          maxLength={50}
-          hint={identity ? 'Search by the role’s name or key.' : hint}
-          hintTone={identity ? 'destructive' : 'muted'}
-        />
-        <FilterSelect label="Status" value={status} onChange={setStatus}>
-          <option value="">Any</option>
-          {CUSTOM_ROLE_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {CUSTOM_ROLE_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Role status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            search={
+              <SearchField
+                bar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by name or key"
+                maxLength={50}
+                hint={identity ? 'Search by the role’s name or key.' : hint}
+                hintTone={identity ? 'destructive' : 'muted'}
+              />
+            }
+          />
+        }
         columns={columns}
         query={roles}
         getRowId={(row) => row.id}

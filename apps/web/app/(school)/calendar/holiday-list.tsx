@@ -4,8 +4,9 @@ import { Capability, HOLIDAY_KINDS, HOLIDAY_STATUSES, type HolidayKind, type Hol
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useId, useMemo, useState } from 'react';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, RowActions, SortHeader, type DataTableFeatures, type RowAction } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar } from '@/components/list-filters';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { unwrap } from '@/lib/api/client';
@@ -105,27 +106,14 @@ export function HolidayList({ onAction }: { onAction: (action: HolidayAction) =>
   }, [sort, canManage, onAction]);
 
   const filtered = Boolean(status || kind || dateFrom || dateTo);
-  const statuses = HOLIDAY_STATUSES.filter((s) => canManage || s !== 'draft');
+  const statusTabs: { value: HolidayStatus | ''; label: string }[] = [
+    { value: '', label: 'All' },
+    ...HOLIDAY_STATUSES.filter((s) => canManage || s !== 'draft').map((s) => ({ value: s, label: HOLIDAY_STATUS_LABELS[s] })),
+  ];
 
   return (
     <section className="grid gap-4" aria-label="Holiday list">
       <div className="flex flex-wrap items-start gap-3">
-        <FilterSelect label="Status" value={status} onChange={setStatus}>
-          <option value="">Any</option>
-          {statuses.map((s) => (
-            <option key={s} value={s}>
-              {HOLIDAY_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect label="Kind" value={kind} onChange={setKind} className="sm:w-44">
-          <option value="">Any</option>
-          {HOLIDAY_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {HOLIDAY_KIND_LABELS[k]}
-            </option>
-          ))}
-        </FilterSelect>
         <div className="grid w-full gap-1.5 sm:w-40">
           <Label htmlFor={fromId}>From</Label>
           <Input id={fromId} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
@@ -149,6 +137,23 @@ export function HolidayList({ onAction }: { onAction: (action: HolidayAction) =>
         </div>
       </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Holiday status" tabs={statusTabs} value={status} onChange={setStatus} />}
+            filters={
+              <FilterSelect pill label="Kind" value={kind} onChange={setKind}>
+                <option value="">Any</option>
+                {HOLIDAY_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {HOLIDAY_KIND_LABELS[k]}
+                  </option>
+                ))}
+              </FilterSelect>
+            }
+            filtersSet={Boolean(kind)}
+            onClearFilters={() => setKind('')}
+          />
+        }
         columns={columns}
         query={holidays}
         getRowId={(row) => row.id}

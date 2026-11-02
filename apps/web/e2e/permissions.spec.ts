@@ -262,7 +262,7 @@ test('list: rows, active by default; office staff read without write controls', 
   expect(new URL(calls(requests, 'GET', '/custom-roles')[0].url()).searchParams.get('status')).toBe('active');
   await expect(page.getByRole('link', { name: 'New custom role' })).toHaveCount(0);
 
-  await page.getByLabel('Status').selectOption('');
+  await page.getByRole('group', { name: 'Role status' }).getByRole('button', { name: 'All' }).click();
   await expect
     .poll(() => calls(requests, 'GET', '/custom-roles').some((r) => !new URL(r.url()).searchParams.has('status')))
     .toBe(true);

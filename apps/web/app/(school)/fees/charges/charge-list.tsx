@@ -12,9 +12,10 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { CheckboxField } from '@/components/checkbox-field';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, type DataTableFeatures, type RowAction, RowActions } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { FilterSelect } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -47,6 +48,13 @@ import {
 } from '../_lib/fees-ui';
 
 const LIMIT = 25;
+const STATUS_TABS: { value: ChargeStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'open', label: 'Open' },
+  { value: 'settled', label: 'Settled' },
+  { value: 'voided', label: 'Voided' },
+  { value: 'waived', label: 'Waived' },
+];
 
 /**
  * Charges (slice 19, R179-R186): the school's receivable rows, newest due first, with the voids,
@@ -195,26 +203,9 @@ export function ChargeList() {
         </p>
       )}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <FilterSelect<ChargeStatus | ''> label="Status" value={status} onChange={setStatus}>
-            <option value="open">Open</option>
-            <option value="settled">Settled</option>
-            <option value="voided">Voided</option>
-            <option value="waived">Waived</option>
-            <option value="">All</option>
-          </FilterSelect>
-          <FilterSelect<ChargeKind | ''> label="Kind" value={kind} onChange={setKind}>
-            <option value="">All</option>
-            {(Object.keys(CHARGE_KIND_LABELS) as ChargeKind[]).map((k) => (
-              <option key={k} value={k}>
-                {CHARGE_KIND_LABELS[k]}
-              </option>
-            ))}
-          </FilterSelect>
-          <div className="grid gap-1.5">
-            <Label htmlFor="charges-period">Month</Label>
-            <Input id="charges-period" type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-40" />
-          </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="charges-period">Month</Label>
+          <Input id="charges-period" type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-40" />
         </div>
         {canCreate && (
           <Button onClick={() => setGenerating(true)}>
@@ -224,6 +215,23 @@ export function ChargeList() {
         )}
       </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Charge status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            filters={
+              <FilterSelect<ChargeKind | ''> pill label="Kind" value={kind} onChange={setKind}>
+                <option value="">All</option>
+                {(Object.keys(CHARGE_KIND_LABELS) as ChargeKind[]).map((k) => (
+                  <option key={k} value={k}>
+                    {CHARGE_KIND_LABELS[k]}
+                  </option>
+                ))}
+              </FilterSelect>
+            }
+            filtersSet={Boolean(kind)}
+            onClearFilters={() => setKind('')}
+          />
+        }
         columns={columns}
         query={charges}
         getRowId={(row) => row.id}

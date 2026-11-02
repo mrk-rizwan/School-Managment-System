@@ -3,12 +3,14 @@
 import { CERTIFICATE_TYPES, newIdempotencyKey } from '@asms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
+import { AwardIcon, PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { DataTable, type DataTableFeatures, type RowAction, RowActions } from '@/components/data-table';
-import { FilterSelect, SearchField } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar, SearchField } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -41,6 +43,11 @@ import {
 
 const LIMIT = 25;
 type Validity = '' | 'valid' | 'voided';
+const VALIDITY_TABS: { value: Validity; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'valid', label: 'Valid' },
+  { value: 'voided', label: 'Voided' },
+];
 
 export function CertificateRegister() {
   const queryClient = useQueryClient();
@@ -168,28 +175,35 @@ export function CertificateRegister() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
-          <FilterSelect<CertificateType | ''> label="Type" value={type} onChange={setType}>
-            <option value="">All</option>
-            {CERTIFICATE_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {CERTIFICATE_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect<Validity> label="Status" value={validity} onChange={setValidity}>
-            <option value="">All</option>
-            <option value="valid">Valid</option>
-            <option value="voided">Voided</option>
-          </FilterSelect>
-        </div>
-        <Button onClick={() => setIssuing(true)}>
-          <PlusIcon />
-          Issue certificate
-        </Button>
-      </div>
+      <PageHeader
+        icon={AwardIcon}
+        title="Certificates"
+        description="Leaving, character, academic and completion certificates, numbered per type. A duplicate keeps the original's number."
+        actions={
+          <Button onClick={() => setIssuing(true)}>
+            <PlusIcon />
+            Issue certificate
+          </Button>
+        }
+      />
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs<Validity> label="Certificate status" tabs={VALIDITY_TABS} value={validity} onChange={setValidity} />}
+            filters={
+              <FilterSelect<CertificateType | ''> pill label="Type" value={type} onChange={setType}>
+                <option value="">All</option>
+                {CERTIFICATE_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {CERTIFICATE_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </FilterSelect>
+            }
+            filtersSet={Boolean(type)}
+            onClearFilters={() => setType('')}
+          />
+        }
         columns={columns}
         query={certificates}
         getRowId={(row) => row.id}

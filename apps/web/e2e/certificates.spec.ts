@@ -146,7 +146,7 @@ test('a principal voids with a reason; filters reach the query string', async ({
   expect(calls(requests, 'POST', '/certificates/c1/void')[0].postDataJSON()).toEqual({ reason: 'Wrong class printed' });
 
   await page.getByLabel('Type').selectOption('leaving');
-  await page.getByLabel('Status').selectOption('voided');
+  await page.getByRole('group', { name: 'Certificate status' }).getByRole('button', { name: 'Voided' }).click();
   await expect
     .poll(() => calls(requests, 'GET', '/certificates').map((r) => new URL(r.url()).search).at(-1))
     .toMatch(/type=leaving.*voided=true|voided=true.*type=leaving/);

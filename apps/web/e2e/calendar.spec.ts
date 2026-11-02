@@ -321,7 +321,7 @@ test('teacher: reads the published calendar with no draft filter and no write co
   await expect(page.getByRole('button', { name: /Mid-term break/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'New holiday' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Holidays' }).click();
-  await expect(page.getByLabel('Status').locator('option')).toHaveText(['Any', 'Published', 'Cancelled']);
+  await expect(page.getByRole('group', { name: 'Holiday status' }).getByRole('button')).toHaveText(['All', 'Published', 'Cancelled']);
   await expect(page.getByRole('button', { name: 'Actions for Mid-term break' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Mid-term break' }).click();
   const detail = page.getByRole('dialog', { name: 'Mid-term break' });

@@ -14,15 +14,17 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
+import { PlusIcon, ReceiptIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { DataTable, type DataTableFeatures, type RowAction, RowActions } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { FilterSelect } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -69,6 +71,10 @@ const STATUS_LABELS: Record<ExpenseStatus, string> = {
   rejected: 'Rejected',
   voided: 'Voided',
 };
+const STATUS_TABS: { value: ExpenseStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...EXPENSE_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })),
+];
 const isOpen = (e: ExpenseDto) => e.status === 'recorded' || e.status === 'pending_approval';
 
 export function ExpenseList() {
@@ -202,33 +208,37 @@ export function ExpenseList() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
-          <FilterSelect<ExpenseStatus | ''> label="Status" value={status} onChange={setStatus}>
-            <option value="">All</option>
-            {EXPENSE_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect<ExpenseCategory | ''> label="Category" value={category} onChange={setCategory}>
-            <option value="">All</option>
-            {EXPENSE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {EXPENSE_CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </FilterSelect>
-        </div>
-        {canRecord && (
-          <Button onClick={() => setEditing('new')}>
-            <PlusIcon />
-            Record expense
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        icon={ReceiptIcon}
+        title="Expenses"
+        description="What the school spends. Above the approval threshold an expense waits for a principal."
+        actions={
+          canRecord && (
+            <Button onClick={() => setEditing('new')}>
+              <PlusIcon />
+              Record expense
+            </Button>
+          )
+        }
+      />
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Expense status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            filters={
+              <FilterSelect<ExpenseCategory | ''> pill label="Category" value={category} onChange={setCategory}>
+                <option value="">All</option>
+                {EXPENSE_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {EXPENSE_CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </FilterSelect>
+            }
+            filtersSet={Boolean(category)}
+            onClearFilters={() => setCategory('')}
+          />
+        }
         columns={columns}
         query={expenses}
         getRowId={(row) => row.id}

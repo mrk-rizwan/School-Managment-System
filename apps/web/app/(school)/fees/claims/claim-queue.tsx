@@ -7,8 +7,9 @@ import { ExternalLinkIcon, PrinterIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { EmptyState, LoadingState, QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +37,12 @@ import { digitsOnly, feesKeys, formatMonth } from '../_lib/fees-ui';
 
 const LIMIT = 25;
 const claimsKey = [...feesKeys.all, 'claims'] as const;
+// The queue always names a status and a slip state (the API requires both), so neither has "All".
+const STATUS_TABS = (Object.keys(CLAIM_STATUS_LABELS) as ClaimStatus[]).map((s) => ({ value: s, label: CLAIM_STATUS_LABELS[s] }));
+const SLIP_TABS: { value: 'true' | 'false'; label: string }[] = [
+  { value: 'true', label: 'With slip' },
+  { value: 'false', label: 'Slip not sent yet' },
+];
 
 /**
  * Deposit slips (slice 21, R196-R200, R243, R249): the claims parents send from the app or the web,
@@ -109,20 +116,15 @@ export function ClaimQueue() {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div>
-        <div className="mb-4 flex flex-wrap items-end gap-3">
-          <FilterSelect<ClaimStatus> label="Status" value={status} onChange={setStatus}>
-            {(Object.keys(CLAIM_STATUS_LABELS) as ClaimStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {CLAIM_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect<'true' | 'false'> label="Slip" value={withSlip} onChange={setWithSlip}>
-            <option value="true">With slip</option>
-            <option value="false">Slip not sent yet</option>
-          </FilterSelect>
-        </div>
         <DataTable
+          toolbar={
+            <IndexToolbar
+              tabs={<FilterTabs<ClaimStatus> label="Slip status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+              filters={
+                <FilterTabs<'true' | 'false'> label="Slip" tabs={SLIP_TABS} value={withSlip} onChange={setWithSlip} />
+              }
+            />
+          }
           columns={columns}
           query={claims}
           getRowId={(row) => row.id}
