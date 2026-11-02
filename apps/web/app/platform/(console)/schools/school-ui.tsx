@@ -14,15 +14,22 @@ export const SCHOOL_STATUS_LABELS: Record<SchoolStatus, string> = {
   terminated: 'Terminated',
 };
 
-const STATUS_VARIANT = {
-  trial: 'outline',
-  active: 'secondary',
-  suspended: 'destructive',
-  terminated: 'destructive',
-} as const satisfies Record<SchoolStatus, string>;
+// Tones and glyphs as approved in platform-schools.html: Trial info, Active success, Suspended
+// warning, Terminated neutral. The word is always there; colour is never the only signal.
+const STATUS_BADGE = {
+  trial: { variant: 'info', progress: 'incomplete' },
+  active: { variant: 'success', progress: 'complete' },
+  suspended: { variant: 'warning', progress: 'partial' },
+  terminated: { variant: 'neutral', progress: 'complete' },
+} as const satisfies Record<SchoolStatus, { variant: string; progress: string }>;
 
 export function SchoolStatusBadge({ status }: { status: SchoolStatus }) {
-  return <Badge variant={STATUS_VARIANT[status]}>{SCHOOL_STATUS_LABELS[status]}</Badge>;
+  const { variant, progress } = STATUS_BADGE[status];
+  return (
+    <Badge variant={variant} progress={progress}>
+      {SCHOOL_STATUS_LABELS[status]}
+    </Badge>
+  );
 }
 
 // Time-zone options come from the browser (contracts/slice-1.md §8). The server render uses

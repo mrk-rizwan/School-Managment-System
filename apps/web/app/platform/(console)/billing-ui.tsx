@@ -17,12 +17,33 @@ export function InvoiceStatusBadge({
 }: {
   invoice: { status: InvoiceStatus; overdueAt: string | null; suspensionEligibleAt: string | null };
 }) {
+  // Tones as in platform-school.html: unpaid is attention, overdue critical, paid neutral and full.
   if (invoice.status === 'issued' && invoice.suspensionEligibleAt) {
-    return <Badge variant="destructive">Eligible for suspension</Badge>;
+    return (
+      <Badge variant="critical" progress="incomplete">
+        Eligible for suspension
+      </Badge>
+    );
   }
-  if (invoice.status === 'issued' && invoice.overdueAt) return <Badge variant="destructive">Overdue</Badge>;
-  const variant = invoice.status === 'paid' ? 'secondary' : invoice.status === 'void' ? 'ghost' : 'outline';
-  return <Badge variant={variant}>{INVOICE_STATUS_LABELS[invoice.status]}</Badge>;
+  if (invoice.status === 'issued' && invoice.overdueAt) {
+    return (
+      <Badge variant="critical" progress="incomplete">
+        Overdue
+      </Badge>
+    );
+  }
+  if (invoice.status === 'issued') {
+    return (
+      <Badge variant="attention" progress="incomplete">
+        {INVOICE_STATUS_LABELS.issued}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="neutral" progress={invoice.status === 'paid' ? 'complete' : undefined}>
+      {INVOICE_STATUS_LABELS[invoice.status]}
+    </Badge>
+  );
 }
 
 /** `2026-10` as `October 2026`. */

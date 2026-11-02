@@ -88,7 +88,8 @@ function Frame({
   const items = visibleNav(NAV[nav], capabilitySet, new Set(capacities));
   // Family logins and the platform get a short flat list; staff get the grouped one.
   const flat = nav === 'platform' || !capacities.includes('staff');
-  const canSearch = nav === 'school' && capabilitySet.has('student.view');
+  const search =
+    nav === 'platform' ? (account ? SCHOOL_SEARCH : null) : capabilitySet.has('student.view') ? STUDENT_SEARCH : null;
 
   return (
     <div className="min-h-svh bg-frame print:bg-surface">
@@ -103,13 +104,13 @@ function Frame({
           >
             <MenuIcon />
           </Button>
-          <Brand />
+          <Brand platform={nav === 'platform'} />
         </div>
         {bar ? (
           <SaveBar bar={bar} held={held} />
         ) : (
           <>
-            {canSearch ? <TopBarSearch /> : <div />}
+            {search ? <TopBarSearch key={search.label} {...search} /> : <div />}
             <div className="flex min-w-0 items-center justify-end gap-1.5">
               {nav === 'school' && account && (
                 <Link
@@ -168,8 +169,11 @@ function Frame({
   );
 }
 
-/** The ASMS mark and name. Never another product's logo or name (asms-polaris-ui rule 6). */
-function Brand() {
+/**
+ * The ASMS mark and name. Never another product's logo or name (asms-polaris-ui rule 6). The
+ * provider's console adds a small "Platform" badge (platform-schools.html).
+ */
+function Brand({ platform }: { platform: boolean }) {
   return (
     <span className="flex items-center gap-2 pl-1 text-brand font-bold tracking-[-0.4px] text-surface">
       <svg viewBox="0 0 28 28" className="size-7 shrink-0" aria-hidden="true">
@@ -182,16 +186,46 @@ function Brand() {
         <path d="M14 12.6v5.3" className="stroke-frame" strokeWidth=".9" />
       </svg>
       <span className="hidden sm:inline">asms</span>
+      {platform && (
+        <span className="rounded-md border-[0.66px] border-border-inverse bg-surface-inverse px-1.5 text-2xs leading-[18px] font-medium tracking-normal text-text-inverse">
+          Platform
+        </span>
+      )}
     </span>
   );
 }
 
+type TopSearch = {
+  /** The search box's accessible name. */
+  label: string;
+  placeholder: string;
+  /** The list the search opens, with `q` when there is one. */
+  href: (q: string | undefined) => string;
+  /** Said instead of searching when the term is an identity number. */
+  identityMessage: string;
+};
+
 /**
- * Searches students by name or admission number: the one search the API offers. An identity
- * number is never sent anywhere from here (it would land in a URL); the Students page has the
- * B-Form lookup for that.
+ * The school console searches students by name or admission number: the one search the API
+ * offers. An identity number is never sent anywhere from here (it would land in a URL); the
+ * Students page has the B-Form lookup for that.
  */
-function TopBarSearch() {
+const STUDENT_SEARCH: TopSearch = {
+  label: 'Find students',
+  placeholder: 'Search students by name or admission number',
+  href: (q) => (q ? `/students?q=${encodeURIComponent(q)}` : '/students'),
+  identityMessage: 'Identity numbers are not searched here. Use “Find by B-Form” on Students.',
+};
+
+/** The platform console searches schools by name or short code (platform-schools.html). */
+const SCHOOL_SEARCH: TopSearch = {
+  label: 'Find schools',
+  placeholder: 'Search schools by name or short code',
+  href: (q) => (q ? `/platform/schools?q=${encodeURIComponent(q)}` : '/platform/schools'),
+  identityMessage: 'Schools are found by name or short code.',
+};
+
+function TopBarSearch({ label, placeholder, href, identityMessage }: TopSearch) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
 
@@ -212,14 +246,14 @@ function TopBarSearch() {
     const { q, identity, hint } = listSearchTerm(field.value);
     if (identity) {
       field.value = '';
-      toast('Identity numbers are not searched here. Use “Find by B-Form” on Students.');
+      toast(identityMessage);
       return;
     }
     if (hint) {
       toast(hint);
       return;
     }
-    router.push(q ? `/students?q=${encodeURIComponent(q)}` : '/students');
+    router.push(href(q));
   };
 
   return (
@@ -231,12 +265,12 @@ function TopBarSearch() {
       <input
         ref={input}
         type="search"
-        aria-label="Find students"
+        aria-label={label}
         enterKeyHint="search"
         onKeyDown={(event) => {
           if (event.key === 'Enter') go();
         }}
-        placeholder="Search students by name or admission number"
+        placeholder={placeholder}
         autoComplete="off"
         maxLength={100}
         className="h-full min-w-0 flex-1 bg-transparent text-sm text-text-inverse outline-none placeholder:text-text-inverse-secondary"

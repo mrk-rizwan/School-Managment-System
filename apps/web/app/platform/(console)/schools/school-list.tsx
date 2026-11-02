@@ -3,12 +3,13 @@
 import { SCHOOL_STATUSES, type SchoolStatus } from '@asms/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, SortHeader, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect, SearchField } from '@/components/list-filters';
+import { IndexToolbar, SearchField } from '@/components/list-filters';
 import { buttonVariants } from '@/components/ui/button';
 import { unwrap } from '@/lib/api/client';
 import {
@@ -27,10 +28,25 @@ const LIMIT = 25;
 
 type SortField = 'name' | 'shortCode' | 'status' | 'createdAt';
 
-// The search box sends `q` only when the API would accept it (contracts/slice-1.md §4.1).
+const STATUS_TABS: { value: SchoolStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...SCHOOL_STATUSES.map((s) => ({ value: s, label: SCHOOL_STATUS_LABELS[s] })),
+];
+
+/**
+ * Every school on the platform (platform-schools.html). Only what GET /platform/schools serves:
+ * name, short code, status, SMS limit and created date. The search box sends `q` only when the
+ * API would accept it (contracts/slice-1.md §4.1); the top bar's search arrives as ?q=.
+ */
 export function SchoolList() {
+  const asked = useSearchParams().get('q') ?? '';
+  const [search, setSearch] = useState(asked);
+  const [lastAsked, setLastAsked] = useState(asked);
+  if (asked !== lastAsked) {
+    setLastAsked(asked);
+    setSearch(asked);
+  }
   const [status, setStatus] = useState<SchoolStatus | ''>('');
-  const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SchoolSort>('name');
   const { q, identity, hint } = useListSearch(search);
   const [page, setPage] = useListPage([status, q, sort]);
@@ -56,11 +72,11 @@ export function SchoolList() {
       };
     return [
       column.accessor('name', {
-        header: sortable('name', 'Name'),
+        header: sortable('name', 'School'),
         cell: (info) => (
           <Link
             href={`/platform/schools/${info.row.original.id}`}
-            className="font-medium underline-offset-4 hover:underline"
+            className="font-semibold text-text underline-offset-4 hover:underline"
           >
             {info.getValue()}
           </Link>
@@ -68,19 +84,19 @@ export function SchoolList() {
       }),
       column.accessor('shortCode', {
         header: sortable('shortCode', 'Short code'),
-        cell: (info) => <span className="font-mono text-xs">{info.getValue()}</span>,
+        cell: (info) => <span className="text-text-secondary tabular-nums">{info.getValue()}</span>,
       }),
       column.accessor('status', {
         header: sortable('status', 'Status'),
         cell: (info) => <SchoolStatusBadge status={info.getValue()} />,
       }),
-      column.accessor('timezone', {
-        header: 'Time zone',
-        cell: (info) => <span className="text-muted-foreground">{info.getValue()}</span>,
+      column.accessor('smsMonthlyCap', {
+        header: 'Monthly SMS limit',
+        cell: (info) => <span className="tabular-nums">{info.getValue().toLocaleString('en-PK')}</span>,
       }),
       column.accessor('createdAt', {
         header: sortable('createdAt', 'Created'),
-        cell: (info) => formatDate(info.getValue()),
+        cell: (info) => <span className="tabular-nums">{formatDate(info.getValue())}</span>,
       }),
     ];
   }, [sort]);
@@ -88,34 +104,31 @@ export function SchoolList() {
   const filtered = Boolean(status || q);
 
   return (
-    <>
+    <div className="mx-auto max-w-290">
       <PageHeader
         title="Schools"
-        description="Every school on the platform."
         actions={
           <Link href="/platform/schools/new" className={buttonVariants()}>
-            <PlusIcon />
             New school
           </Link>
         }
       />
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder="Name or short code"
-          hint={identity ? 'Search by school name or short code.' : hint}
-        />
-        <FilterSelect label="Status" value={status} onChange={setStatus} className="sm:w-44">
-          <option value="">All statuses</option>
-          {SCHOOL_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {SCHOOL_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="School status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            search={
+              <SearchField
+                bar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by school name or short code"
+                hint={identity ? 'Search by school name or short code.' : hint}
+                hintTone={identity ? 'destructive' : 'muted'}
+              />
+            }
+          />
+        }
         columns={columns}
         query={schools}
         getRowId={(row) => row.id}
@@ -125,8 +138,8 @@ export function SchoolList() {
         emptyTitle={filtered ? 'No schools match' : 'No schools yet'}
         emptyDescription={
           filtered
-            ? 'Try a different status or search.'
-            : 'Create the first school to give it a console.'
+            ? 'Try another tab or search.'
+            : 'Create the first school to give it a console. It starts on trial.'
         }
         emptyAction={
           !filtered && (
@@ -136,6 +149,6 @@ export function SchoolList() {
           )
         }
       />
-    </>
+    </div>
   );
 }
