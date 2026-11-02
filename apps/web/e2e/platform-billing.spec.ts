@@ -1,6 +1,6 @@
 import { expect as baseExpect, test, type Page, type Request } from '@playwright/test';
 import type { components } from '../lib/api/platform';
-import { BILLING_STATUS, INVOICES, PLANS, SCHOOL_BILLING } from './support/billing';
+import { BILLING_STATUS, INVOICES, invoice, PLANS, SCHOOL_BILLING } from './support/billing';
 import { mockSchoolApi, PRINCIPAL_ME } from './support/wave-e';
 
 // Platform billing screens against a mocked API (contracts/slice-26.md): plans, invoices, a
@@ -71,6 +71,9 @@ async function mockPlatform(page: Page, replies: Record<string, Reply[]> = {}) {
     if (method === 'GET' && path === '/settings') return json(200, SETTINGS);
     if (method === 'GET' && path === '/schools/s1') return json(200, SCHOOL);
     if (method === 'GET' && path === '/schools/s1/billing') return json(200, SCHOOL_BILLING);
+    // The school page's development-only demo banner (off) and Support access card (no session yet).
+    if (method === 'GET' && path === '/demo-data') return json(200, { enabled: false, runs: [] });
+    if (method === 'GET' && path === '/support-sessions') return json(200, page1([]));
     unmocked.push(`${method} ${path}`);
     return json(500, errorBody('INTERNAL_ERROR', `Unmocked ${method} ${path}`));
   });
@@ -155,11 +158,11 @@ test('invoices: the eligibility filter, a full payment, a void with its reason, 
   await expect(page.getByText('INV-2026-00012')).toBeVisible();
   await expect(page.getByRole('table').getByText('Eligible for suspension')).toBeVisible();
 
-  await page.getByLabel('Suspension').selectOption('eligible');
+  await page.getByLabel('Suspension', { exact: true }).selectOption('eligible');
   await expect
     .poll(() => requests.some((r) => new URL(r.url()).searchParams.get('suspensionEligible') === 'true'))
     .toBe(true);
-  await page.getByLabel('Suspension').selectOption('');
+  await page.getByLabel('Suspension', { exact: true }).selectOption('');
 
   await page.getByRole('button', { name: 'Actions for INV-2026-00012' }).click();
   await page.getByRole('menuitem', { name: 'Record payment' }).click();
@@ -203,7 +206,8 @@ test('school billing card: plan from count, a hand-set SMS limit cleared, and pi
   await page.goto('/platform/schools/s1');
   await expect(page.getByText('Billing', { exact: true })).toBeVisible();
   await expect(page.getByText('From count')).toBeVisible();
-  await expect(page.getByText('245', { exact: true })).toBeVisible();
+  // The student count: in the summary strip and on the invoice row.
+  await expect(page.getByText('245', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Set by hand')).toBeVisible();
 
   await page.getByRole('button', { name: 'Use the plan’s allowance' }).click();
@@ -216,6 +220,31 @@ test('school billing card: plan from count, a hand-set SMS limit cleared, and pi
   await dialog.getByRole('button', { name: 'Pin to plan' }).click();
   await expect(page.getByText(/is pinned to Large school/)).toBeVisible();
   expect(bodyOf(requests, 'POST', '/schools/s1/assign-plan')).toMatchObject({ planId: 'p2', reason: 'Negotiated rate' });
+  expect(unmocked).toEqual([]);
+});
+
+test('school page: an overdue invoice shows a banner, and Record payment opens the invoice dialog', async ({ page }) => {
+  const overdue = invoice({ overdueAt: '2026-10-11T23:00:00.000Z' });
+  const { requests, unmocked } = await mockPlatform(page, {
+    'GET /schools/s1/billing': [
+      { status: 200, body: { ...SCHOOL_BILLING, invoices: [overdue] } },
+      { status: 200, body: { ...SCHOOL_BILLING, invoices: [{ ...overdue, status: 'paid', paidAt: STAMP }] } },
+    ],
+    'POST /invoices/i1/record-payment': [{ status: 200, body: { ...overdue, status: 'paid', paidAt: STAMP } }],
+  });
+  await page.goto('/platform/schools/s1');
+  await expect(page.getByText('Invoice INV-2026-00012 is overdue')).toBeVisible();
+  await expect(page.getByText(/Rs 8,000 for October 2026 was due on/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Record payment' }).click();
+  const pay = page.getByRole('dialog', { name: 'Record payment for INV-2026-00012' });
+  await pay.getByLabel('Reference').fill('HBL-778812');
+  await pay.getByRole('button', { name: 'Record Rs 8,000' }).click();
+  await expect(page.getByText('INV-2026-00012 marked paid.')).toBeVisible();
+  expect(bodyOf(requests, 'POST', '/invoices/i1/record-payment')).toMatchObject({ amount: 8000, reference: 'HBL-778812' });
+  // Paid: the banner and the button go with the refreshed billing.
+  await expect(page.getByText('Invoice INV-2026-00012 is overdue')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Record payment' })).toHaveCount(0);
   expect(unmocked).toEqual([]);
 });
 

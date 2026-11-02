@@ -3,6 +3,7 @@
 import { ErrorCode, formatRupees } from '@asms/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -12,7 +13,7 @@ import { FormField, FormRootError, applyApiError } from '@/components/form-field
 import { EmptyState, ErrorState, LoadingState } from '@/components/page-states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -24,7 +25,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { OPTIONS_LIMIT, unwrap } from '@/lib/api/client';
 import { ApiError, toastApiError } from '@/lib/api/errors';
-import { billingApi, type SchoolBillingDto } from '@/lib/api/platform-billing-contract';
+import { billingApi, type InvoiceDto, type SchoolBillingDto } from '@/lib/api/platform-billing-contract';
 import type { SchoolDto } from '@/lib/api/platform-contract';
 import { formatDate } from '@/lib/format';
 import { platformKeys } from '@/lib/platform-session';
@@ -33,23 +34,109 @@ import { formatBand, formatYearMonth, InvoiceStatusBadge } from '../../billing-u
 /**
  * A school's place in platform billing (contracts/slice-26.md §1.2): its plan (derived each month
  * from its student count, or pinned by hand), its latest count, its SMS limit and whether that was
- * set by hand, its last 12 invoices, and after termination when retention ends.
+ * set by hand, its last 12 invoices, and after termination when retention ends. One read, shared
+ * by the page header, the summary strip and the Billing card (the same query key).
  */
-export function SchoolBilling({ school }: { school: SchoolDto }) {
+export function useSchoolBilling(schoolId: string) {
+  return useQuery({
+    queryKey: platformKeys.billing(schoolId),
+    queryFn: () =>
+      unwrap(billingApi.GET('/api/v1/platform/schools/{id}/billing', { params: { path: { id: schoolId } } })),
+  });
+}
+
+/** The invoice a payment is recorded against: the oldest one still issued and unpaid. */
+export function unpaidInvoice(billing: SchoolBillingDto | undefined): InvoiceDto | null {
+  const unpaid = (billing?.invoices ?? []).filter((invoice) => invoice.status === 'issued');
+  return unpaid.sort((a, b) => a.dueOn.localeCompare(b.dueOn))[0] ?? null;
+}
+
+function useRefreshBilling(schoolId: string) {
   const queryClient = useQueryClient();
+  return (view?: SchoolBillingDto) => {
+    if (view) queryClient.setQueryData(platformKeys.billing(schoolId), view);
+    else void queryClient.invalidateQueries({ queryKey: platformKeys.billing(schoolId) });
+    void queryClient.invalidateQueries({ queryKey: platformKeys.school(schoolId) });
+  };
+}
+
+/**
+ * The strip at the top of the page (platform-school.html): the plan, the students on the roll and
+ * the monthly SMS limit. Hidden if billing could not be read; the Billing card says so.
+ */
+export function BillingSummary({ school }: { school: SchoolDto }) {
+  const billing = useSchoolBilling(school.id);
+  const refresh = useRefreshBilling(school.id);
+  const useAllowance = useMutation({
+    mutationFn: () =>
+      unwrap(billingApi.POST('/api/v1/platform/schools/{id}/use-plan-allowance', { params: { path: { id: school.id } } })),
+    onSuccess: (view) => {
+      refresh(view);
+      toast.success(`The SMS limit now follows the plan: ${view.smsCap.value.toLocaleString('en-PK')} a month.`);
+    },
+    onError: (error) => toastApiError(error),
+  });
+  if (billing.error) return null;
+  const data = billing.data;
+  const terminated = school.status === 'terminated';
+
+  return (
+    <Card className="gap-0 py-0">
+      <dl className="grid sm:grid-cols-3">
+        <Figure label="Plan" value={data && (data.subscription?.planName ?? 'None yet')} />
+        <Figure
+          label="Students on the roll"
+          value={data && (data.metrics ? data.metrics.activeStudents.toLocaleString('en-PK') : 'Not counted yet')}
+          note={data?.metrics ? `Counted ${formatDate(data.metrics.day)}` : undefined}
+        />
+        <Figure
+          label="Monthly SMS limit"
+          value={data && data.smsCap.value.toLocaleString('en-PK')}
+          note={
+            data &&
+            (data.smsCap.overridden ? (
+              <span className="flex flex-wrap items-center gap-2">
+                <Badge variant="neutral">Set by hand</Badge>
+                {!terminated && (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto px-0 text-xs"
+                    disabled={useAllowance.isPending}
+                    onClick={() => useAllowance.mutate()}
+                  >
+                    Use the plan’s allowance
+                  </Button>
+                )}
+              </span>
+            ) : (
+              'The plan’s allowance'
+            ))
+          }
+        />
+      </dl>
+    </Card>
+  );
+}
+
+function Figure({ label, value, note }: { label: string; value: string | undefined; note?: React.ReactNode }) {
+  return (
+    <div className="border-border-secondary px-4 py-3 max-sm:not-first:border-t sm:not-first:border-l">
+      <dt className="text-xs text-text-secondary">{label}</dt>
+      <dd className="mt-0.5 text-base font-semibold tabular-nums">
+        {value ?? <span className="text-text-secondary">—</span>}
+      </dd>
+      {note && <dd className="mt-0.5 text-xs text-text-secondary">{note}</dd>}
+    </div>
+  );
+}
+
+/** The Billing card: the plan and how it was set, pinning, and the last 12 invoices. */
+export function SchoolBilling({ school }: { school: SchoolDto }) {
   const [assigning, setAssigning] = useState(false);
   const [unpinning, setUnpinning] = useState(false);
-  const billing = useQuery({
-    queryKey: platformKeys.billing(school.id),
-    queryFn: () =>
-      unwrap(billingApi.GET('/api/v1/platform/schools/{id}/billing', { params: { path: { id: school.id } } })),
-  });
-
-  const refresh = (view?: SchoolBillingDto) => {
-    if (view) queryClient.setQueryData(platformKeys.billing(school.id), view);
-    else void queryClient.invalidateQueries({ queryKey: platformKeys.billing(school.id) });
-    void queryClient.invalidateQueries({ queryKey: platformKeys.school(school.id) });
-  };
+  const billing = useSchoolBilling(school.id);
+  const refresh = useRefreshBilling(school.id);
 
   const unpin = useMutation({
     mutationFn: (reason: string) =>
@@ -71,29 +158,19 @@ export function SchoolBilling({ school }: { school: SchoolDto }) {
     onError: (error) => toastApiError(error),
   });
 
-  const useAllowance = useMutation({
-    mutationFn: () =>
-      unwrap(billingApi.POST('/api/v1/platform/schools/{id}/use-plan-allowance', { params: { path: { id: school.id } } })),
-    onSuccess: (view) => {
-      refresh(view);
-      toast.success(`The SMS limit now follows the plan: ${view.smsCap.value.toLocaleString('en-PK')} a month.`);
-    },
-    onError: (error) => toastApiError(error),
-  });
-
-  if (billing.isPending) {
+  if (billing.isPending || billing.error) {
     return (
       <Card>
-        <CardContent>
-          <LoadingState rows={3} />
-        </CardContent>
-      </Card>
-    );
-  }
-  if (billing.error) {
-    return (
-      <Card>
-        <ErrorState error={billing.error} onRetry={() => void billing.refetch()} />
+        <CardHeader>
+          <CardTitle>Billing</CardTitle>
+        </CardHeader>
+        {billing.error ? (
+          <ErrorState error={billing.error} onRetry={() => void billing.refetch()} />
+        ) : (
+          <CardContent>
+            <LoadingState rows={3} />
+          </CardContent>
+        )}
       </Card>
     );
   }
@@ -102,121 +179,90 @@ export function SchoolBilling({ school }: { school: SchoolDto }) {
   const sub = data.subscription;
 
   return (
-    <Card>
+    <Card className="pb-0">
       <CardHeader>
         <CardTitle>Billing</CardTitle>
         <CardDescription>
           Billed each month on the plan whose band holds the school’s student count, unless pinned to a plan.
         </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-6">
-        <dl className="grid gap-4 text-sm sm:grid-cols-3">
-          <div className="grid gap-1">
-            <dt className="text-xs text-muted-foreground">Plan</dt>
-            <dd className="flex flex-wrap items-center gap-2">
-              {sub ? (
-                <>
-                  <span className="font-medium">{sub.planName}</span>
-                  <Badge variant={sub.pinned ? 'secondary' : 'outline'}>{sub.pinned ? 'Pinned' : 'From count'}</Badge>
-                </>
-              ) : (
-                <span className="text-muted-foreground">None yet</span>
-              )}
-            </dd>
-            {sub && <dd className="text-xs text-muted-foreground">Since {formatDate(sub.startedOn)}</dd>}
-          </div>
-          <div className="grid gap-1">
-            <dt className="text-xs text-muted-foreground">Students on the roll</dt>
-            <dd>
-              {data.metrics ? (
-                <>
-                  <span className="font-medium tabular-nums">{data.metrics.activeStudents.toLocaleString('en-PK')}</span>
-                  <span className="block text-xs text-muted-foreground">Counted {formatDate(data.metrics.day)}</span>
-                </>
-              ) : (
-                <span className="text-muted-foreground">Not counted yet</span>
-              )}
-            </dd>
-          </div>
-          <div className="grid gap-1">
-            <dt className="text-xs text-muted-foreground">SMS limit</dt>
-            <dd className="flex flex-wrap items-center gap-2">
-              <span className="font-medium tabular-nums">{data.smsCap.value.toLocaleString('en-PK')} a month</span>
-              {data.smsCap.overridden && <Badge variant="outline">Set by hand</Badge>}
-            </dd>
-            {data.smsCap.overridden && !terminated && (
-              <dd>
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="h-auto px-0"
-                  disabled={useAllowance.isPending}
-                  onClick={() => useAllowance.mutate()}
-                >
-                  Use the plan’s allowance
-                </Button>
-              </dd>
-            )}
-          </div>
-        </dl>
-
-        {data.terminatedAt && (
-          <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
-            Terminated {formatDate(data.terminatedAt)}. Its data is retained until{' '}
-            <span className="font-medium">{data.retentionEndsOn ? formatDate(data.retentionEndsOn) : '—'}</span>; nothing is
-            deleted automatically.
-          </p>
-        )}
-
         {!terminated && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setAssigning(true)}>
+          <CardAction className="flex flex-wrap gap-3">
+            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setAssigning(true)}>
               {sub?.pinned ? 'Change pinned plan' : 'Pin to a plan'}
             </Button>
             {sub?.pinned && (
-              <Button variant="ghost" onClick={() => setUnpinning(true)}>
+              <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setUnpinning(true)}>
                 Unpin
               </Button>
             )}
-          </div>
+          </CardAction>
         )}
-
-        <div className="grid gap-2">
-          <p className="text-sm font-medium">Invoices</p>
-          {data.invoices.length === 0 ? (
-            <div className="rounded-md border">
-              <EmptyState title="No invoices yet" description="The first is issued on the 1st after the school becomes active." />
-            </div>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          {sub ? (
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{sub.planName}</span>
+              <Badge variant="neutral">{sub.pinned ? 'Pinned' : 'From count'}</Badge>
+            </span>
           ) : (
-            <div className="overflow-x-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="px-4">Invoice</TableHead>
-                    <TableHead className="px-4">Month</TableHead>
-                    <TableHead className="px-4">Amount</TableHead>
-                    <TableHead className="px-4">Due</TableHead>
-                    <TableHead className="px-4">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.invoices.map((invoice) => (
-                    <TableRow key={invoice.id}>
-                      <TableCell className="px-4 font-mono text-xs">{invoice.invoiceNo}</TableCell>
-                      <TableCell className="px-4">{formatYearMonth(invoice.yearMonth)}</TableCell>
-                      <TableCell className="px-4 tabular-nums">{formatRupees(invoice.amount)}</TableCell>
-                      <TableCell className="px-4">{formatDate(invoice.dueOn)}</TableCell>
-                      <TableCell className="px-4">
-                        <InvoiceStatusBadge invoice={invoice} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <span className="text-text-secondary">No plan yet</span>
           )}
+          {sub && <span className="text-text-secondary">since {formatDate(sub.startedOn)}</span>}
         </div>
+        {data.terminatedAt && (
+          <p className="text-sm text-text-secondary">
+            Terminated {formatDate(data.terminatedAt)}. Its data is kept until{' '}
+            <span className="font-medium text-text">{data.retentionEndsOn ? formatDate(data.retentionEndsOn) : '—'}</span>;
+            nothing is deleted automatically.
+          </p>
+        )}
       </CardContent>
+
+      {data.invoices.length === 0 ? (
+        <div className="border-t border-border-secondary">
+          <EmptyState title="No invoices yet" description="The first is issued on the 1st after the school becomes active." />
+        </div>
+      ) : (
+        <>
+          <div className="border-t border-border-secondary">
+            <Table aria-label="Invoices">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Month</TableHead>
+                  <TableHead className="text-right">Students</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead>Due</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.invoices.map((invoice) => (
+                  <TableRow key={invoice.id} className="hover:bg-transparent">
+                    <TableCell className="tabular-nums">{invoice.invoiceNo}</TableCell>
+                    <TableCell>{formatYearMonth(invoice.yearMonth)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {invoice.studentCount.toLocaleString('en-PK')}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{formatRupees(invoice.amount)}</TableCell>
+                    <TableCell className="tabular-nums">{formatDate(invoice.dueOn)}</TableCell>
+                    <TableCell>
+                      <InvoiceStatusBadge invoice={invoice} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-secondary bg-surface-secondary px-4 py-2 text-xs text-text-secondary">
+            <span>Last 12 invoices, newest first</span>
+            <Link href={`/platform/invoices?schoolId=${school.id}`} className="text-text-link hover:underline">
+              All invoices for this school
+            </Link>
+          </div>
+        </>
+      )}
 
       <Dialog open={assigning} onOpenChange={(open) => !open && setAssigning(false)}>
         <DialogContent>

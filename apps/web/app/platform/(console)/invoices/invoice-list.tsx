@@ -6,15 +6,17 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { createColumnHelper } from '@tanstack/react-table';
 import { CalendarPlusIcon } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { DataTable, RowActions, type DataTableFeatures, type RowAction } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { FilterSelect } from '@/components/list-filters';
+import { FilterPill, FilterSelect, IndexToolbar } from '@/components/list-filters';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,6 +46,11 @@ const LIMIT = 25;
 type Eligibility = '' | 'eligible';
 type InvoiceSort = NonNullable<InvoiceListQuery['sort']>;
 
+const STATUS_TABS: { value: InvoiceStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...INVOICE_STATUSES.map((s) => ({ value: s, label: INVOICE_STATUS_LABELS[s] })),
+];
+
 /**
  * Platform invoices (R220, R221): every school's monthly bill. "Eligible for suspension" lists the
  * schools still unpaid after the grace days; suspending one is the status change on its page, by
@@ -51,19 +58,23 @@ type InvoiceSort = NonNullable<InvoiceListQuery['sort']>;
  */
 export function InvoiceList() {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  // A school's page links here as ?schoolId= ("All invoices for this school").
+  const schoolId = useSearchParams().get('schoolId') ?? '';
   const [status, setStatus] = useState<InvoiceStatus | ''>('');
   const [eligibility, setEligibility] = useState<Eligibility>('');
   const [sort, setSort] = useState<InvoiceSort>('-issuedAt');
   const [paying, setPaying] = useState<InvoiceDto | null>(null);
   const [voiding, setVoiding] = useState<InvoiceDto | null>(null);
   const [issuing, setIssuing] = useState(false);
-  const [page, setPage] = useListPage([status, eligibility, sort]);
+  const [page, setPage] = useListPage([status, eligibility, sort, schoolId]);
 
   const query: InvoiceListQuery = {
     page,
     limit: LIMIT,
     sort,
     ...(status && { status }),
+    ...(schoolId && { schoolId }),
     ...(eligibility === 'eligible' && { suspensionEligible: true }),
   };
   const invoices = useQuery({
@@ -94,7 +105,7 @@ export function InvoiceList() {
     return [
       column.accessor('invoiceNo', {
         header: 'Invoice',
-        cell: (info) => <span className="font-mono text-xs">{info.getValue()}</span>,
+        cell: (info) => <span className="tabular-nums">{info.getValue()}</span>,
       }),
       column.accessor('schoolName', {
         header: 'School',
@@ -151,10 +162,11 @@ export function InvoiceList() {
     ];
   }, []);
 
-  const filtered = Boolean(status || eligibility);
+  const filtered = Boolean(status || eligibility || schoolId);
+  const schoolName = invoices.data?.data[0]?.schoolName ?? 'this school';
 
   return (
-    <>
+    <div className="mx-auto max-w-290">
       <PageHeader
         title="Invoices"
         description="Each school’s monthly subscription invoice. Invoices are issued on the 1st; overdue and eligibility are marked daily."
@@ -165,25 +177,43 @@ export function InvoiceList() {
           </Button>
         }
       />
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <FilterSelect<InvoiceStatus | ''> label="Status" value={status} onChange={setStatus} className="sm:w-44">
-          <option value="">All statuses</option>
-          {INVOICE_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {INVOICE_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect<Eligibility> label="Suspension" value={eligibility} onChange={setEligibility} className="sm:w-56">
-          <option value="">Any</option>
-          <option value="eligible">Eligible for suspension</option>
-        </FilterSelect>
-        <FilterSelect<InvoiceSort> label="Order" value={sort} onChange={setSort} className="sm:w-48">
-          <option value="-issuedAt">Newest first</option>
-          <option value="dueOn">Due date, earliest first</option>
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Invoice status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            filters={
+              <>
+                {schoolId && (
+                  <FilterPill
+                    label="School"
+                    value={schoolId}
+                    valueLabel={schoolName}
+                    onChange={(next) => {
+                      if (next === '') router.replace('/platform/invoices');
+                    }}
+                  >
+                    <option value="">Any</option>
+                    <option value={schoolId}>{schoolName}</option>
+                  </FilterPill>
+                )}
+                <FilterSelect<Eligibility> pill label="Suspension" value={eligibility} onChange={setEligibility}>
+                  <option value="">Any</option>
+                  <option value="eligible">Eligible for suspension</option>
+                </FilterSelect>
+                {/* The × goes back to the default order. */}
+                <FilterSelect<InvoiceSort> pill label="Order" value={sort} onChange={(next) => setSort(next || '-issuedAt')}>
+                  <option value="-issuedAt">Newest first</option>
+                  <option value="dueOn">Due date, earliest first</option>
+                </FilterSelect>
+              </>
+            }
+            filtersSet={Boolean(eligibility || schoolId)}
+            onClearFilters={() => {
+              setEligibility('');
+              if (schoolId) router.replace('/platform/invoices');
+            }}
+          />
+        }
         columns={columns}
         query={invoices}
         getRowId={(row) => row.id}
@@ -212,13 +242,14 @@ export function InvoiceList() {
         onConfirm={(reason) => voiding && voidInvoice.mutate({ id: voiding.id, reason })}
       />
       <IssueMonthDialog open={issuing} onClose={() => setIssuing(false)} />
-    </>
+    </div>
   );
 }
 
 // ---- Record a payment ----
 
-function RecordPaymentDialog({ invoice, onClose }: { invoice: InvoiceDto | null; onClose: () => void }) {
+/** Also opened from a school's page while it has an unpaid invoice (platform-school.html). */
+export function RecordPaymentDialog({ invoice, onClose }: { invoice: InvoiceDto | null; onClose: () => void }) {
   return (
     <Dialog open={invoice !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>{invoice && <RecordPaymentForm invoice={invoice} onDone={onClose} />}</DialogContent>

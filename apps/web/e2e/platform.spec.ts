@@ -213,7 +213,9 @@ test('a terminated school offers no status change and a frozen form', async ({ p
   await page.goto('/platform/schools/s1');
   await expect(page.getByRole('heading', { name: 'Green Valley School' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Change status' })).toHaveCount(0);
-  await expect(page.getByLabel('School name')).toBeDisabled();
+  // Frozen fields are read-only text, not disabled inputs (platform-school.html).
+  await expect(page.getByText('This school is terminated. Its record is frozen and cannot be edited.')).toBeVisible();
+  await expect(page.getByLabel('School name')).toHaveCount(0);
 });
 
 test('terminate is sent only after the second, final confirmation', async ({ page }) => {
