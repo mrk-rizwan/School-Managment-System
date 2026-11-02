@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, type DataTableFeatures, RowActions } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { unwrap } from '@/lib/api/client';
 import {
@@ -30,6 +31,10 @@ import {
 
 const LIMIT = 25;
 const STATUSES: TimetableVersionStatus[] = ['live', 'future', 'past', 'voided'];
+const STATUS_TABS: { value: TimetableVersionStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...STATUSES.map((s) => ({ value: s, label: VERSION_STATUS_LABELS[s] })),
+];
 
 export function VersionList() {
   const queryClient = useQueryClient();
@@ -134,16 +139,13 @@ export function VersionList() {
           }}
         />
         <SectionSelect yearId={yearId} value={sectionId} onChange={setSectionId} allLabel="All sections" />
-        <FilterSelect<TimetableVersionStatus | ''> label="Status" value={status} onChange={setStatus}>
-          <option value="">Any status</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {VERSION_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
       </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Version status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+          />
+        }
         columns={columns}
         query={versions}
         getRowId={(row) => row.id}

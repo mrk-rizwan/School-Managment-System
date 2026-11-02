@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { FilterTabs } from '@/components/area-tabs';
 import { CheckboxField } from '@/components/checkbox-field';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import {
@@ -26,7 +27,7 @@ import {
   SortHeader,
 } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -54,6 +55,11 @@ import { nameSchema } from '@/lib/validation';
 import { feesKeys } from '../_lib/fees-ui';
 
 const LIMIT = 25;
+const STATUS_TABS: { value: FeeHeadStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'archived', label: 'Archived' },
+];
 
 const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
 
@@ -141,20 +147,20 @@ export function FeeHeadList() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <FilterSelect<FeeHeadStatus | ''> label="Status" value={status} onChange={setStatus}>
-          <option value="active">Active</option>
-          <option value="archived">Archived</option>
-          <option value="">All</option>
-        </FilterSelect>
-        {canManage && (
+      {canManage && (
+        <div className="mb-4 flex flex-wrap items-end justify-end gap-3">
           <Button onClick={() => setEditing('new')}>
             <PlusIcon />
             New fee head
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Fee head status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+          />
+        }
         columns={columns}
         query={heads}
         getRowId={(row) => row.id}

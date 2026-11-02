@@ -17,7 +17,7 @@ import {
   SortHeader,
 } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { SearchField } from '@/components/list-filters';
+import { IndexToolbar, SearchField } from '@/components/list-filters';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -123,10 +123,7 @@ export function SubjectList() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-4">
-          <SearchField value={search} onChange={setSearch} placeholder="Name or code" maxLength={50} />
-          <ShowArchivedToggle checked={showArchived} onChange={setShowArchived} />
-        </div>
+        <ShowArchivedToggle checked={showArchived} onChange={setShowArchived} />
         {canManage && (
           <Button onClick={() => setEditing('new')}>
             <PlusIcon />
@@ -135,6 +132,13 @@ export function SubjectList() {
         )}
       </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            search={
+              <SearchField bar value={search} onChange={setSearch} placeholder="Search by name or code" maxLength={50} />
+            }
+          />
+        }
         columns={columns}
         query={subjects}
         getRowId={(row) => row.id}

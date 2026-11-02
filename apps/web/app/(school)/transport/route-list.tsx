@@ -3,13 +3,14 @@
 import { ErrorCode, formatRupees, monthLabel, newIdempotencyKey } from '@asms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
+import { BusIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,11 @@ import { VehicleSelect } from './_lib/vehicle-select';
 // force this month and the next one set. transport.manage only.
 
 const LIMIT = 25;
+const STATUS_TABS: { value: TransportRouteFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Running' },
+  { value: 'archived', label: 'Archived' },
+];
 
 export function RouteList() {
   const [status, setStatus] = useState<TransportRouteFilter>('active');
@@ -104,6 +110,7 @@ export function RouteList() {
   return (
     <>
       <PageHeader
+        icon={BusIcon}
         title="Transport"
         description="School vans and buses, their routes, stops and monthly amounts, and who rides them."
         actions={
@@ -115,14 +122,12 @@ export function RouteList() {
       />
       <TransportTabs />
       <section className="grid gap-4" aria-label="Routes">
-        <div className="flex flex-wrap items-start gap-3">
-          <FilterSelect<TransportRouteFilter> label="Status" value={status} onChange={setStatus}>
-            <option value="active">Running</option>
-            <option value="archived">Archived</option>
-            <option value="all">All</option>
-          </FilterSelect>
-        </div>
         <DataTable
+          toolbar={
+            <IndexToolbar
+              tabs={<FilterTabs<TransportRouteFilter> label="Route status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            />
+          }
           columns={columns}
           query={list}
           getRowId={(row) => row.id}

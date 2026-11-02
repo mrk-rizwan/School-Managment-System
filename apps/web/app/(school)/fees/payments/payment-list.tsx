@@ -6,8 +6,9 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, type DataTableFeatures, type RowAction, RowActions } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,6 +31,11 @@ import { useYears } from '../../academics/_lib/options';
 import { digitsOnly, feesKeys, useIsPrincipal } from '../_lib/fees-ui';
 
 const LIMIT = 25;
+const STATUS_TABS: { value: PaymentStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'verified', label: 'Paid' },
+  { value: 'voided', label: 'Voided' },
+];
 
 type Dialog =
   | { kind: 'void'; payment: PaymentDto }
@@ -191,11 +197,6 @@ export function PaymentList() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <FilterSelect<PaymentStatus | ''> label="Status" value={status} onChange={setStatus}>
-          <option value="verified">Paid</option>
-          <option value="voided">Voided</option>
-          <option value="">All</option>
-        </FilterSelect>
         <div className="grid gap-1.5">
           <Label htmlFor="payments-from">From</Label>
           <Input id="payments-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
@@ -206,6 +207,11 @@ export function PaymentList() {
         </div>
       </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Payment status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+          />
+        }
         columns={columns}
         query={payments}
         getRowId={(row) => row.id}

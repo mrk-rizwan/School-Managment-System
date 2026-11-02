@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { FilterTabs } from '@/components/area-tabs';
 import {
   DataTable,
   type DataTableFeatures,
@@ -18,7 +19,7 @@ import {
   SortHeader,
 } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,6 +47,10 @@ import { nameSchema } from '@/lib/validation';
 import { academicsKeys, YEAR_STATUS_LABELS, YearStatusBadge } from '../_lib/academics-ui';
 
 const LIMIT = 25;
+const STATUS_TABS: { value: AcademicYearStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...ACADEMIC_YEAR_STATUSES.map((s) => ({ value: s, label: YEAR_STATUS_LABELS[s] })),
+];
 
 /** contracts/slice-3.md §2: several years may be active at once; closed is final. */
 export function AcademicYears() {
@@ -116,23 +121,20 @@ export function AcademicYears() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <FilterSelect label="Status" value={status} onChange={setStatus} className="sm:w-44">
-          <option value="">All statuses</option>
-          {ACADEMIC_YEAR_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {YEAR_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-        {canManage && (
+      {canManage && (
+        <div className="mb-4 flex flex-wrap items-end justify-end gap-3">
           <Button onClick={() => setEditing('new')}>
             <PlusIcon />
             New academic year
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Year status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+          />
+        }
         columns={columns}
         query={years}
         getRowId={(row) => row.id}

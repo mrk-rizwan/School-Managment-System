@@ -3,14 +3,15 @@
 import { Capability, formatDay, newIdempotencyKey, todayInSchool } from '@asms/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
+import { CalendarOffIcon, PlusIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { DataTable, type DataTableFeatures, type RowAction, RowActions } from '@/components/data-table';
 import { OptionalReasonField, readReason } from '@/components/issue-login-dialog';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,6 +47,14 @@ import {
 } from './_lib/leave-ui';
 
 const LIMIT = 25;
+const STATUS_TABS: { value: LeaveStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'ended_early', label: 'Ended early' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
 
 /**
  * Staff leave for approvers (slice 24, R210-R212, R248): the queue, decisions with the cover
@@ -58,6 +67,7 @@ export function LeaveScreen() {
   return (
     <>
       <PageHeader
+        icon={CalendarOffIcon}
         title="Staff leave"
         description="Requests waiting for a decision, and the leave the school offers. Nobody decides their own leave."
       />
@@ -193,21 +203,18 @@ function LeaveRequestsSection() {
 
   return (
     <section className="mb-10 grid gap-4" aria-label="Leave requests">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <FilterSelect<LeaveStatus | ''> label="Status" value={status} onChange={setStatus}>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="ended_early">Ended early</option>
-          <option value="rejected">Rejected</option>
-          <option value="cancelled">Cancelled</option>
-          <option value="">All</option>
-        </FilterSelect>
+      <div className="flex flex-wrap items-end justify-end gap-3">
         <Button onClick={() => setRecording(true)}>
           <PlusIcon />
           Record leave for someone
         </Button>
       </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Leave status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+          />
+        }
         columns={columns}
         query={requests}
         getRowId={(row) => row.id}

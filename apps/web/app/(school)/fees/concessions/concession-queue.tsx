@@ -7,8 +7,9 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, type DataTableFeatures, type RowAction, RowActions } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -27,6 +28,13 @@ import { useCapabilities } from '@/lib/school-session';
 import { CONCESSION_STATUS_LABELS, feesKeys, formatMonth, useIsPrincipal } from '../_lib/fees-ui';
 
 const LIMIT = 25;
+const STATUS_TABS: { value: ConcessionStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'requested', label: 'Waiting for a decision' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'ended', label: 'Ended' },
+];
 
 /** `50%` or `Rs 1,000 per charge`. */
 export const concessionTerms = (c: Pick<ConcessionDto, 'kind' | 'value'>) =>
@@ -140,16 +148,12 @@ export function ConcessionQueue() {
 
   return (
     <>
-      <div className="mb-4">
-        <FilterSelect<ConcessionStatus | ''> label="Status" value={status} onChange={setStatus}>
-          <option value="requested">Waiting for a decision</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-          <option value="ended">Ended</option>
-          <option value="">All</option>
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Concession status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+          />
+        }
         columns={columns}
         query={concessions}
         getRowId={(row) => row.id}
