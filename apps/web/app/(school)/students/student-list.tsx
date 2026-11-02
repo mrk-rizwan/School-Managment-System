@@ -10,7 +10,7 @@ import { useId, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
 import { DataTable, SortHeader, type DataTableFeatures } from '@/components/data-table';
 import { FilterTabs } from '@/components/area-tabs';
-import { ClearFilters, FilterSelect, SearchField } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar, SearchField } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -199,55 +199,52 @@ export function StudentList() {
       />
       <DataTable
         toolbar={
-          <>
-            <div className="flex min-h-11 items-center px-2 py-1.5">
-              <FilterTabs label="Student status" tabs={STATUS_TABS} value={status} onChange={setStatus} />
-            </div>
-            <div className="border-t border-border-secondary p-2">
-                <SearchField
-                  bar
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Search by name or admission no."
-                  hint={
-                    identity ? (
-                      <>
-                        That looks like a B-Form number.{' '}
-                        {canAdmit ? (
-                          <button
-                            type="button"
-                            className="font-medium text-foreground underline underline-offset-4"
-                            onClick={openLookupWithSearch}
-                          >
-                            Use Find by B-Form
-                          </button>
-                        ) : (
-                          'Search by name or admission number.'
-                        )}
-                      </>
-                    ) : (
-                      hint
-                    )
-                  }
-                />
-            </div>
-            <div className="flex flex-wrap items-center gap-2 border-t border-border-secondary py-2 pr-2 pl-3">
-              <PlacementSelects value={placement} onChange={setPlacement} anyLabel="Any" includeClosedYears pills />
-              <FilterSelect pill label="Login" value={hasLogin} onChange={setHasLogin}>
-                <option value="">Any</option>
-                <option value="true">Has login</option>
-                <option value="false">No login</option>
-              </FilterSelect>
-              {(academicYearId || hasLogin) && (
-                <ClearFilters
-                  onClear={() => {
-                    setPlacement(NO_PLACEMENT);
-                    setHasLogin('');
-                  }}
-                />
-              )}
-            </div>
-          </>
+          <IndexToolbar
+            tabs={<FilterTabs label="Student status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            search={
+              <SearchField
+                bar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by name or admission no."
+                hint={
+                  identity ? (
+                    <>
+                      That looks like a B-Form number.{' '}
+                      {canAdmit ? (
+                        <button
+                          type="button"
+                          className="font-medium text-foreground underline underline-offset-4"
+                          onClick={openLookupWithSearch}
+                        >
+                          Use Find by B-Form
+                        </button>
+                      ) : (
+                        'Search by name or admission number.'
+                      )}
+                    </>
+                  ) : (
+                    hint
+                  )
+                }
+              />
+            }
+            filters={
+              <>
+                <PlacementSelects value={placement} onChange={setPlacement} anyLabel="Any" includeClosedYears pills />
+                <FilterSelect pill label="Login" value={hasLogin} onChange={setHasLogin}>
+                  <option value="">Any</option>
+                  <option value="true">Has login</option>
+                  <option value="false">No login</option>
+                </FilterSelect>
+              </>
+            }
+            filtersSet={Boolean(academicYearId || hasLogin)}
+            onClearFilters={() => {
+              setPlacement(NO_PLACEMENT);
+              setHasLogin('');
+            }}
+          />
         }
         columns={columns}
         query={students}

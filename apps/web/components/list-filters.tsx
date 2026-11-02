@@ -194,3 +194,43 @@ export function ClearFilters({ onClear }: { onClear: () => void }) {
     </button>
   );
 }
+
+/**
+ * The top of an index card (students.png): an optional row of view tabs, the search bar, then the
+ * filter pills with "Clear all" while any is set. Passed to DataTable's `toolbar`, so every list
+ * has the same three rows in the same order.
+ */
+export function IndexToolbar({
+  tabs,
+  search,
+  filters,
+  filtersSet = false,
+  onClearFilters,
+}: {
+  /** A FilterTabs. */
+  tabs?: React.ReactNode;
+  /** A SearchField with `bar`. */
+  search?: React.ReactNode;
+  /** FilterSelect `pill`s. */
+  filters?: React.ReactNode;
+  filtersSet?: boolean;
+  onClearFilters?: () => void;
+}) {
+  return (
+    <>
+      {tabs && <div className="flex min-h-11 items-center px-2 py-1.5">{tabs}</div>}
+      {search && <div className={cn('p-2', tabs && 'border-t border-border-secondary')}>{search}</div>}
+      {filters && (
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-2 py-2 pr-2 pl-3',
+            (tabs || search) && 'border-t border-border-secondary',
+          )}
+        >
+          {filters}
+          {filtersSet && onClearFilters && <ClearFilters onClear={onClearFilters} />}
+        </div>
+      )}
+    </>
+  );
+}

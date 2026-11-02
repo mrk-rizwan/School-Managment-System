@@ -3,12 +3,13 @@
 import { Capability, SYSTEM_ROLES } from '@asms/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ChartColumnIcon, PlusIcon } from 'lucide-react';
+import { ChartColumnIcon, PlusIcon, UsersIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, MissingBadge, SortHeader, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect, SearchField } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar, SearchField } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { unwrap } from '@/lib/api/client';
@@ -27,6 +28,10 @@ import { ROLE_LABELS, STAFF_STATUS_LABELS, StaffStatusBadge, staffKeys } from '.
 
 const LIMIT = 25;
 type Flag = '' | 'true' | 'false';
+const STATUS_TABS: { value: StaffStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...(Object.keys(STAFF_STATUS_LABELS) as StaffStatus[]).map((s) => ({ value: s, label: STAFF_STATUS_LABELS[s] })),
+];
 
 // `q` is sent only when the API would accept it (contracts/slice-4.md §3.1). Staff have no CNIC
 // lookup, so a CNIC is refused with a message.
@@ -132,6 +137,7 @@ export function StaffList() {
   return (
     <>
       <PageHeader
+        icon={UsersIcon}
         title="Staff"
         description="Everyone the school employs: teachers, office staff and the principal."
         actions={
@@ -150,42 +156,50 @@ export function StaffList() {
           </div>
         }
       />
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder="Name, designation or phone"
-          hint={identity ? 'Staff cannot be searched by CNIC. Search by name, designation or phone.' : hint}
-          hintTone={identity ? 'destructive' : 'muted'}
-        />
-        <FilterSelect label="Status" value={status} onChange={setStatus}>
-          <option value="">Any</option>
-          {(Object.keys(STAFF_STATUS_LABELS) as StaffStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {STAFF_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect label="Role" value={role} onChange={setRole}>
-          <option value="">Any</option>
-          {SYSTEM_ROLES.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABELS[r]}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect label="Login" value={hasLogin} onChange={setHasLogin}>
-          <option value="">Any</option>
-          <option value="true">Has login</option>
-          <option value="false">No login</option>
-        </FilterSelect>
-        <FilterSelect label="CNIC" value={hasCnic} onChange={setHasCnic}>
-          <option value="">Any</option>
-          <option value="true">Recorded</option>
-          <option value="false">No CNIC</option>
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Staff status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            search={
+              <SearchField
+                bar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by name, designation or phone"
+                hint={identity ? 'Staff cannot be searched by CNIC. Search by name, designation or phone.' : hint}
+                hintTone={identity ? 'destructive' : 'muted'}
+              />
+            }
+            filters={
+              <>
+                <FilterSelect pill label="Role" value={role} onChange={setRole}>
+                  <option value="">Any</option>
+                  {SYSTEM_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </FilterSelect>
+                <FilterSelect pill label="Login" value={hasLogin} onChange={setHasLogin}>
+                  <option value="">Any</option>
+                  <option value="true">Has login</option>
+                  <option value="false">No login</option>
+                </FilterSelect>
+                <FilterSelect pill label="CNIC" value={hasCnic} onChange={setHasCnic}>
+                  <option value="">Any</option>
+                  <option value="true">Recorded</option>
+                  <option value="false">No CNIC</option>
+                </FilterSelect>
+              </>
+            }
+            filtersSet={Boolean(role || hasLogin || hasCnic)}
+            onClearFilters={() => {
+              setRole('');
+              setHasLogin('');
+              setHasCnic('');
+            }}
+          />
+        }
         columns={columns}
         query={staff}
         getRowId={(row) => row.id}
