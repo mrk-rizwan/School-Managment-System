@@ -234,17 +234,18 @@ const calls = (requests: Request[], method: string, path: string) =>
 
 // ---- Nav ----
 
-test('nav: office staff see Custom roles; a teacher does not', async ({ page }) => {
-  // Settings pages are listed under the Settings entry while one of them is open.
+test('nav: office staff see Roles and permissions in the settings list; a teacher does not', async ({ page }) => {
+  // The sidebar's Settings opens the settings screen, whose section list leads to every settings page.
   await mockApi(page, { me: OFFICE_ME });
-  await page.goto('/academics');
-  await expect(page.getByRole('link', { name: 'Custom roles' })).toBeVisible();
+  await page.goto('/settings');
+  const sections = page.getByRole('navigation', { name: 'Settings sections' });
+  await expect(sections.getByRole('link', { name: 'Roles and permissions' })).toHaveAttribute('href', '/custom-roles');
 
   await page.unrouteAll();
   await mockApi(page, { me: TEACHER_ME });
-  await page.reload();
+  await page.goto('/academics');
   await expect(page.getByRole('link', { name: 'Academic structure' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Custom roles' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Custom roles|Roles and permissions/ })).toHaveCount(0);
 });
 
 // ---- List ----

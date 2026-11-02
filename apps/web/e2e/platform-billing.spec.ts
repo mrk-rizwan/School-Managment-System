@@ -258,7 +258,7 @@ test("the school's settings page shows its subscription and an overdue invoice",
       return undefined;
     },
   });
-  await page.goto('/settings');
+  await page.goto('/settings/subscription');
   await expect(page.getByText('ASMS subscription')).toBeVisible();
   await expect(page.getByText('Small school')).toBeVisible();
   await expect(page.getByText('An invoice is overdue.')).toBeVisible();

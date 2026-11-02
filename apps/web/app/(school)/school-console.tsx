@@ -87,7 +87,7 @@ function SessionNotices({ me }: { me: MeDto }) {
             )}
             {me.capabilities.includes('audit.view') && me.capabilities.includes('school.settings.manage') && ' · '}
             {me.capabilities.includes('school.settings.manage') && (
-              <Link href="/settings#support-sessions">End the access</Link>
+              <Link href="/settings/support">End the access</Link>
             )}
           </AlertDescription>
         </Alert>

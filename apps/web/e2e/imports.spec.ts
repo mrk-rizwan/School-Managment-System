@@ -112,7 +112,8 @@ test('past results: an upload with errors lists them by line and cannot be commi
   await open(page, '/imports');
   await expect(page.getByRole('heading', { name: 'Imports' })).toBeVisible();
   await expect(page.getByText('No imports yet')).toBeVisible();
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Imports' })).toBeVisible();
+  // Imports is a settings page: the sidebar's Settings entry is lit (its section list links here).
+  await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('aria-current', 'page');
 
   const upload = page.getByRole('button', { name: 'Upload and check' });
   await expect(upload).toBeDisabled();

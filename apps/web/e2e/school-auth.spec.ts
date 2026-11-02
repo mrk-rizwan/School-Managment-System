@@ -587,12 +587,12 @@ test.describe('school settings', () => {
     const dueDay = page.getByLabel('Fee due day');
     await expect(dueDay).toHaveValue('10');
     await dueDay.selectOption('5');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Settings saved.')).toBeVisible();
     expect(posted(requests, '/school/settings')[0].postDataJSON()).toEqual({ feeDueDay: 5 });
 
     await page.getByLabel('Students can sign in').check();
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
     await expect.poll(() => posted(requests, '/school/settings').length).toBe(2);
     expect(posted(requests, '/school/settings')[1].postDataJSON()).toEqual({
       studentLoginEnabled: true,
@@ -609,7 +609,7 @@ test.describe('school settings', () => {
       'This school’s subscription is suspended. Contact the platform.',
     );
     await page.getByLabel('Fee due day').selectOption('12');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Settings saved.')).toBeVisible();
     expect(posted(requests, '/school/settings')[0].postDataJSON()).toEqual({ feeDueDay: 12 });
   });

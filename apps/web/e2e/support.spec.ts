@@ -332,7 +332,7 @@ test('every staff page carries the support banner; the principal sees what suppo
       },
     },
   });
-  await open(page, '/settings');
+  await open(page, '/settings/support');
   const banner = page.getByTestId('support-session-banner');
   await expect(banner).toContainText('ASMS support can read this school');
   await expect(banner).toContainText('Fee screen shows a wrong balance');
@@ -377,7 +377,7 @@ test('the settings card: empty and error states', async ({ page }) => {
       fail ? { status: 500, body: errorBody('INTERNAL_ERROR', 'Something went wrong.') } : { status: 200, body: page1([]) },
     ),
   });
-  await open(page, '/settings');
+  await open(page, '/settings/support');
   const card = page.getByTestId('support-sessions-card');
   await expect(card.getByRole('button', { name: /try again/i })).toBeVisible();
   fail = false;

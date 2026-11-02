@@ -9,11 +9,9 @@ import {
   type MessageType,
 } from '@asms/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { PageHeader } from '@/components/app-shell';
-import { NoPermissionState, QueryStates, StateCard } from '@/components/page-states';
+import { QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,6 +29,7 @@ import {
 import { schoolKeys, useCapabilities } from '@/lib/school-session';
 import { MESSAGE_TYPE_LABELS } from '../_lib/settings-ui';
 import { messagingKeys } from './messaging-keys';
+import { SettingsSection } from '../settings-frame';
 import { WhatsAppCard } from './whatsapp-card';
 
 // contracts/slice-9.md §5 and §14: the school's WhatsApp number, the SMS allow list, SMS usage
@@ -40,29 +39,17 @@ import { WhatsAppCard } from './whatsapp-card';
 export function MessagingSettings() {
   const { can } = useCapabilities();
   return (
-    <>
-      <PageHeader
-        title="Messaging"
-        description="How messages reach guardians and staff: WhatsApp, SMS and the app."
-        actions={
-          <Link href="/settings" className="text-sm underline-offset-4 hover:underline">
-            School settings
-          </Link>
-        }
-      />
-      {can(Capability.SCHOOL_SETTINGS_MANAGE) ? (
-        <div className="grid max-w-3xl gap-6">
-          <WhatsAppCard />
-          <SmsAllowListCard />
-          <UsageCard />
-          <TestMessageCard />
-        </div>
-      ) : (
-        <StateCard>
-          <NoPermissionState description="Messaging settings need the school settings permission. Ask your principal if you need it." />
-        </StateCard>
-      )}
-    </>
+    <SettingsSection
+      title="Messaging"
+      description="How messages reach guardians and staff: WhatsApp, SMS and the app."
+      allowed={can(Capability.SCHOOL_SETTINGS_MANAGE)}
+      noPermission="Messaging settings need the school settings permission. Ask your principal if you need it."
+    >
+      <WhatsAppCard />
+      <SmsAllowListCard />
+      <UsageCard />
+      <TestMessageCard />
+    </SettingsSection>
   );
 }
 

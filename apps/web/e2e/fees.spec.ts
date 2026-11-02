@@ -415,7 +415,7 @@ test.describe('payment accounts', () => {
         },
       },
     });
-    await open(page, '/settings');
+    await open(page, '/settings/payment-accounts');
 
     await expect(page.getByText('An active account lets parents upload a deposit slip')).toBeVisible();
     await expect(page.getByText('PK36SCBL0000001123456702')).toBeVisible();
@@ -459,7 +459,7 @@ test.describe('payment accounts', () => {
         },
       },
     });
-    await open(page, '/settings');
+    await open(page, '/settings/payment-accounts');
     await expect(page.getByText('No payment accounts')).toBeVisible();
     await page.getByRole('button', { name: 'Add account' }).click();
     const dialog = page.getByRole('dialog');
@@ -471,7 +471,7 @@ test.describe('payment accounts', () => {
 
   test('office staff with the settings key see the accounts but cannot change them', async ({ page }) => {
     await mockSchoolApi(page, { me: OFFICE_WITH_SETTINGS, handler: feesHandler() });
-    await open(page, '/settings');
+    await open(page, '/settings/payment-accounts');
     await expect(page.getByText('PK36SCBL0000001123456702')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add account' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Disable/ })).toHaveCount(0);
@@ -493,17 +493,17 @@ test.describe('fee settings', () => {
     await open(page, '/settings');
 
     await expect(page.getByLabel('Joining cut-off day')).toHaveValue('15');
-    await expect(page.getByLabel('Late fee amount (Rs)')).toHaveCount(0);
+    await expect(page.getByLabel('Late fee amount')).toHaveCount(0);
     await page.getByLabel('Charge a late fee').check();
     await expect(page.getByLabel('Grace days after the due day')).toHaveValue('7');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Enter the late fee in whole rupees, from 1 to 10,000,000.')).toBeVisible();
     expect(calls(requests, 'PATCH', '/school/settings')).toHaveLength(0);
 
-    await page.getByLabel('Late fee amount (Rs)').fill('500');
+    await page.getByLabel('Late fee amount').fill('500');
     await page.getByLabel('Pay day').selectOption('28');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await expect(page.getByText('Late fees on since')).toBeVisible();
+    await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('On since')).toBeVisible();
     expect(calls(requests, 'PATCH', '/school/settings')[0].postDataJSON()).toEqual({
       lateFeeEnabled: true,
       lateFeeAmount: 500,
@@ -518,14 +518,14 @@ test.describe('fee settings', () => {
       replies: { 'PATCH /school/settings': { status: 200, body: settings({ contractWarningDays: 45 }) } },
     });
     await open(page, '/settings');
-    const lead = page.getByLabel('Warn before a contract ends (days)');
+    const lead = page.getByLabel('Warn before a contract ends');
     await expect(lead).toHaveValue('30');
     await lead.fill('91');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Enter a number of days from 1 to 90.')).toBeVisible();
     expect(calls(requests, 'PATCH', '/school/settings')).toHaveLength(0);
     await lead.fill('45');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
     await expect.poll(() => calls(requests, 'PATCH', '/school/settings').length).toBe(1);
     expect(calls(requests, 'PATCH', '/school/settings')[0].postDataJSON()).toEqual({ contractWarningDays: 45 });
   });

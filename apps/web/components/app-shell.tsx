@@ -17,7 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SaveBar, SaveBarProvider, useSaveBarState } from '@/components/save-bar';
+import { SaveBar, SaveBarProvider, useHoldNavigation, useSaveBarState } from '@/components/save-bar';
 import {
   NAV_GROUPS,
   NAV_GROUP_LABELS,
@@ -381,16 +381,25 @@ function SidebarNav({ items, flat, onNavigate }: { items: NavItem[]; flat: boole
           );
         })}
       </div>
-      {/* Settings stays in view at the bottom, however long the list above it. */}
+      {/* Settings stays in view at the bottom, however long the list above it. With more than one
+          settings page it opens the settings screen, whose own section list leads to the rest
+          (mockups/settings.html), and it is lit on every one of them. */}
       {settings.length > 0 && (
         <div className="flex shrink-0 flex-col gap-px px-3 pt-2 pb-4">
-          <NavEntry
-            item={settings.length === 1 ? settings[0] : { ...settings[0], label: 'Settings', icon: SettingsIcon }}
-            sub={settings.length === 1 ? [] : settings}
-            current={current}
-            onNavigate={onNavigate}
-            parentIsFirstChild={settings.length > 1}
-          />
+          {settings.length === 1 ? (
+            <NavEntry item={settings[0]} sub={[]} current={current} onNavigate={onNavigate} />
+          ) : (
+            <NavEntry
+              item={{ ...settings[0], href: '/settings', label: 'Settings', icon: SettingsIcon }}
+              sub={[]}
+              current={
+                settings.some((item) => item.href === current) || pathname === '/settings' || pathname.startsWith('/settings/')
+                  ? '/settings'
+                  : current
+              }
+              onNavigate={onNavigate}
+            />
+          )}
         </div>
       )}
     </nav>
@@ -403,19 +412,16 @@ function NavEntry({
   sub,
   current,
   onNavigate,
-  parentIsFirstChild = false,
 }: {
   item: NavItem;
   sub: NavItem[];
   current: string | undefined;
   onNavigate: NavigateHandler;
-  /** The Settings entry opens its first page, which is also listed under it. */
-  parentIsFirstChild?: boolean;
 }) {
   const Icon = item.icon;
   const subActive = sub.some((child) => child.href === current);
   const active = subActive || item.href === current;
-  const selfCurrent = item.href === current && !parentIsFirstChild;
+  const selfCurrent = item.href === current;
   return (
     <>
       <Link
@@ -466,18 +472,26 @@ export function PageHeader({
   /** An index page's icon before its title (students.png). */
   icon?: LucideIcon;
   description?: React.ReactNode;
-  /** Where the back arrow goes, and what it is called for screen readers. */
-  back?: { href: string; label: string };
+  /**
+   * Where the back arrow goes, and what it is called for screen readers. `narrowOnly` shows it
+   * below 1024px only (a settings section returning to the settings list). Unsaved edits hold it.
+   */
+  back?: { href: string; label: string; narrowOnly?: boolean };
   badges?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
+  const holdNavigation = useHoldNavigation();
   return (
     <div className="mb-4 flex flex-wrap items-start gap-x-2 gap-y-3">
       {back && (
         <Link
           href={back.href}
           aria-label={back.label}
-          className="-ml-1 mt-1 grid size-7 shrink-0 place-items-center rounded-lg text-icon hover:bg-fill-transparent-hover focus-visible:outline-2 focus-visible:outline-border-focus"
+          onClick={holdNavigation}
+          className={cn(
+            '-ml-1 mt-1 grid size-7 shrink-0 place-items-center rounded-lg text-icon hover:bg-fill-transparent-hover focus-visible:outline-2 focus-visible:outline-border-focus',
+            back.narrowOnly && 'lg:hidden',
+          )}
         >
           <ArrowLeftIcon className="size-5" strokeWidth={1.75} />
         </Link>

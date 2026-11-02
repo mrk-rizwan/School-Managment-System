@@ -162,13 +162,13 @@ test('settings: the attendance and remark fields send only what changed; the cut
   await page.getByLabel('Saturday').check();
   await page.getByLabel('Periods per day').selectOption('7');
   await page.getByLabel('A late arrival counts as').selectOption('absent_after_cutoff');
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Enter the cut-off time, such as 08:15.')).toBeVisible();
   expect(calls(requests, 'PATCH', '/school/settings')).toHaveLength(0);
 
   await page.getByLabel('Cut-off time').fill('08:15');
   await page.getByLabel('Who sees a new remark').selectOption('student');
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Settings saved.')).toBeVisible();
   expect(calls(requests, 'PATCH', '/school/settings')[0].postDataJSON()).toEqual({
     periodsPerDay: 7,
@@ -193,11 +193,11 @@ test('settings: every day off is refused; an API 422 lands on its field', async 
   });
   await open(page, '/settings');
   for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']) await page.getByLabel(day).check();
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('At least one day of the week must be a school day.')).toBeVisible();
 
   await page.getByLabel('Monday').uncheck();
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Use a time such as 10:00.')).toBeVisible();
 });
 

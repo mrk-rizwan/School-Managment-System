@@ -10,10 +10,11 @@ import {
   type FieldValues,
   type UseFormReturn,
 } from 'react-hook-form';
-import { Input } from '@/components/ui/input';
+import { Input, fieldClass } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { ApiError, describeApiError } from '@/lib/api/errors';
+import { cn } from '@/lib/utils';
 
 /**
  * The one form field (plan §3.10): label, input, hint and error, wired to react-hook-form.
@@ -31,6 +32,11 @@ type FormFieldProps<T extends FieldValues> = {
   options?: readonly FormFieldOption[];
   /** Reformats a text input as it is typed (e.g. dashes in a CNIC). The formatted text is the value. */
   format?: (value: string) => string;
+  /** Text inside the box before or after the value ("Rs", "days"), in the same field look. */
+  prefix?: string;
+  suffix?: string;
+  /** Marks the label with a dot while the value differs from the saved one (a save-bar form). */
+  markChanged?: boolean;
 } & Pick<
   React.ComponentProps<'input'>,
   'type' | 'autoComplete' | 'inputMode' | 'placeholder' | 'maxLength' | 'disabled' | 'autoFocus'
@@ -43,6 +49,9 @@ export function FormField<T extends FieldValues>({
   hint,
   options,
   format,
+  prefix,
+  suffix,
+  markChanged,
   ...inputProps
 }: FormFieldProps<T>) {
   const { field, fieldState } = useController({ control, name });
@@ -51,11 +60,35 @@ export function FormField<T extends FieldValues>({
   const errorId = `${id}-error`;
   const error = fieldState.error?.message;
   const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined;
+  const onChange = format ? (event: React.ChangeEvent<HTMLInputElement>) => field.onChange(format(event.target.value)) : field.onChange;
 
   return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {options ? (
+    <div className="grid content-start gap-1.5">
+      <Label htmlFor={id}>
+        {label}
+        {markChanged && fieldState.isDirty && <ChangedMark />}
+      </Label>
+      {prefix || suffix ? (
+        <div
+          data-invalid={error ? true : undefined}
+          className={cn(
+            fieldClass,
+            'flex h-8 items-center gap-1.5 px-2.5 focus-within:border-frame focus-within:shadow-focus data-invalid:border-critical-fill data-invalid:bg-critical-surface',
+          )}
+        >
+          {prefix && <span className="text-sm text-text-secondary">{prefix}</span>}
+          <input
+            id={id}
+            {...field}
+            {...inputProps}
+            onChange={onChange}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className="h-full min-w-0 flex-1 bg-transparent text-base text-text outline-none"
+          />
+          {suffix && <span className="text-sm text-text-secondary">{suffix}</span>}
+        </div>
+      ) : options ? (
         <NativeSelect
           id={id}
           {...field}
@@ -75,7 +108,7 @@ export function FormField<T extends FieldValues>({
           id={id}
           {...field}
           {...inputProps}
-          onChange={format ? (event) => field.onChange(format(event.target.value)) : field.onChange}
+          onChange={onChange}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
         />
@@ -188,4 +221,18 @@ function valueAt(source: unknown, path: string): unknown {
     current = (current as Record<string, unknown>)[key];
   }
   return current;
+}
+
+/**
+ * The dot after a changed field's label (mockups/settings.html): shown while the value differs
+ * from the saved one. Decorative; the save bar says in words how many fields changed.
+ */
+export function ChangedMark({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="changed-mark"
+      className={cn('inline-block size-1.5 shrink-0 rounded-full bg-border-focus align-middle', className)}
+    />
+  );
 }

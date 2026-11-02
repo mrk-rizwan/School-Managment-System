@@ -236,6 +236,24 @@ export const schoolNav: NavItem[] = [
     capability: 'school.settings.manage',
     group: 'settings',
   },
+  // The settings screen's own sections (mockups/settings.html; its section list is
+  // app/(school)/settings/_lib/sections.ts). Payment accounts are read with any finance key.
+  {
+    href: '/settings/payment-accounts',
+    label: 'Payment accounts',
+    icon: WalletIcon,
+    capability: ['fee_head.manage', 'charge.create', 'fee.statement.view', 'payment.record'],
+    group: 'settings',
+  },
+  { href: '/settings/device', label: 'Biometric device', icon: SettingsIcon, capability: 'school.settings.manage', group: 'settings' },
+  {
+    href: '/settings/subscription',
+    label: 'Subscription',
+    icon: ReceiptTextIcon,
+    capability: 'school.settings.manage',
+    group: 'settings',
+  },
+  { href: '/settings/support', label: 'Support access', icon: LifeBuoyIcon, capability: 'school.settings.manage', group: 'settings' },
   {
     href: '/users',
     label: 'User accounts',

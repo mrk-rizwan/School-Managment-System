@@ -1,18 +1,24 @@
 'use client';
 
-import { DOCUMENT_TYPES, LATE_COUNTS_AS, LEAVE_COUNTS_AS, MAX_RUPEES, REMARK_VISIBILITIES, type LateCountsAs } from '@asms/shared';
+import {
+  Capability,
+  DOCUMENT_TYPES,
+  LATE_COUNTS_AS,
+  LEAVE_COUNTS_AS,
+  MAX_RUPEES,
+  REMARK_VISIBILITIES,
+  type LateCountsAs,
+} from '@asms/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useId } from 'react';
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { PageHeader } from '@/components/app-shell';
 import { CheckboxField } from '@/components/checkbox-field';
-import { FormField, FormRootError, applyApiError } from '@/components/form-field';
+import { ChangedMark, FormField, FormRootError, applyApiError } from '@/components/form-field';
 import { QueryStates } from '@/components/page-states';
-import { Button } from '@/components/ui/button';
+import { useSaveBar } from '@/components/save-bar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { unwrap } from '@/lib/api/client';
@@ -21,8 +27,9 @@ import {
   type SchoolSettingsDto,
   type UpdateSchoolSettingsBody,
 } from '@/lib/api/school-messaging-contract';
-import { formatDate } from '@/lib/format';
-import { schoolKeys } from '@/lib/school-session';
+import { formatDate, formatDateTime } from '@/lib/format';
+import { schoolKeys, useCapabilities } from '@/lib/school-session';
+import { cn } from '@/lib/utils';
 import {
   LATE_COUNTS_AS_LABELS,
   LEAVE_COUNTS_AS_LABELS,
@@ -32,13 +39,10 @@ import {
   isTime,
 } from './_lib/settings-ui';
 import { DOCUMENT_TYPE_LABELS } from '../students/_lib/students-ui';
-import { BillingStatusCard } from './billing-status';
-import { DeviceTokenCard } from './device-token-card';
-import { PaymentAccountsCard } from './payment-accounts';
-import { SupportSessionsCard } from './support-sessions-card';
+import { SettingsSection } from './settings-frame';
 
 // contracts/slice-2.md §6 (fee due day 1–28, student sign-in) and contracts/slice-9.md §4 (the
-// plan §4.5 attendance and remark fields). One resource, one Save: only what changed is sent.
+// plan §4.5 attendance and remark fields). One resource, one save bar: only what changed is sent.
 // The SMS allow list and the SMS cap are on the Messaging screen. Phase 3 (slice 18, plan §3.8)
 // adds the fee, late-fee, reminder, expense and payroll settings and the payment accounts.
 
@@ -115,38 +119,32 @@ const schema = z
   });
 type SettingsValues = z.infer<typeof schema>;
 
+/**
+ * The School settings section (mockups/settings.html): one form whose unsaved edits replace the
+ * top bar with the save bar. The payment accounts, the device token, the subscription and support
+ * access are their own sections (settings-sections.tsx), each with its own resource and actions.
+ */
 export function SchoolSettings() {
+  const { can } = useCapabilities();
+  const allowed = can(Capability.SCHOOL_SETTINGS_MANAGE);
   const settings = useQuery({
     queryKey: schoolKeys.settings,
     queryFn: () => unwrap(messagingApi.GET('/api/v1/school/settings')),
+    enabled: allowed,
   });
 
   return (
-    <>
-      <PageHeader
-        title="School settings"
-        description="Settings that apply to the whole school."
-        actions={
-          <Link href="/settings/messaging" className="text-sm underline-offset-4 hover:underline">
-            Messaging settings
-          </Link>
-        }
-      />
-      <div className="grid max-w-3xl gap-6">
-        <QueryStates query={settings} loadingRows={6}>
-          {/* Keyed by the last update so the form restarts from the saved values. */}
-          {(data) => <SettingsForm key={data.updatedAt} settings={data} />}
-        </QueryStates>
-        {/* Its own resource and its own actions, outside the settings form's Save. */}
-        <PaymentAccountsCard />
-        {/* Phase 5 slice 44: the biometric device's token, rotated on its own (shown once). */}
-        {settings.data && <DeviceTokenCard rotatedAt={settings.data.deviceTokenRotatedAt} />}
-        {/* Slice 26 (A18): the school's own ASMS subscription and invoice. */}
-        <BillingStatusCard />
-        {/* Phase 5 slice 45: platform support access, listed and revocable. */}
-        <SupportSessionsCard />
-      </div>
-    </>
+    <SettingsSection
+      title="School settings"
+      description="Rules that apply to the whole school. Asia/Karachi time; amounts in whole rupees."
+      allowed={allowed}
+      noPermission="School settings are changed by the principal. Ask your principal if you need something changed."
+    >
+      <QueryStates query={settings} loadingRows={6}>
+        {/* Keyed by the last update so the form restarts from the saved values. */}
+        {(data) => <SettingsForm key={data.updatedAt} settings={data} />}
+      </QueryStates>
+    </SettingsSection>
   );
 }
 
@@ -246,6 +244,7 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
   });
   const lateCountsAs = useWatch({ control: form.control, name: 'lateCountsAs' }) as LateCountsAs;
   const lateFeeEnabled = useWatch({ control: form.control, name: 'lateFeeEnabled' });
+  const { isDirty, dirtyFields } = form.formState;
 
   const save = useMutation({
     mutationFn: (body: UpdateSchoolSettingsBody) =>
@@ -258,51 +257,74 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
     onError: (error) => applyApiError(form, error),
   });
 
-  // An unchanged form sends nothing.
+  // Only what changed is sent. An edit that changes nothing stored (an amount typed and then
+  // late fees switched off again) is simply let go.
   const onSubmit = form.handleSubmit((values) => {
     const body = changesOf(values, settings);
     if (Object.keys(body).length > 0) save.mutate(body);
+    else form.reset();
   });
 
+  // Unsaved edits replace the top bar with "Unsaved changes · Discard · Save" (no Save button
+  // below the form); an invalid field keeps the bar until it is fixed.
+  const changed = Object.keys(dirtyFields).length;
+  useSaveBar(
+    isDirty
+      ? {
+          detail: `${changed} ${changed === 1 ? 'setting' : 'settings'} changed`,
+          saving: save.isPending,
+          onSave: () => void onSubmit(),
+          onDiscard: () => form.reset(),
+        }
+      : null,
+  );
+
   return (
-    <form method="post" noValidate onSubmit={onSubmit} className="grid gap-6">
+    <form method="post" noValidate onSubmit={onSubmit} className="grid gap-4">
+      <p className="-mt-3 text-xs text-text-secondary">Last saved {formatDateTime(settings.updatedAt)}</p>
       <FormRootError form={form} />
       <Card>
         <CardHeader>
           <CardTitle>Fees</CardTitle>
-          <CardDescription>Amounts are in whole rupees; the days apply to every month.</CardDescription>
+          <CardDescription>The days apply to every month.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-5">
-          <div className="grid gap-5 sm:grid-cols-2">
+        <CardContent className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
               name="feeDueDay"
               label="Fee due day"
               hint="Monthly fees fall due on this day."
               options={DUE_DAY_OPTIONS}
+              markChanged
             />
             <FormField
               control={form.control}
               name="feeCutoffDay"
               label="Joining cut-off day"
-              hint="A student who joins after this day starts paying monthly fees the next month."
+              hint="A student who joins after this day starts paying the next month."
               options={DUE_DAY_OPTIONS}
+              markChanged
             />
             <FormField
               control={form.control}
               name="feeReminderDaysBefore"
               label="Reminder before the due day"
-              hint="Days, 0 to 10. Guardians are reminded this many days before fees fall due."
+              hint="0 to 10. Guardians are reminded this many days before."
               inputMode="numeric"
               maxLength={2}
+              suffix="days"
+              markChanged
             />
             <FormField
               control={form.control}
               name="overdueReminderEveryDays"
               label="Overdue reminder every"
-              hint="Days, 7 to 30, for as long as a fee stays unpaid."
+              hint="7 to 30, for as long as a fee stays unpaid."
               inputMode="numeric"
               maxLength={2}
+              suffix="days"
+              markChanged
             />
           </div>
           <Separator />
@@ -310,31 +332,33 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
             control={form.control}
             name="lateFeeEnabled"
             label="Charge a late fee"
-            hint="One late fee per student per month, under the fine head. Only the principal can waive it."
+            hint={`One late fee per student per month, under the fine head. Only the principal can waive it.${
+              settings.lateFeeEnabled && settings.lateFeeEnabledAt ? ` On since ${formatDate(settings.lateFeeEnabledAt)}.` : ''
+            }`}
+            markChanged
           />
-          {settings.lateFeeEnabled && settings.lateFeeEnabledAt && (
-            <p className="text-xs text-muted-foreground">
-              Late fees on since {formatDate(settings.lateFeeEnabledAt)}.
-            </p>
-          )}
           {lateFeeEnabled && (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-4 pl-6 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="lateFeeAmount"
-                label="Late fee amount (Rs)"
+                label="Late fee amount"
                 hint="Whole rupees."
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={8}
+                prefix="Rs"
+                markChanged
               />
               <FormField
                 control={form.control}
                 name="lateFeeGraceDays"
                 label="Grace days after the due day"
-                hint="Days, 0 to 30, before the late fee is charged."
+                hint="0 to 30, before the late fee is charged."
                 inputMode="numeric"
                 maxLength={2}
+                suffix="days"
+                markChanged
               />
             </div>
           )}
@@ -343,15 +367,16 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Sign-in</CardTitle>
-          <CardDescription>Staff and guardians always sign in with their CNIC.</CardDescription>
+          <CardTitle>Student sign-in</CardTitle>
+          <CardDescription>Staff and guardians always have a sign-in. Students are optional.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-5">
+        <CardContent>
           <CheckboxField
             control={form.control}
             name="studentLoginEnabled"
             label="Students can sign in"
-            hint="Students sign in with their B-Form number. A student with no number recorded has no sign-in."
+            hint="With their own national identity number. A student with no number recorded has no sign-in."
+            markChanged
           />
         </CardContent>
       </Card>
@@ -363,23 +388,26 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
             Changing the week or the periods never rewrites a register already recorded.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-5">
+        <CardContent className="grid gap-4">
           <WeeklyOffDaysField control={form.control} />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
               name="periodsPerDay"
               label="Periods per day"
               hint="For classes that record attendance per period."
               options={PERIOD_OPTIONS}
+              markChanged
             />
             <FormField
               control={form.control}
               name="attendanceAmendWindowDays"
               label="Amendment window (registers and diary)"
-              hint="Days, 0 to 30. After this a teacher can no longer change their register or diary entry; the principal can, with a reason."
+              hint="0 to 30. After this only the principal can change a register, with a reason."
               inputMode="numeric"
               maxLength={2}
+              suffix="days"
+              markChanged
             />
             <FormField
               control={form.control}
@@ -387,6 +415,7 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
               label="Register deadline"
               hint="Unrecorded registers are flagged after this time."
               type="time"
+              markChanged
             />
             <FormField
               control={form.control}
@@ -394,6 +423,7 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
               label="Absence alert time"
               hint="Guardians of absent children are told at this time."
               type="time"
+              markChanged
             />
           </div>
           <Separator />
@@ -401,14 +431,16 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
             control={form.control}
             name="lateAdviceEnabled"
             label="Tell guardians when a child arrives late"
-            hint="Sent by WhatsApp, or by SMS if your allow list includes late advice."
+            hint="By WhatsApp, or by SMS if the Messaging allow list includes late arrival advice."
+            markChanged
           />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
               name="lateCountsAs"
               label="A late arrival counts as"
               options={options(LATE_COUNTS_AS, LATE_COUNTS_AS_LABELS)}
+              markChanged
             />
             {lateCountsAs === 'absent_after_cutoff' && (
               <FormField
@@ -417,22 +449,25 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
                 label="Cut-off time"
                 hint="Arriving after this counts as absent."
                 type="time"
+                markChanged
               />
             )}
+            <FormField
+              control={form.control}
+              name="leaveCountsAs"
+              label="Approved leave counts as"
+              options={options(LEAVE_COUNTS_AS, LEAVE_COUNTS_AS_LABELS)}
+              markChanged
+            />
+            <FormField
+              control={form.control}
+              name="staffLateAfter"
+              label="Staff late after (biometric device)"
+              hint="A first punch after this time marks the person late. Blank: everyone present."
+              type="time"
+              markChanged
+            />
           </div>
-          <FormField
-            control={form.control}
-            name="leaveCountsAs"
-            label="Approved leave counts as"
-            options={options(LEAVE_COUNTS_AS, LEAVE_COUNTS_AS_LABELS)}
-          />
-          <FormField
-            control={form.control}
-            name="staffLateAfter"
-            label="Staff late after (biometric device)"
-            hint="A member's first punch of the day after this time marks them late. Leave blank to mark everyone present."
-            type="time"
-          />
         </CardContent>
       </Card>
 
@@ -441,18 +476,22 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
           <CardTitle>Teacher remarks</CardTitle>
           <CardDescription>The defaults a teacher starts from; each remark can still be changed.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-5">
-          <FormField
-            control={form.control}
-            name="remarkDefaultVisibility"
-            label="Who sees a new remark"
-            options={options(REMARK_VISIBILITIES, REMARK_VISIBILITY_LABELS)}
-          />
+        <CardContent className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="remarkDefaultVisibility"
+              label="Who sees a new remark"
+              options={options(REMARK_VISIBILITIES, REMARK_VISIBILITY_LABELS)}
+              markChanged
+            />
+          </div>
           <CheckboxField
             control={form.control}
             name="remarkNotifyGuardians"
             label="Notify guardians of new remarks"
             hint="Off: guardians see remarks when they open the app."
+            markChanged
           />
         </CardContent>
       </Card>
@@ -461,15 +500,17 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
         <CardHeader>
           <CardTitle>Expenses and payroll</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-5 sm:grid-cols-2">
+        <CardContent className="grid gap-4 sm:grid-cols-2">
           <FormField
             control={form.control}
             name="expenseApprovalThreshold"
-            label="Expense approval above (Rs)"
-            hint="An expense larger than this waits for approval. Whole rupees; 0 means every expense."
+            label="Expense approval above"
+            hint="A larger expense waits for the principal. 0 means every expense."
             inputMode="numeric"
             autoComplete="off"
             maxLength={8}
+            prefix="Rs"
+            markChanged
           />
           <FormField
             control={form.control}
@@ -477,6 +518,7 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
             label="Pay day"
             hint="The previous month’s payroll is prepared on this day."
             options={DUE_DAY_OPTIONS}
+            markChanged
           />
         </CardContent>
       </Card>
@@ -485,15 +527,17 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
         <CardHeader>
           <CardTitle>Staff contracts</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-5 sm:grid-cols-2">
+        <CardContent className="grid gap-4 sm:grid-cols-2">
           <FormField
             control={form.control}
             name="contractWarningDays"
-            label="Warn before a contract ends (days)"
-            hint="The principal is told this many days before a fixed-term or probation contract ends, and again 7 days before."
+            label="Warn before a contract ends"
+            hint="1 to 90. Warned again 7 days before. A warning only; nothing is switched off."
             inputMode="numeric"
             autoComplete="off"
             maxLength={2}
+            suffix="days"
+            markChanged
           />
         </CardContent>
       </Card>
@@ -503,49 +547,67 @@ function SettingsForm({ settings }: { settings: SchoolSettingsDto }) {
           <CardTitle>Certificates</CardTitle>
           <CardDescription>How leaving, character and other certificates are signed and printed.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-5">
-          <FormField
-            control={form.control}
-            name="certificateSignatoryName"
-            label="Signed by"
-            hint="The name printed above the signature line. Blank: the principal’s name is used when the next certificate is issued."
-            maxLength={100}
-          />
+        <CardContent className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="certificateSignatoryName"
+              label="Signed by"
+              hint="Printed above the signature line. Blank: the principal’s name."
+              maxLength={100}
+              markChanged
+            />
+          </div>
           <CheckboxField
             control={form.control}
             name="certificateShowIdentityNo"
             label="Print the B-Form number on leaving certificates"
             hint="Only on the printed leaving certificate; every print is recorded."
+            markChanged
           />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Required documents</CardTitle>
+          <CardTitle>
+            Required documents
+            {form.getFieldState('requiredDocumentTypes').isDirty && <ChangedMark className="ml-1.5" />}
+          </CardTitle>
           <CardDescription>
-            The documents each student’s checklist asks for. A missing or rejected one is shown as a query on the student; it never stops an admission.
+            What each student’s checklist asks for. A missing or rejected document is a query on the student; it never stops an admission.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <RequiredDocumentsField control={form.control} />
         </CardContent>
       </Card>
-
-      <div className="flex gap-2">
-        <Button type="submit" disabled={save.isPending || !form.formState.isDirty}>
-          {save.isPending ? 'Saving…' : 'Save changes'}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={save.isPending || !form.formState.isDirty}
-          onClick={() => form.reset()}
-        >
-          Discard
-        </Button>
-      </div>
     </form>
+  );
+}
+
+/** A day or document as a bordered chip with its checkbox (mockups/settings.html). */
+function ChipCheckbox({
+  checked,
+  onChange,
+  onBlur,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  onBlur: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label
+      className={cn(
+        'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-surface pr-2.5 pl-2 text-sm ring-1 ring-border ring-inset',
+        checked && 'bg-surface-selected font-medium ring-border-tertiary',
+      )}
+    >
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} onBlur={onBlur} />
+      {children}
+    </label>
   );
 }
 
@@ -557,24 +619,23 @@ function WeeklyOffDaysField({ control }: { control: Control<SettingsValues> }) {
       control={control}
       name="weeklyOffDays"
       render={({ field, fieldState }) => (
-        <fieldset className="grid gap-2" aria-describedby={`${id}-hint`}>
-          <legend className="mb-1.5 text-sm font-medium">Weekly days off</legend>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <fieldset className="grid gap-1.5" aria-describedby={`${id}-hint`}>
+          <legend className="mb-1.5 text-sm font-medium">
+            Weekly days off
+            {fieldState.isDirty && <ChangedMark className="ml-1.5" />}
+          </legend>
+          <div className="flex flex-wrap gap-2">
             {WEEKDAY_ORDER.map((day) => (
-              <label key={day} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={field.value.includes(day)}
-                  onChange={(event) =>
-                    field.onChange(
-                      event.target.checked ? [...field.value, day] : field.value.filter((d) => d !== day),
-                    )
-                  }
-                  onBlur={field.onBlur}
-                />
+              <ChipCheckbox
+                key={day}
+                checked={field.value.includes(day)}
+                onChange={(checked) =>
+                  field.onChange(checked ? [...field.value, day] : field.value.filter((d) => d !== day))
+                }
+                onBlur={field.onBlur}
+              >
                 {WEEKDAY_LABELS[day]}
-              </label>
+              </ChipCheckbox>
             ))}
           </div>
           <p
@@ -599,20 +660,18 @@ function RequiredDocumentsField({ control }: { control: Control<SettingsValues> 
       render={({ field }) => (
         <fieldset className="grid gap-2">
           <legend className="sr-only">Required documents</legend>
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <div className="flex flex-wrap gap-2">
             {DOCUMENT_TYPES.map((type) => (
-              <label key={type} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={field.value.includes(type)}
-                  onChange={(event) =>
-                    field.onChange(event.target.checked ? [...field.value, type] : field.value.filter((t) => t !== type))
-                  }
-                  onBlur={field.onBlur}
-                />
+              <ChipCheckbox
+                key={type}
+                checked={field.value.includes(type)}
+                onChange={(checked) =>
+                  field.onChange(checked ? [...field.value, type] : field.value.filter((t) => t !== type))
+                }
+                onBlur={field.onBlur}
+              >
                 {DOCUMENT_TYPE_LABELS[type]}
-              </label>
+              </ChipCheckbox>
             ))}
           </div>
         </fieldset>

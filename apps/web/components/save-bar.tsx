@@ -61,6 +61,20 @@ export function useSaveBarState(): SaveBarContextValue {
 }
 
 /**
+ * The click handler for an in-page link that leaves the page (a back arrow, a section list):
+ * while edits are unsaved it stays put and the bar says why, as the sidebar does. Does nothing
+ * outside the app shell.
+ */
+export function useHoldNavigation(): (event: React.MouseEvent<HTMLAnchorElement>) => void {
+  const context = useContext(SaveBarContext);
+  return (event) => {
+    if (!context?.bar) return;
+    event.preventDefault();
+    context.hold();
+  };
+}
+
+/**
  * Shows the save bar while `options` is not null (pass null when the page has no unsaved edits).
  * The callbacks are read at click time, so they may change on every render.
  */
