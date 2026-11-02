@@ -645,6 +645,7 @@
           "SUPPORT_WRITE_REFUSED",
           "SUPPORT_SESSION_LIMIT",
           "DEMO_DATA_RUNNING",
+          "DEMO_DATA_NEW_SCHOOL_ONLY",
           "UNEXPECTED_RESPONSE"
         ],
         "type": "string"

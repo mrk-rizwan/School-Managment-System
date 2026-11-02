@@ -476,6 +476,7 @@ const MUTATION_AUDIT: Record<string, AuditClass> = {
     'staff.created',
     'user.principal_login_issued',
     'school.principal_login_issued',
+    'user.password_marked_chosen',
     'school.demo_data_started',
   ],
   'PATCH /api/v1/school/settings': ['school_settings.updated'],

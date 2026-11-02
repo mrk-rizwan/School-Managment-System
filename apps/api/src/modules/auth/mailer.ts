@@ -13,12 +13,17 @@ export interface MailMessage {
  * SMTP options. Production refuses to send unless the server upgrades to TLS (STARTTLS), so a
  * stripped upgrade cannot leak reset and verify links in clear; local Mailpit has no TLS.
  */
-export function smtpOptions(env: Pick<Env, 'NODE_ENV' | 'SMTP_HOST' | 'SMTP_PORT'>): SMTPTransport.Options {
+export function smtpOptions(
+  env: Pick<Env, 'NODE_ENV' | 'SMTP_HOST' | 'SMTP_PORT'> & Partial<Pick<Env, 'SMTP_USER' | 'SMTP_PASS'>>,
+): SMTPTransport.Options {
+  const auth = env.SMTP_USER !== undefined && env.SMTP_PASS !== undefined;
   return {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: false,
-    requireTLS: env.NODE_ENV === 'production',
+    // A login is never sent in clear, in any environment.
+    requireTLS: env.NODE_ENV === 'production' || auth,
+    ...(auth ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } } : {}),
   };
 }
 

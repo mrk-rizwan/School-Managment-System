@@ -47,8 +47,14 @@ export function apiClient(baseUrl: string, appVersion: string): ApiCall {
       await new Promise((resolve) => setTimeout(resolve, wait * 1000));
     }
     const text = await response.text();
-    const json: unknown = text === '' ? null : JSON.parse(text);
     const where = `${method} ${path.split('?')[0]}`;
+    let json: unknown = null;
+    try {
+      if (text !== '') json = JSON.parse(text);
+    } catch {
+      // A parse error quotes the body: report the route and status only.
+      throw new ApiCallError(response.status, 'UNPARSEABLE_REPLY', where);
+    }
     if (!response.ok) {
       const error = errorEnvelope.safeParse(json).data?.error;
       const fields = (error?.details?.fields ?? []).map((f) => `${f.path}:${f.code}`).join(',');

@@ -4,6 +4,7 @@ import { ErrorCode, todayInSchool } from '@asms/shared';
 import { PasswordHasher } from '../../../common/crypto/password';
 import { ApiException, notFound } from '../../../common/errors/api-exception';
 import { ENV, mobileMinAppVersion, type Env } from '../../../config/env';
+import { AuditLogRepository } from '../../../repositories/audit-log.repository';
 import { PlatformAuditRepository } from '../../../repositories/platform/platform-audit.repository';
 import { SchoolRepository } from '../../../repositories/platform/school.repository';
 import { UserRepository } from '../../../repositories/user.repository';
@@ -20,6 +21,9 @@ import type { DemoDataStatusDto, DemoRunDto } from './demo-data.dto';
  * API's HTTP routes as that principal (demo-seeder.ts). Progress lives in memory: a restart
  * forgets it, and a half-filled demo school is simply made again under another code.
  */
+/** How recently the school must have been created. */
+const NEW_SCHOOL_MS = 30 * 60_000;
+
 @Injectable()
 export class DemoDataService {
   private readonly logger = new Logger('DemoData');
@@ -32,6 +36,7 @@ export class DemoDataService {
     private readonly users: UserRepository,
     private readonly hasher: PasswordHasher,
     private readonly platformAudit: PlatformAuditRepository,
+    private readonly audit: AuditLogRepository,
   ) {}
 
   status(): DemoDataStatusDto {
@@ -46,6 +51,14 @@ export class DemoDataService {
     }
     const school = await this.schools.findById(schoolRowId);
     if (!school) throw notFound();
+    // Only a school created moments ago: never a real school whose principal has left.
+    if (Date.now() - school.createdAt.getTime() > NEW_SCHOOL_MS) {
+      throw new ApiException(
+        409,
+        ErrorCode.DEMO_DATA_NEW_SCHOOL_ONLY,
+        'Demo data goes only into a school created in the last 30 minutes.',
+      );
+    }
 
     const { cnic, fullName } = DEMO_LOGINS.principal;
     let issued: { userId: string };
@@ -62,8 +75,9 @@ export class DemoDataService {
       throw error;
     }
     // Rule 24 leaves a principal on the default password unable to issue logins, and the filler
-    // issues the staff and parent logins. The digits stay the password, recorded as chosen.
-    await this.recordPasswordChosen(platformUserId, schoolRowId, BigInt(issued.userId), await this.hasher.hash(cnic));
+    // issues the staff and parent logins. The digits stay the password, recorded as chosen; this
+    // also switches the school's SMS off for good (see prepareSchool).
+    await this.prepareSchool(platformUserId, schoolRowId, BigInt(issued.userId), await this.hasher.hash(cnic));
 
     const run: DemoRunDto = {
       schoolId: key,
@@ -79,8 +93,16 @@ export class DemoDataService {
     return run;
   }
 
+  /**
+   * Under the school row lock, before any demo row exists:
+   * - SMS cap 0, kept by the billing run (smsCapOverridden), so the made-up families are never
+   *   texted even if a real SMS key is configured later or the database is copied elsewhere;
+   * - the demo principal's password flag set to chosen. Its password is the published digits and
+   *   it has no email, which the change-password route would refuse (rule 12): development only,
+   *   recorded in both logs.
+   */
   @Transactional()
-  private async recordPasswordChosen(
+  private async prepareSchool(
     platformUserId: bigint,
     schoolRowId: bigint,
     userId: bigint,
@@ -89,13 +111,23 @@ export class DemoDataService {
     const school = await this.schools.lockForPrincipalIssue(schoolRowId);
     if (!school) throw notFound();
     const schoolId = fromPlatformSchool(school);
+    await this.schools.update(schoolRowId, { smsMonthlyCap: 0, smsCapOverridden: true });
     await this.users.setChosenPassword(schoolId, userId, passwordHash, new Date());
+    await this.audit.record(schoolId, {
+      actorUserId: null,
+      actorPlatformUserId: platformUserId,
+      action: 'user.password_marked_chosen',
+      subjectType: 'user',
+      subjectId: userId,
+      reason: 'Demo data (development only): the password stays the published demo digits',
+    });
     await this.platformAudit.record({
       actorPlatformUserId: platformUserId,
       schoolId,
       action: 'school.demo_data_started',
       subjectType: 'school',
       subjectId: schoolRowId,
+      metadata: { smsMonthlyCap: 0 },
     });
   }
 

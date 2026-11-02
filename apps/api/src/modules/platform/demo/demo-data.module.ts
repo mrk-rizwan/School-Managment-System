@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CryptoModule } from '../../../common/crypto/crypto.module';
+import { AuditLogRepository } from '../../../repositories/audit-log.repository';
 import { PlatformAuditRepository } from '../../../repositories/platform/platform-audit.repository';
 import { SchoolRepository } from '../../../repositories/platform/school.repository';
 import { UserRepository } from '../../../repositories/user.repository';
@@ -11,6 +12,6 @@ import { DemoDataService } from './demo-data.service';
 @Module({
   imports: [CryptoModule, PrincipalLoginModule],
   controllers: [DemoDataController],
-  providers: [DemoDataService, SchoolRepository, UserRepository, PlatformAuditRepository],
+  providers: [DemoDataService, SchoolRepository, UserRepository, PlatformAuditRepository, AuditLogRepository],
 })
 export class DemoDataModule {}

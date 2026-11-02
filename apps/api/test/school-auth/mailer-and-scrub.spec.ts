@@ -18,6 +18,12 @@ describe('smtpOptions', () => {
     expect(smtpOptions({ ...base, NODE_ENV: 'development' }).requireTLS).toBe(false);
     expect(smtpOptions({ ...base, NODE_ENV: 'test' }).requireTLS).toBe(false);
   });
+
+  it('logs in to a hosted provider, and then always over TLS', () => {
+    const options = smtpOptions({ ...base, NODE_ENV: 'development', SMTP_USER: 'resend', SMTP_PASS: 'placeholder-key' }); // pragma: allowlist secret
+    expect(options).toMatchObject({ requireTLS: true, auth: { user: 'resend', pass: 'placeholder-key' } }); // pragma: allowlist secret
+    expect(smtpOptions({ ...base, NODE_ENV: 'development' })).not.toHaveProperty('auth');
+  });
 });
 
 describe('scrubbingStream', () => {

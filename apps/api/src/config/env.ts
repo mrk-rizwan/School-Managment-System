@@ -90,6 +90,9 @@ const schema = z.object({
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: port,
   SMTP_FROM: z.string().min(1),
+  /** A hosted provider's SMTP login (e.g. Resend: user "resend", password the API key). Both or neither. */
+  SMTP_USER: optional(z.string().min(1)),
+  SMTP_PASS: optional(z.string().min(8)),
   // Read only by the seed script (pnpm seed:platform-admin), which requires them through
   // seedAdminCredentials(); the running API never needs them, so a server can drop the password
   // after seeding. Format-checked at boot when set, so a bad value is found early. Empty (as in
@@ -167,13 +170,16 @@ const schema = z.object({
    */
   DEMO_DATA_ENABLED: optional(z.enum(['true', 'false'])).transform((value) => value === 'true'),
 }).superRefine((env, ctx) => {
+  if ((env.SMTP_USER === undefined) !== (env.SMTP_PASS === undefined)) {
+    ctx.addIssue({ code: 'custom', path: ['SMTP_PASS'], message: 'SMTP_USER and SMTP_PASS go together' });
+  }
   if (env.DEMO_DATA_ENABLED) {
     const host = new URL(env.DATABASE_URL).hostname;
     const refusal =
       env.NODE_ENV === 'production'
         ? 'not allowed in production'
-        : !['localhost', '127.0.0.1', '::1', '[::1]'].includes(host)
-          ? 'needs a database on this machine (localhost)'
+        : ![host, new URL(env.APP_URL).hostname].every((h) => ['localhost', '127.0.0.1', '::1', '[::1]'].includes(h))
+          ? 'needs a database and APP_URL on this machine (localhost)'
           : env.SMS_API_KEY !== undefined || env.WAHA_URL !== undefined || env.META_APP_SECRET !== undefined
             ? 'not allowed while SMS_API_KEY, WAHA_URL or META_APP_SECRET is set (real messages)'
             : null;

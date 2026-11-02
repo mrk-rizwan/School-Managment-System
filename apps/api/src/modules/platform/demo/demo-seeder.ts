@@ -111,6 +111,8 @@ export async function seedDemoSchool(api: ApiCall, options: DemoSeedOptions): Pr
   try {
     // --- The year, its terms and the school's off days ---------------------------------------
     progress('Academic year and terms');
+    // No message type may use SMS in a demo school (the platform also set its SMS cap to 0).
+    await api('PATCH', '/school/settings', { ...as, body: { smsAllowedTypes: [] }, reply: z.unknown() });
     const settings = await get('/school/settings', z.object({ weeklyOffDays: z.array(z.number()) }));
     const offDays = new Set(settings.weeklyOffDays);
     const wanted = yearFor(today);

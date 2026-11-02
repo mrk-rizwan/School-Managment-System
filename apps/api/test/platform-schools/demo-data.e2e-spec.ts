@@ -68,6 +68,16 @@ describe('platform demo data (development only)', () => {
       await testDb().platformAuditLog.findMany({ where: { schoolId: school.id }, orderBy: { id: 'asc' } })
     ).map((row) => row.action);
     expect(actions).toEqual(expect.arrayContaining(['school.principal_login_issued', 'school.demo_data_started']));
+    // The school's own log says the platform marked the password chosen (security review, F2).
+    const marked = await testDb().auditLog.findMany({
+      where: { schoolId: school.id, action: 'user.password_marked_chosen' },
+    });
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toMatchObject({ actorUserId: null, subjectId: users[0]!.id });
+    expect(marked[0]!.actorPlatformUserId).not.toBeNull();
+    // Made-up families are never texted, whatever the environment becomes later (F1).
+    const row = await testDb().school.findFirstOrThrow({ where: { id: school.id } });
+    expect(row).toMatchObject({ smsMonthlyCap: 0, smsCapOverridden: true });
 
     // Nothing listens on port 1: the fill stops at its first call, naming the step, never a value.
     let run = await runOf(school.id);
@@ -88,6 +98,17 @@ describe('platform demo data (development only)', () => {
     await start(on, school.id).expect(201);
     const res = await start(on, school.id).expect(409);
     expect((res.body as { error: { code: string } }).error.code).toMatch(/^(ACTIVE_PRINCIPAL_EXISTS|DEMO_DATA_RUNNING)$/);
+  });
+
+  it('refuses a school created more than 30 minutes ago (never a real school)', async () => {
+    const school = await createSchool();
+    await testDb().school.updateMany({
+      where: { id: school.id },
+      data: { createdAt: new Date(Date.now() - 31 * 60_000) },
+    });
+    const res = await start(on, school.id).expect(409);
+    expect((res.body as { error: { code: string } }).error.code).toBe('DEMO_DATA_NEW_SCHOOL_ONLY');
+    expect(await testDb().user.count({ where: { schoolId: school.id } })).toBe(0);
   });
 
   it('answers 404 for a school that does not exist', async () => {
