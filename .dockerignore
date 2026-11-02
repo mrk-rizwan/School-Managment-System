@@ -1,0 +1,35 @@
+# Build context for apps/api/Dockerfile and apps/web/Dockerfile (context: the repository root).
+# Secrets never enter an image: every .env file is excluded, and the images read their
+# configuration from the environment at run time.
+.env
+.env.*
+**/.env
+**/.env.*
+deploy/
+.git/
+.githooks/
+.github/
+.claude/
+docs/
+scripts/
+
+# Built and installed on the build stage itself, never copied from the host.
+**/node_modules
+**/dist
+**/.next
+**/*.tsbuildinfo
+apps/api/src/repositories/generated/
+
+# Not needed by any image.
+apps/mobile/
+apps/api/test/
+apps/web/e2e/
+# next build type-checks every file in the web tsconfig; these import from e2e/.
+apps/web/playwright*.config.ts
+**/test-results/
+**/playwright-report/
+**/coverage/
+**/*.log
+**/*.dump
+**/*.sqlite
+**/*.db

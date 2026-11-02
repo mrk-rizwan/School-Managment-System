@@ -90,8 +90,10 @@ Only when `WHATSAPP_PROVIDERS_ENABLED` includes `waha` (it does when the variabl
 `waha` service in `docker-compose.yml`, profile `whatsapp`, is the reference configuration:
 
 - **No published port.** Two networks: `waha_private` (`internal: true`, no route off the host),
-  which only WAHA and the **API container** join, and `waha_egress`, which only WAHA joins, for its
-  outbound connections to WhatsApp and to `APP_URL`. The API then uses `WAHA_URL=http://waha:3000`.
+  which only WAHA, the **API container and the worker container** join (the API pairs sessions;
+  the worker sends every message and runs the health sweep), and `waha_egress`, which only WAHA
+  joins, for its outbound connections to WhatsApp and to `APP_URL`. Both use
+  `WAHA_URL=http://waha:3000`.
   Anyone who can reach WAHA's port can read and send on every paired school's account.
   This means the API runs **in a container** on `waha_private` (with Next in its network
   namespace, see above). An API run directly on the host cannot reach WAHA. Publishing WAHA on
@@ -192,3 +194,180 @@ The schedule and retention below are a **proposal** until the owner confirms the
 - **Document bucket:** versioning or replication, as above.
 - **Restore is tested monthly:** restore into a scratch database and compare row counts with
   production. An untested backup is not a backup.
+
+Implemented by `deploy/backup.sh` (cron, age-encrypted to a key held off the server, rclone to
+the off-site bucket, documents through an rclone `crypt` remote with a dated archive of every
+overwritten or deleted object) and `deploy/restore-rehearsal.sh`; see "First deployment". The
+backup also needs the secrets kept off the server (step 3 there), or a restore cannot be read.
+
+## First deployment
+
+Provider-agnostic: one Linux VPS running Docker (host, region and size are the owner's choice,
+still an assumption). Files: `apps/api/Dockerfile` (the API and worker image, plus the `tools`
+target for migrate and seed), `apps/web/Dockerfile`, `deploy/docker-compose.prod.yml`,
+`deploy/Caddyfile`, `deploy/postgres-init/`, `deploy/minio-setup.sh`, `deploy/backup.sh`,
+`deploy/restore-rehearsal.sh`, and the templates `deploy/.env.production.example` and
+`deploy/.env.backup.example`. Every command runs from the checkout on the server, with:
+
+```sh
+dc() { docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml "$@"; }
+```
+
+How the stack meets the requirements above. Only Caddy publishes ports (80, 443); it overwrites
+`X-Forwarded-For` (`header_up X-Forwarded-For {remote_host}`) and adds only HSTS and
+`Permissions-Policy`, leaving the app's CSP and frame headers alone. `web` runs in the API
+container's network namespace (`network_mode: service:api`), because the API listens on loopback
+and the `/api/*` rewrite targets `127.0.0.1:API_PORT`; the rewrite is fixed at `next build`, so the
+web image's `API_PORT` build argument must equal the runtime `API_PORT`. Postgres, Redis and MinIO
+sit on an internal network. The application connects as a non-superuser role that owns the
+database (`postgres-init/01-app-role.sh`, which also sets `work_mem`); the image's superuser is for
+operators and backups only. The API, worker and web run as uid 1000 on a read-only root
+filesystem, and no image contains a secret.
+
+### 1. Provision (owner)
+
+- A VPS (assumption: Ubuntu 24.04 LTS, 4 GB RAM, 2 vCPU, 80 GB disk) with Docker's data on an
+  encrypted volume (the database and the WAHA sessions live there), SSH keys only, automatic
+  security updates, and `timedatectl set-timezone Asia/Karachi` (the backup cron hour). Firewall:
+  22, 80 and 443 only. Docker publishes past ufw, so the stack publishes nothing else; MinIO binds
+  127.0.0.1.
+- An A record for the domain. A deploy user in the `docker` group. Packages: Docker Engine with
+  the compose plugin, `git`, `age`, `rclone`, `curl`.
+- The repository cloned to `/srv/asms` with a read-only deploy key.
+- An off-site bucket in another account or region for backups, an SMTP provider, the messaging
+  accounts (G5). With an external S3 provider instead of MinIO: a private bucket with default
+  encryption and versioning, and a key scoped to it.
+
+### 2. Build the images
+
+On the server until CI pushes to a registry (CI's `images` job only proves they build):
+
+```sh
+TAG=$(git rev-parse --short HEAD)
+docker build -f apps/api/Dockerfile -t asms-api:$TAG .
+docker build -f apps/api/Dockerfile --target tools -t asms-api-tools:$TAG .
+docker build -f apps/web/Dockerfile --build-arg API_PORT=3461 -t asms-web:$TAG .
+```
+
+Keep the previous two tags' images on the host: they are the rollback.
+
+### 3. Environment
+
+`cp deploy/.env.production.example deploy/.env.production`, `chmod 600` it, fill every value (the
+generation commands are in the file) and set `ASMS_TAG`. Store every secret in the owner's
+password manager too: without `IDENTITY_HASH_KEY`, `FIELD_ENCRYPTION_KEYS`, `PASSWORD_PEPPER` and
+`MINIO_KMS_SECRET_KEY` a restored backup cannot be read. `dc config -q` must pass (a blank
+required key fails by name); the API and worker validate everything again at boot. Do the same
+for `deploy/.env.backup` and generate the backup key pair off the server (`age-keygen`).
+
+### 4. Data services and storage
+
+```sh
+dc --profile minio up -d postgres redis minio    # without minio when S3 is external
+set -a; . deploy/.env.production; . deploy/.env.backup; set +a
+dc exec -T -e S3_BUCKET -e S3_ACCESS_KEY_ID -e S3_SECRET_ACCESS_KEY \
+  -e BACKUP_S3_ACCESS_KEY_ID -e BACKUP_S3_SECRET_ACCESS_KEY minio sh -s < deploy/minio-setup.sh
+```
+
+`minio-setup.sh` creates the private bucket with SSE-S3 default encryption, an application user
+limited to that bucket and a read-only backup user. Single-drive MinIO cannot version a bucket;
+the nightly encrypted copy is the second copy instead. With WhatsApp through WAHA, chown its
+volume once (see WAHA above; the volume is `asms_waha_sessions`).
+
+### 5. Migrate
+
+```sh
+dc run --rm migrate          # prisma migrate deploy, as the application role
+```
+
+Never part of a service's start. On every later deploy run `deploy/backup.sh` first, and before a
+destructive migration also rehearse the restore of that backup.
+
+### 6. Seed the platform admin
+
+The credentials come from the operator's shell and are never written to a file:
+
+```sh
+read -r PLATFORM_ADMIN_EMAIL; read -rs PLATFORM_ADMIN_PASSWORD
+export PLATFORM_ADMIN_EMAIL PLATFORM_ADMIN_PASSWORD
+dc run --rm -e PLATFORM_ADMIN_EMAIL -e PLATFORM_ADMIN_PASSWORD seed   # prints created or exists
+unset PLATFORM_ADMIN_EMAIL PLATFORM_ADMIN_PASSWORD
+```
+
+Sign in at once, enrol the authenticator, change the password, then enter the price tiers
+("Before the first platform billing run").
+
+### 7. Start and smoke-check
+
+```sh
+dc up -d                     # plus --profile minio / --profile whatsapp as used
+dc ps                        # every service healthy
+```
+
+| Check | Expect |
+|---|---|
+| `curl -sI http://$DOMAIN/login` | a redirect to `https://` |
+| `curl -s https://$DOMAIN/api/v1/health` | `{"status":"ok"}` |
+| `curl -sI https://$DOMAIN/login` | `200`; one `content-security-policy` (the app's, with a nonce); `strict-transport-security`; no `server` |
+| `dc ps -q worker \| wc -l` | `1` |
+| **Client IP:** `curl -s -H 'X-Forwarded-For: 203.0.113.9' https://$DOMAIN/api/v1/health` from outside the VPS, then `dc logs api --since 1m` | the logged `x-forwarded-for` is your real public address: never `203.0.113.9`, and never a `172.x` Docker gateway (that would mean every client shares one rate-limit key; it happens to IPv6 clients when the `front` network has no IPv6, so then either drop the AAAA record or enable IPv6 on `front`) |
+| Platform console: create a staging school, upload a student document, open it | stored and streamed back (bucket, user policy and SSE work) |
+| `deploy/backup.sh` by hand, then the restore rehearsal below | `PASS` |
+
+Then install the cron line from the top of `deploy/backup.sh`.
+
+### Routine deploy
+
+1. `deploy/backup.sh` (a fresh backup); the rehearsal too if a migration is destructive.
+2. Build the new tag (step 2); set `ASMS_TAG`; note the old one.
+3. `dc run --rm migrate`.
+4. `dc up -d api worker && dc up -d --force-recreate --no-deps web`. Compose stops the old worker
+   before starting the new one, after its `stop_grace_period` lets in-flight jobs drain. **Web is
+   always force-recreated after any change to `api`**, even an environment-only one: it lives in
+   the API container's network namespace, Compose does not recreate it when `api` is recreated,
+   and the edge then answers `502` (verified; web's health check, which goes through the `/api`
+   rewrite, turns `unhealthy`).
+5. The smoke checks above.
+
+### Rollback
+
+- **Code only, or an additive migration** (the normal case under expand and contract): set
+  `ASMS_TAG` back and run step 4 of the routine deploy. Migrations are never reversed by hand; the
+  previous code runs against the expanded schema.
+- **A migration or release damaged data:** stop writes (`dc stop web api worker`), keep the
+  damaged database, restore the pre-deploy dump into a fresh one. The age private key stays off
+  the server, so stream from the restore machine:
+
+  ```sh
+  # on the server: rename the damaged database (never drop it) and create an empty one
+  dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE \"$POSTGRES_DB\" RENAME TO asms_damaged" && createdb -U "$POSTGRES_USER" -O "$APP_DB_USER" "$POSTGRES_DB"'
+  # on the restore machine
+  age -d -i asms-backup.key asms-db-STAMP.dump.age | ssh deploy@HOST 'cd /srv/asms && docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml exec -T postgres sh -c "pg_restore -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" --exit-on-error"'
+  ```
+
+  Set `ASMS_TAG` to the release matching the dump's latest migration, `dc up -d`, smoke-check.
+  **Everything written after the dump is lost** (up to 24 hours under the proposed schedule): tell
+  the schools what to re-enter. Missing documents: `rclone copy docscrypt:docs/current` to a
+  write-capable remote for the bucket.
+
+### Restore rehearsal (monthly, and before a destructive migration)
+
+On a machine that holds the age private key, never the server:
+
+```sh
+rclone copy offsite:asms-backups/production/db/<date> ./rehearsal
+deploy/restore-rehearsal.sh ./rehearsal/asms-db-<stamp>.dump.age ./rehearsal/asms-db-<stamp>.counts.age asms-backup.key
+```
+
+It restores into a throwaway Postgres container with no network and compares every table's row
+count with the counts `backup.sh` took around the dump; it prints `PASS` or the differing tables,
+never row data. Once a quarter also restore one document from `docscrypt:docs/current` and open
+it. Record each rehearsal (date, dump, duration, result) in the ops log; a failure is an incident.
+
+### Not automated yet (rest of G4)
+
+Log shipping off the host (Caddy, the API and the worker log JSON to stdout; Docker keeps 100 MB
+per container), an external uptime monitor on `https://$DOMAIN/api/v1/health` that pages a human,
+an alert when the worker turns `unhealthy` (its health endpoint is loopback only, so watch
+`docker inspect`), failed-job and queue-depth alerting, error tracking, a registry, and a staging
+deploy from CI.

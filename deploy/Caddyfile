@@ -1,0 +1,61 @@
+# ASMS edge proxy (docs/deployment.md, "Edge reverse proxy and client IP").
+#
+# The only public listener. Terminates HTTPS (certificates from Let's Encrypt, automatic), redirects
+# HTTP to HTTPS, and forwards everything to the Next.js server, which proxies /api/* to the API on
+# loopback. DOMAIN and ACME_EMAIL come from the environment (deploy/.env.production).
+{
+	email {$ACME_EMAIL}
+	# No `servers { trusted_proxies ... }`: nothing sits in front of this proxy, so the
+	# connecting address is the client. If a CDN or load balancer is ever put in front, its ranges
+	# go in trusted_proxies and client_ip_headers in a reviewed change, or every school shares one
+	# rate-limit key (the CDN's address).
+}
+
+{$DOMAIN} {
+	# Largest legitimate body: a 5 MB document upload (MAX_UPLOAD_BYTES) plus multipart framing.
+	# The API enforces its own limits (100 kB JSON, 5 MB files, 2 MB CSV); this only stops a
+	# multi-gigabyte body at the edge.
+	request_body {
+		max_size 6MB
+	}
+
+	# Security headers the app does not set itself. The app sets Content-Security-Policy (with a
+	# per-request nonce, apps/web/proxy.ts), X-Frame-Options, X-Content-Type-Options and
+	# Referrer-Policy (next.config.ts): never set or override those here, a second CSP would be
+	# intersected with the app's and a static one would break the nonce.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+
+	reverse_proxy api:3460 {
+		# REQUIRED (CLAUDE.md "Client IP behind the proxy"): OVERWRITE X-Forwarded-For with the
+		# address this proxy saw. The Next.js rewrite forwards the header unchanged and the API
+		# trusts exactly one hop (trust proxy = 1), so a client-sent value would otherwise become
+		# req.ip and defeat per-IP throttling, login lockout, the webhook failure budget and the
+		# device-token lockout. Verify on staging (docs/deployment.md, "First deployment").
+		header_up X-Forwarded-For {remote_host}
+
+		# Webhooks (/api/v1/webhooks/waha, /api/v1/webhooks/meta) are HMAC-signed over the raw
+		# bytes: the body passes through unmodified (no request encoding or rewriting here). The
+		# biometric device endpoint (POST /api/v1/device-punches) needs its Authorization header,
+		# which reverse_proxy passes through unchanged. No IP allow-list is needed while every
+		# delivery-report provider signs (R172); an unsigned one would get a path matcher here
+		# restricted to its published addresses.
+	}
+
+	log {
+		output stdout
+		# Never log request headers: Authorization (device token, mobile bearer session) and
+		# Cookie (web session) are credentials. Response headers carry Set-Cookie. Reset tokens
+		# travel in the URL fragment, which never reaches the server.
+		format filter {
+			fields {
+				request>headers delete
+				resp_headers delete
+			}
+			wrap json
+		}
+	}
+}

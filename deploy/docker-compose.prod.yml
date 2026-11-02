@@ -1,0 +1,315 @@
+# ASMS production stack on one Linux VPS (docs/deployment.md, "First deployment").
+#
+# Every value comes from deploy/.env.production (gitignored; template: .env.production.example),
+# passed explicitly on every command:
+#
+#   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml <command>
+#
+# Only the keys listed under x-app-env reach the API and the worker; the web server and Caddy get
+# no application secret, and the Postgres superuser and MinIO root passwords never reach the app.
+#
+# Topology fixed by the code:
+# - The API listens on 127.0.0.1 only and Next rewrites /api/* to 127.0.0.1:API_PORT, so `web`
+#   runs in the API container's network namespace (network_mode: service:api). Caddy reaches Next
+#   at api:3460. After any change to `api`, also `up -d --force-recreate --no-deps web`, or web is
+#   left in a namespace that no longer exists (Compose does not do it).
+# - Exactly ONE worker. Never `--scale worker=2`, never a second stack against the same database
+#   and Redis. Compose stops the old worker before starting the new one on `up -d`.
+# - Migrations are a one-shot command (`run --rm migrate`), never part of a service's start, so the
+#   fresh verified backup before a destructive migration stays a human step.
+# - Only Caddy publishes ports. Postgres, Redis and MinIO sit on an internal network with no route
+#   off the host.
+
+name: asms
+
+x-app-env: &app-env
+  NODE_ENV: production
+  API_PORT: ${API_PORT:-3461}
+  APP_URL: https://${DOMAIN:?set DOMAIN}
+  DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+  REDIS_URL: ${REDIS_URL:?set REDIS_URL}
+  IDENTITY_HASH_KEY: ${IDENTITY_HASH_KEY:?set IDENTITY_HASH_KEY}
+  FIELD_ENCRYPTION_KEYS: ${FIELD_ENCRYPTION_KEYS:?set FIELD_ENCRYPTION_KEYS}
+  PASSWORD_PEPPER: ${PASSWORD_PEPPER:?set PASSWORD_PEPPER}
+  S3_ENDPOINT: ${S3_ENDPOINT:?set S3_ENDPOINT}
+  S3_REGION: ${S3_REGION:?set S3_REGION}
+  S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY}
+  SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:?set SMTP_PORT}
+  SMTP_FROM: ${SMTP_FROM:?set SMTP_FROM}
+  PLATFORM_ALERT_EMAIL: ${PLATFORM_ALERT_EMAIL:-}
+  MOBILE_MIN_APP_VERSION: ${MOBILE_MIN_APP_VERSION:-}
+  FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
+  WHATSAPP_PROVIDERS_ENABLED: ${WHATSAPP_PROVIDERS_ENABLED:-}
+  WAHA_URL: ${WAHA_URL:-}
+  WAHA_API_KEY: ${WAHA_API_KEY:-}
+  WAHA_WEBHOOK_SECRET: ${WAHA_WEBHOOK_SECRET:-}
+  META_APP_SECRET: ${META_APP_SECRET:-}
+  META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:-}
+  # Defaults repeated from env.ts: an empty value would fail validation there, unlike the optional
+  # keys above, where empty means absent.
+  META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v23.0}
+  SMS_API_URL: ${SMS_API_URL:-https://sendpk.com/api}
+  SMS_API_KEY: ${SMS_API_KEY:-}
+  SMS_SENDER_ID: ${SMS_SENDER_ID:-}
+  WORKER_HEALTH_PORT: ${WORKER_HEALTH_PORT:-3002}
+  # Never here: WORKER (set by src/worker.ts), DEMO_DATA_ENABLED (refused in production),
+  # PLATFORM_ADMIN_* (passed to the one-shot seed only), TEST_DATABASE_URL.
+
+# Applied to every long-running container.
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  # ------------------------------------------------------------------ edge
+  caddy:
+    <<: *hardening
+    # Pin by digest once the host is chosen (docker buildx imagetools inspect caddy:2.10-alpine).
+    image: caddy:2.10-alpine
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [front]
+    depends_on:
+      web: { condition: service_healthy }
+
+  # ------------------------------------------------------------------ application
+  api:
+    <<: *hardening
+    image: ${ASMS_API_IMAGE:-asms-api}:${ASMS_TAG:?set ASMS_TAG}
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    environment: *app-env
+    # front: outbound to FCM, Sendpk, SMTP, Meta, S3; Caddy reaches Next (in this namespace) here.
+    # waha_private: WAHA, with no route off the host (docs/deployment.md, WAHA).
+    networks: [front, data, waha_private]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    stop_grace_period: 30s
+
+  web:
+    <<: *hardening
+    image: ${ASMS_WEB_IMAGE:-asms-web}:${ASMS_TAG:?set ASMS_TAG}
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+      - /app/apps/web/.next/cache:size=128m,uid=1000,gid=1000
+    # Shares the API's network namespace: Next reaches the API on 127.0.0.1:API_PORT. No secrets.
+    # Compose does NOT recreate web when api is recreated (verified): web is then left in a dead
+    # namespace and the edge answers 502. After any change to api, also run
+    # `up -d --force-recreate --no-deps web` (docs/deployment.md, "Routine deploy").
+    network_mode: "service:api"
+    # Through the /api/* rewrite, so a web container cut off from the API turns unhealthy.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3460/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      api: { condition: service_healthy, restart: true }
+
+  worker:
+    <<: *hardening
+    image: ${ASMS_API_IMAGE:-asms-api}:${ASMS_TAG:?set ASMS_TAG}
+    command: ["node", "dist/worker.js"]
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=128m"]
+    environment: *app-env
+    # Sends every message (WAHA included) and runs every scheduled job.
+    networks: [front, data, waha_private]
+    deploy:
+      replicas: 1   # EXACTLY one: two would run every scheduled job twice (invoices, charges).
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.WORKER_HEALTH_PORT||3002)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    # SIGTERM closes the Nest context so in-flight jobs drain before the new worker starts.
+    stop_grace_period: 120s
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  # One-shot, never started by `up`:
+  #   docker compose ... run --rm migrate
+  #   docker compose ... run --rm -e PLATFORM_ADMIN_EMAIL -e PLATFORM_ADMIN_PASSWORD seed
+  migrate:
+    image: ${ASMS_TOOLS_IMAGE:-asms-api-tools}:${ASMS_TAG:?set ASMS_TAG}
+    profiles: [tools]
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    environment: *app-env
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  seed:
+    image: ${ASMS_TOOLS_IMAGE:-asms-api-tools}:${ASMS_TAG:?set ASMS_TAG}
+    profiles: [tools]
+    command: ["node_modules/.bin/ts-node", "scripts/seed-platform-admin.ts"]
+    # The two PLATFORM_ADMIN_* keys come from the operator's shell (`-e NAME`), never from a file.
+    environment: *app-env
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # ------------------------------------------------------------------ data
+  postgres:
+    <<: *hardening
+    image: postgres:16-alpine
+    # The entrypoint needs to switch to the postgres user and own its data directory.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      # Read once, on first initialisation, by postgres-init/01-app-role.sh.
+      APP_DB_USER: ${APP_DB_USER:?set APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    shm_size: 256m
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    <<: *hardening
+    image: redis:7-alpine
+    # The entrypoint chowns /data and drops to the redis user.
+    cap_add: [CHOWN, SETGID, SETUID]
+    # noeviction: login lockout counters and queued jobs must never be evicted. appendonly: queued
+    # jobs survive a restart (the system stays correct without it, R105, but loses less work).
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    volumes: [redisdata:/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Self-hosted object storage, only with `--profile minio`. With an external S3 provider leave the
+  # profile off and point S3_* at the provider (private bucket, versioning, default encryption).
+  minio:
+    <<: *hardening
+    profiles: [minio]
+    # Same digest-pinned Chainguard build as docker-compose.yml and CI. Runs as uid 65532.
+    image: cgr.dev/chainguard/minio@sha256:4cf4831a2bbcf13ddca09c1cbcc9faff716dd3c4247e0babc32864b8ee8e0034
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
+      # Built-in KMS key: the API requests SSE-S3 on every object in production, which MinIO
+      # refuses without a KMS. Lose this key and every document is unreadable: back it up with
+      # the other secrets, off the server.
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:?set MINIO_KMS_SECRET_KEY}
+      MINIO_BROWSER: "off"
+    volumes: [miniodata:/data]
+    # Loopback only, for deploy/backup.sh on the host; the app reaches it as http://minio:9000 on
+    # the internal network. Docker publishes no port from an internal-only container, hence
+    # `front` as well.
+    ports: ["127.0.0.1:${MINIO_HOST_PORT:-9000}:9000"]
+    networks: [front, data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # WhatsApp (docs/deployment.md, WAHA): only with `--profile whatsapp`. Configuration identical to
+  # the reference service in the repository-root docker-compose.yml; change both together.
+  waha:
+    profiles: [whatsapp]
+    image: devlikeapro/waha:latest-2026.9.2@sha256:280bdc8f860267a2488a45d00ec88529646f7468c0bf0283c595d6efdd1b5e3b
+    user: "1000:1000"
+    read_only: true
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    networks: [waha_private, waha_egress]
+    volumes:
+      - waha_sessions:/app/.sessions
+    entrypoint:
+      - /usr/bin/tini
+      - --
+      - sh
+      - -c
+      - '[ "$${#WAHA_API_KEY}" -ge 16 ] || { echo "WAHA_API_KEY missing or shorter than 16 characters, refusing to start" >&2; exit 1; }; exec /entrypoint.sh'
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+      WHATSAPP_API_KEY_EXCLUDE_PATH: ping
+      WAHA_DASHBOARD_ENABLED: "false"
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WAHA_DEBUG_MODE: "false"
+      WAHA_APPS_ENABLED: "false"
+      WAHA_PROMETHEUS_ENABLED: "false"
+      WAHA_LOG_LEVEL: info
+      WAHA_HTTP_LOG_LEVEL: info
+      WAHA_LOG_FORMAT: JSON
+      WAHA_PRINT_QR: "False"
+      WAHA_EVENTS_DOWNLOAD_MEDIA: "false"
+      WAHA_API_DOWNLOAD_MEDIA: "false"
+      WHATSAPP_FILES_LIFETIME: "86400"
+      WHATSAPP_FILES_FOLDER: /tmp/whatsapp-files
+      WAHA_WORKER_ID: asms-waha
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ping').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
+  caddy_data:
+  caddy_config:
+  # Each school's logged-in WhatsApp keys: encrypted host storage, encrypted backup, never shipped
+  # to a log collector (docs/deployment.md, WAHA). chown to 1000:1000 before the first start.
+  waha_sessions:
+
+networks:
+  # Caddy, the API (and web in its namespace), the worker. Has a route out (providers, S3, SMTP).
+  front:
+  # Postgres, Redis, MinIO and the processes that use them. No route off the host.
+  data:
+    internal: true
+  # WAHA and the two processes that call it (the API pairs sessions, the worker sends and runs
+  # the 5-minute health sweep). No route off the host.
+  waha_private:
+    internal: true
+  # WAHA alone: outbound to WhatsApp and to APP_URL for its webhooks.
+  waha_egress:

@@ -21,7 +21,9 @@ staged=$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACM
 [ -z "$staged" ] && exit 0
 
 # ---------------------------------------------------------------- 1. env files
-envs=$(printf '%s\n' "$staged" | grep -E '(^|/)\.env($|\.)' | grep -vE '\.env\.(example|sample|template)$' || true)
+# Templates pass: .env.example and named ones such as deploy/.env.production.example. Their added
+# lines are still scanned for secrets below.
+envs=$(printf '%s\n' "$staged" | grep -E '(^|/)\.env($|\.)' | grep -vE '\.env\.([A-Za-z0-9_-]+\.)?(example|sample|template)$' || true)
 if [ -n "$envs" ]; then
   block "Environment files must never be committed."
   printf '%s\n' "$envs" | while IFS= read -r f; do note "$f"; done

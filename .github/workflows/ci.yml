@@ -467,3 +467,34 @@ jobs:
             worker.log
           retention-days: 7
           if-no-files-found: ignore
+
+  # The production images build and run as non-root, and the production compose file validates
+  # (docs/deployment.md, "First deployment"). Builds only: nothing is pushed and no credential is
+  # used. A push and a staging deploy come with the registry (G4).
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Every key of the template filled with a placeholder: checks interpolation and structure only.
+      - name: Production compose file validates
+        run: |
+          sed -e 's/^MINIO_HOST_PORT=$/MINIO_HOST_PORT=9000/' -e 's/=$/=ci-placeholder/' \
+            deploy/.env.production.example > "$RUNNER_TEMP/env.prod"
+          docker compose --env-file "$RUNNER_TEMP/env.prod" -f deploy/docker-compose.prod.yml \
+            --profile tools --profile minio --profile whatsapp config -q
+
+      - name: Build the API, tools and web images
+        run: |
+          docker build -f apps/api/Dockerfile -t asms-api:ci .
+          docker build -f apps/api/Dockerfile --target tools -t asms-api-tools:ci .
+          docker build -f apps/web/Dockerfile -t asms-web:ci .
+
+      - name: Images run as non-root
+        run: |
+          for image in asms-api:ci asms-api-tools:ci asms-web:ci; do
+            user=$(docker image inspect -f '{{.Config.User}}' "$image")
+            [ "$user" = node ] || { echo "$image runs as '${user:-root}'"; exit 1; }
+          done

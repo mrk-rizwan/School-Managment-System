@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# deploy/.env.production.example and deploy/.env.backup.example: templates with blank values.
+!.env.*.example
 *.pem
 *.key
 *.p12
