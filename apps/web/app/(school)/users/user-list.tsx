@@ -2,10 +2,12 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
+import { ShieldCheckIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, SortHeader, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect, SearchField } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar, SearchField } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { unwrap } from '@/lib/api/client';
 import {
@@ -29,6 +31,11 @@ import { UserActions } from './user-actions';
 const LIMIT = 25;
 type SortField = Exclude<UserSort, `-${string}`>;
 type YesNo = '' | 'true' | 'false';
+const STATUS_TABS: { value: UserStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'disabled', label: 'Disabled' },
+];
 
 /** What the account is: its staff roles, and Parent / Student for the other capacities. */
 function describeAccount(user: UserDto): string {
@@ -143,40 +150,51 @@ export function UserList() {
   return (
     <>
       <PageHeader
+        icon={ShieldCheckIcon}
         title="User accounts"
         description="Every sign-in for this school. Accounts are created by the office at admission or hiring."
       />
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder="Name"
-          className="sm:w-64"
-          hint={identity ? 'Search by name. Identity numbers are not searchable.' : hint}
-        />
-        <FilterSelect label="Status" value={status} onChange={setStatus}>
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="disabled">Disabled</option>
-        </FilterSelect>
-        <FilterSelect label="Account type" value={kind} onChange={setKind}>
-          <option value="">All types</option>
-          <option value="staff">Staff</option>
-          <option value="guardian">Parents</option>
-          <option value="student">Students</option>
-        </FilterSelect>
-        <FilterSelect label="Password" value={passwordIsDefault} onChange={setPasswordIsDefault}>
-          <option value="">Any password</option>
-          <option value="true">Still default</option>
-          <option value="false">Changed</option>
-        </FilterSelect>
-        <FilterSelect label="Email" value={hasEmail} onChange={setHasEmail}>
-          <option value="">Any email</option>
-          <option value="false">No email</option>
-          <option value="true">Has email</option>
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs label="Account status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            search={
+              <SearchField
+                bar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by name"
+                hint={identity ? 'Search by name. Identity numbers are not searchable.' : hint}
+              />
+            }
+            filters={
+              <>
+                <FilterSelect pill label="Account type" value={kind} onChange={setKind}>
+                  <option value="">All types</option>
+                  <option value="staff">Staff</option>
+                  <option value="guardian">Parents</option>
+                  <option value="student">Students</option>
+                </FilterSelect>
+                <FilterSelect pill label="Password" value={passwordIsDefault} onChange={setPasswordIsDefault}>
+                  <option value="">Any password</option>
+                  <option value="true">Still default</option>
+                  <option value="false">Changed</option>
+                </FilterSelect>
+                <FilterSelect pill label="Email" value={hasEmail} onChange={setHasEmail}>
+                  <option value="">Any email</option>
+                  <option value="false">No email</option>
+                  <option value="true">Has email</option>
+                </FilterSelect>
+              </>
+            }
+            filtersSet={Boolean(kind || passwordIsDefault || hasEmail)}
+            onClearFilters={() => {
+              setKind('');
+              setPasswordIsDefault('');
+              setHasEmail('');
+            }}
+          />
+        }
         columns={columns}
         query={users}
         getRowId={(row) => row.id}

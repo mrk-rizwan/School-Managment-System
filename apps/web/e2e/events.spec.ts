@@ -59,7 +59,9 @@ test('the list: a teacher sees no New, then empty, failed and loading states', a
   await expect(page.getByText('Published events appear here.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'New event' })).toHaveCount(0);
   // A teacher is not offered the draft filter.
-  await expect(page.getByLabel('Status').locator('option', { hasText: 'Draft' })).toHaveCount(0);
+  const statusTabs = page.getByRole('group', { name: 'Event status' });
+  await expect(statusTabs.getByRole('button', { name: 'Published' })).toBeVisible();
+  await expect(statusTabs.getByRole('button', { name: 'Draft' })).toHaveCount(0);
 
   await page.getByLabel('Type').selectOption('trip');
   await expect(page.getByText('Something went wrong')).toBeVisible();

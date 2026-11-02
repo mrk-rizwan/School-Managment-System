@@ -3,12 +3,14 @@
 import { DOCUMENT_STATUSES, DOCUMENT_TYPES } from '@asms/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowRightIcon, CheckIcon, DownloadIcon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, DownloadIcon, FileCheckIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar } from '@/components/list-filters';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { unwrap } from '@/lib/api/client';
 import { describeApiError } from '@/lib/api/errors';
@@ -26,6 +28,8 @@ import { CHECKLIST_STATUS_LABELS, documentsKeys, DocumentStatusBadge, OWN_UPLOAD
 // check, oldest first. Verify or reject here; the uploader never decides their own (R322).
 
 const LIMIT = 25;
+// The queue always names a status (the API requires one), so there is no "All" tab.
+const STATUS_TABS = DOCUMENT_STATUSES.map((s) => ({ value: s, label: CHECKLIST_STATUS_LABELS[s] }));
 
 export function DocumentsQueue() {
   const [status, setStatus] = useState<DocumentStatus>('uploaded');
@@ -142,38 +146,48 @@ export function DocumentsQueue() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap gap-3">
-          <FilterSelect<DocumentStatus> label="Status" value={status} onChange={setStatus}>
-            {DOCUMENT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {CHECKLIST_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect<DocumentType | ''> label="Type" value={type} onChange={setType}>
-            <option value="">All</option>
-            {DOCUMENT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {DOCUMENT_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect<string> label="Class" value={classId} onChange={setClassId}>
-            <option value="">All</option>
-            {(classes.data?.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </FilterSelect>
-        </div>
-        <Link href="/documents/incomplete" className={buttonVariants({ variant: 'outline' })}>
-          Incomplete admissions
-          <ArrowRightIcon />
-        </Link>
-      </div>
+      <PageHeader
+        icon={FileCheckIcon}
+        title="Documents"
+        description="Check the documents uploaded for students. A missing or rejected document never stops an admission; it is a query on the student."
+        actions={
+          <Link href="/documents/incomplete" className={buttonVariants({ variant: 'outline' })}>
+            Incomplete admissions
+            <ArrowRightIcon />
+          </Link>
+        }
+      />
       <DataTable
+        toolbar={
+          <IndexToolbar
+            tabs={<FilterTabs<DocumentStatus> label="Document status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+            filters={
+              <>
+                <FilterSelect<DocumentType | ''> pill label="Type" value={type} onChange={setType}>
+                  <option value="">All</option>
+                  {DOCUMENT_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {DOCUMENT_TYPE_LABELS[t]}
+                    </option>
+                  ))}
+                </FilterSelect>
+                <FilterSelect<string> pill label="Class" value={classId} onChange={setClassId}>
+                  <option value="">All</option>
+                  {(classes.data?.data ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </FilterSelect>
+              </>
+            }
+            filtersSet={Boolean(type || classId)}
+            onClearFilters={() => {
+              setType('');
+              setClassId('');
+            }}
+          />
+        }
         columns={columns}
         query={documents}
         getRowId={(row) => row.id}

@@ -12,12 +12,13 @@ import {
 } from '@asms/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
+import { MegaphoneIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, SortHeader, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar } from '@/components/list-filters';
 import { NoPermissionState, StateCard } from '@/components/page-states';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,7 +49,10 @@ import {
 
 const LIMIT = 25;
 // `sending` lasts seconds while the server writes the messages, so it is not offered as a filter.
-const STATUS_FILTERS = ANNOUNCEMENT_STATUSES.filter((s) => s !== 'sending');
+const STATUS_TABS: { value: AnnouncementStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...ANNOUNCEMENT_STATUSES.filter((s) => s !== 'sending').map((s) => ({ value: s, label: ANNOUNCEMENT_STATUS_LABELS[s] })),
+];
 
 export function AnnouncementList() {
   const me = useSchoolMe();
@@ -134,6 +138,7 @@ export function AnnouncementList() {
 
   const header = (
     <PageHeader
+      icon={MegaphoneIcon}
       title="Announcements"
       description="Notices to families, students and staff. Each person gets one copy, however many children they have."
       actions={
@@ -163,30 +168,6 @@ export function AnnouncementList() {
       {header}
       <section className="grid gap-4" aria-label="Announcement list">
         <div className="flex flex-wrap items-start gap-3">
-          <FilterSelect label="Status" value={status} onChange={setStatus}>
-            <option value="">Any</option>
-            {STATUS_FILTERS.map((s) => (
-              <option key={s} value={s}>
-                {ANNOUNCEMENT_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect label="Category" value={category} onChange={setCategory}>
-            <option value="">Any</option>
-            {ANNOUNCEMENT_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {ANNOUNCEMENT_CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect label="Priority" value={priority} onChange={setPriority}>
-            <option value="">Any</option>
-            {ANNOUNCEMENT_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {PRIORITY_LABELS[p]}
-              </option>
-            ))}
-          </FilterSelect>
           <div className="grid w-full gap-1.5 sm:w-40">
             <Label htmlFor={fromId}>Written from</Label>
             <Input id={fromId} type="date" value={createdFrom} onChange={(event) => setCreatedFrom(event.target.value)} />
@@ -216,6 +197,36 @@ export function AnnouncementList() {
           </FilterSelect>
         </div>
         <DataTable
+          toolbar={
+            <IndexToolbar
+              tabs={<FilterTabs label="Announcement status" tabs={STATUS_TABS} value={status} onChange={setStatus} />}
+              filters={
+                <>
+                  <FilterSelect pill label="Category" value={category} onChange={setCategory}>
+                    <option value="">Any</option>
+                    {ANNOUNCEMENT_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {ANNOUNCEMENT_CATEGORY_LABELS[c]}
+                      </option>
+                    ))}
+                  </FilterSelect>
+                  <FilterSelect pill label="Priority" value={priority} onChange={setPriority}>
+                    <option value="">Any</option>
+                    {ANNOUNCEMENT_PRIORITIES.map((p) => (
+                      <option key={p} value={p}>
+                        {PRIORITY_LABELS[p]}
+                      </option>
+                    ))}
+                  </FilterSelect>
+                </>
+              }
+              filtersSet={Boolean(category || priority)}
+              onClearFilters={() => {
+                setCategory('');
+                setPriority('');
+              }}
+            />
+          }
           columns={columns}
           query={list}
           getRowId={(row) => row.id}

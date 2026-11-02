@@ -3,12 +3,13 @@
 import { Capability, EVENT_STATUSES, EVENT_TYPES, EVENT_TYPE_LABELS, formatRupees, type EventStatus, type EventType } from '@asms/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon } from 'lucide-react';
+import { CalendarRangeIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar } from '@/components/list-filters';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -84,10 +85,15 @@ export function EventList() {
   }, []);
 
   const statuses = canManage ? EVENT_STATUSES : EVENT_STATUSES.filter((s) => s !== 'draft');
+  const statusTabs: { value: EventStatus | ''; label: string }[] = [
+    { value: '', label: 'All' },
+    ...statuses.map((s) => ({ value: s, label: EVENT_STATUS_LABELS[s] })),
+  ];
   const filtered = Boolean(type || status || startsFrom || startsTo);
   return (
     <>
       <PageHeader
+        icon={CalendarRangeIcon}
         title="Events"
         description="Parent-teacher meetings, trips, sports days and other school events, with their duties and collections."
         actions={
@@ -101,22 +107,6 @@ export function EventList() {
       />
       <section className="grid gap-4" aria-label="Event list">
         <div className="flex flex-wrap items-start gap-3">
-          <FilterSelect label="Type" value={type} onChange={setType} className="sm:w-48">
-            <option value="">Any</option>
-            {EVENT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {EVENT_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect label="Status" value={status} onChange={setStatus}>
-            <option value="">Any</option>
-            {statuses.map((s) => (
-              <option key={s} value={s}>
-                {EVENT_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </FilterSelect>
           <div className="grid w-full gap-1.5 sm:w-40">
             <Label htmlFor={fromId}>Starting from</Label>
             <Input id={fromId} type="date" value={startsFrom} onChange={(event) => setStartsFrom(event.target.value)} />
@@ -144,6 +134,23 @@ export function EventList() {
           </FilterSelect>
         </div>
         <DataTable
+          toolbar={
+            <IndexToolbar
+              tabs={<FilterTabs label="Event status" tabs={statusTabs} value={status} onChange={setStatus} />}
+              filters={
+                <FilterSelect pill label="Type" value={type} onChange={setType}>
+                  <option value="">Any</option>
+                  {EVENT_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {EVENT_TYPE_LABELS[t]}
+                    </option>
+                  ))}
+                </FilterSelect>
+              }
+              filtersSet={Boolean(type)}
+              onClearFilters={() => setType('')}
+            />
+          }
           columns={columns}
           query={list}
           getRowId={(row) => row.id}

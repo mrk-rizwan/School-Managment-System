@@ -358,7 +358,7 @@ test('list: rows with status, recipients and SMS segments; filters reach the que
   await expect(page.getByRole('row', { name: /Old notice/ })).toContainText('Cancelled');
   await expectNoSidewaysScroll(page);
 
-  await page.getByLabel('Status').selectOption('sent');
+  await page.getByRole('group', { name: 'Announcement status' }).getByRole('button', { name: 'Sent' }).click();
   await page.getByLabel('Category').selectOption('exam');
   await page.getByLabel('Priority').selectOption('urgent');
   await page.getByLabel('Written from').fill('2026-10-01');
@@ -394,7 +394,7 @@ test('list: empty, error with retry, and refused (403) states', async ({ page })
   });
   await open(page, '/announcements');
   await expect(page.getByText('No announcements yet')).toBeVisible();
-  await page.getByLabel('Status').selectOption('draft');
+  await page.getByRole('group', { name: 'Announcement status' }).getByRole('button', { name: 'Draft' }).click();
   await expect(page.getByText('Something went wrong')).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText('You do not have access')).toBeVisible();

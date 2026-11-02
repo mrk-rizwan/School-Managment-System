@@ -3,7 +3,7 @@
 import { CONTACT_CAPABILITIES, Capability } from '@asms/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { createColumnHelper } from '@tanstack/react-table';
-import { PlusIcon, SearchIcon } from 'lucide-react';
+import { PlusIcon, SearchIcon, UsersRoundIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
@@ -13,7 +13,7 @@ import {
   MissingBadge,
   SortHeader,
 } from '@/components/data-table';
-import { FilterSelect, SearchField } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar, SearchField } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { unwrap } from '@/lib/api/client';
@@ -132,6 +132,7 @@ export function GuardianList() {
   return (
     <>
       <PageHeader
+        icon={UsersRoundIcon}
         title="Guardians"
         description="Parents and other guardians of the school's students."
         actions={
@@ -151,57 +152,73 @@ export function GuardianList() {
           </>
         }
       />
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder="Name or phone"
-          hint={
-            identity ? (
-              <>
-                That looks like a CNIC.{' '}
-                {canLookup ? (
-                  <button
-                    type="button"
-                    className="font-medium text-foreground underline underline-offset-4"
-                    onClick={openLookupWithSearch}
-                  >
-                    Use Find by CNIC
-                  </button>
-                ) : (
-                  'Search by name or phone.'
-                )}
-              </>
-            ) : (
-              hint
-            )
-          }
-        />
-        <FilterSelect label="Reached by" value={capability} onChange={setCapability}>
-          <option value="">Any</option>
-          {CONTACT_CAPABILITIES.map((c) => (
-            <option key={c} value={c}>
-              {CONTACT_CAPABILITY_LABELS[c]}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect label="CNIC" value={hasCnic} onChange={setHasCnic}>
-          <option value="">Any</option>
-          <option value="true">Recorded</option>
-          <option value="false">No CNIC</option>
-        </FilterSelect>
-        <FilterSelect label="Phone" value={hasPhone} onChange={setHasPhone}>
-          <option value="">Any</option>
-          <option value="true">Recorded</option>
-          <option value="false">No phone</option>
-        </FilterSelect>
-        <FilterSelect label="Login" value={hasLogin} onChange={setHasLogin}>
-          <option value="">Any</option>
-          <option value="true">Has login</option>
-          <option value="false">No login</option>
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            search={
+              <SearchField
+                bar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by name or phone"
+                hint={
+                  identity ? (
+                    <>
+                      That looks like a CNIC.{' '}
+                      {canLookup ? (
+                        <button
+                          type="button"
+                          className="font-medium text-foreground underline underline-offset-4"
+                          onClick={openLookupWithSearch}
+                        >
+                          Use Find by CNIC
+                        </button>
+                      ) : (
+                        'Search by name or phone.'
+                      )}
+                    </>
+                  ) : (
+                    hint
+                  )
+                }
+              />
+            }
+            filters={
+              <>
+                <FilterSelect pill label="Reached by" value={capability} onChange={setCapability}>
+                  <option value="">Any</option>
+                  {CONTACT_CAPABILITIES.map((c) => (
+                    <option key={c} value={c}>
+                      {CONTACT_CAPABILITY_LABELS[c]}
+                    </option>
+                  ))}
+                </FilterSelect>
+                <FilterSelect pill label="CNIC" value={hasCnic} onChange={setHasCnic}>
+                  <option value="">Any</option>
+                  <option value="true">Recorded</option>
+                  <option value="false">No CNIC</option>
+                </FilterSelect>
+                <FilterSelect pill label="Phone" value={hasPhone} onChange={setHasPhone}>
+                  <option value="">Any</option>
+                  <option value="true">Recorded</option>
+                  <option value="false">No phone</option>
+                </FilterSelect>
+                <FilterSelect pill label="Login" value={hasLogin} onChange={setHasLogin}>
+                  <option value="">Any</option>
+                  <option value="true">Has login</option>
+                  <option value="false">No login</option>
+                </FilterSelect>
+              </>
+            }
+            filtersSet={Boolean(capability || hasCnic || hasPhone || hasLogin)}
+            onClearFilters={() => {
+              setCapability('');
+              setHasCnic('');
+              setHasPhone('');
+              setHasLogin('');
+            }}
+          />
+        }
         columns={columns}
         query={guardians}
         getRowId={(row) => row.id}
