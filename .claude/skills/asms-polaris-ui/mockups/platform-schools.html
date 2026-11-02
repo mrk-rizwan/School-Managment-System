@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schools · ASMS Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="asms-polaris.css">
+<script src="asms.js"></script>
+<style>
+/* Platform frame: the only addition to the school frame is the "Platform" badge beside the logo. */
+.brand .pf{font-size:11px;font-weight:550;line-height:18px;color:#E3E3E3;background:#303030;border:.66px solid #616161;border-radius:6px;padding:0 6px;letter-spacing:0}
+/* Status tones (proposal): Trial info, Active success, Suspended warning, Terminated neutral. */
+.code{color:var(--p-color-text-secondary);font-variant-numeric:tabular-nums}
+.smsbar{display:inline-flex;align-items:center;gap:8px}
+.smsbar .track{width:48px;height:6px;border-radius:3px;background:#E3E3E3;overflow:hidden}
+.smsbar .fill{display:block;height:100%;background:#8A8A8A;border-radius:3px}
+.smsbar .fill.hi{background:#B28400}
+/* Mockup-only: a column or control the API cannot serve yet. Not part of the product. */
+.napi-tag{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px dashed #B5B5B5;font-size:10.5px;font-weight:550;color:#8A8A8A;margin-left:4px;letter-spacing:.1px;vertical-align:middle;background:#fff;text-transform:none}
+td.napi{color:#8A8A8A}
+td.napi .badge,td.napi .smsbar{opacity:.55}
+.fpill.napi{color:#8A8A8A}
+/* States (one component each, per components.md) */
+.sk{display:block;height:10px;border-radius:4px;background:#E3E3E3}
+.empty{padding:48px 16px;text-align:center}
+.empty h3{font-size:14px;font-weight:650;margin:0 0 4px}
+.empty p{margin:0 0 16px;color:var(--p-color-text-secondary);font-size:14px}
+.pbanner.critical .bh{background:#C70A24;color:#FFFBFB}
+.pbanner.critical .bh .ic{color:#FFFBFB}
+.state{display:none}
+.card[data-state="data"] .state.s-data,
+.card[data-state="loading"] .state.s-loading,
+.card[data-state="empty"] .state.s-empty,
+.card[data-state="nomatch"] .state.s-nomatch,
+.card[data-state="error"] .state.s-error{display:block}
+.card[data-state="data"] table.state.s-data,.card[data-state="loading"] table.state.s-loading{display:table}
+.card[data-state="empty"] .itable-top,.card[data-state="empty"] .filters-bar,.card[data-state="empty"] .it-foot,
+.card[data-state="error"] .it-foot,.card[data-state="nomatch"] .it-foot{display:none}
+.scroll-x{overflow-x:auto}
+/* Mockup notes panel (not part of the product) */
+.mock{margin-top:32px;border:1px dashed #B5B5B5;border-radius:12px;padding:16px 20px;background:#FAFAFA;font-size:13px;color:#303030}
+.mock h2{font-size:13px;font-weight:650;margin:0 0 8px}
+.mock ol,.mock ul{margin:0 0 12px;padding-left:18px}.mock li{margin:3px 0}
+.mock .seg{margin-bottom:12px}
+/* Responsive proposal */
+@media (max-width:1100px){.topbar{grid-template-columns:auto 1fr auto}.topbar .tb-user .em{display:none}}
+@media (max-width:860px){.frame{grid-template-columns:1fr}.nav{display:none}.main{padding:16px 12px 48px}.ph .actions .btn:not(.primary){display:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span data-mark></span><span class="word">asms</span><span class="pf">Platform</span></div>
+  <div class="search"><span data-i="search"></span><span class="sph">Search schools by name or short code</span><span class="kbd"><b>⌘</b><b>K</b></span></div>
+  <div class="tb-right">
+    <span class="tb-user"><span class="avatar" style="background:#4A4A4A">SM</span><span class="em">sana@asms.pk</span></span>
+  </div>
+</header>
+<div class="frame">
+  <nav class="nav">
+    <a class="on" href="platform-schools.html"><span class="ic"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9.6 2.35a.8.8 0 0 1 .8 0l6.85 3.95a.8.8 0 0 1 .4.7V7.6a.4.4 0 0 1-.4.4H2.75a.4.4 0 0 1-.4-.4V7a.8.8 0 0 1 .4-.7z"/><rect x="3.5" y="9" width="2.5" height="6.25" rx=".5"/><rect x="8.75" y="9" width="2.5" height="6.25" rx=".5"/><rect x="14" y="9" width="2.5" height="6.25" rx=".5"/><rect x="2.35" y="16" width="15.3" height="1.75" rx=".6"/></svg></span>Schools<span class="count">143</span></a>
+    <a href="#"><span data-i="messages"></span>Delivery health<span class="count">2</span></a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 20 20" aria-hidden="true"><defs><mask id="mtag" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20"><path fill="#fff" d="M3 4a1 1 0 0 1 1-1h4.6a1 1 0 0 1 .7.3l7.4 7.4a1.25 1.25 0 0 1 0 1.77l-4.23 4.23a1.25 1.25 0 0 1-1.77 0L3.3 9.3A1 1 0 0 1 3 8.6z"/><circle cx="6.9" cy="6.9" r="1.35" fill="#000"/></mask></defs><rect width="20" height="20" fill="currentColor" mask="url(#mtag)"/></svg></span>Plans</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 20 20" aria-hidden="true"><defs><mask id="mrc" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20"><path fill="#fff" d="M5 2.5h10a.75.75 0 0 1 .75.75V17.5l-2.25-1.4-1.75 1.4L10 16.1l-1.75 1.4-1.75-1.4-2.25 1.4V3.25A.75.75 0 0 1 5 2.5z"/><path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h3" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></mask></defs><rect width="20" height="20" fill="currentColor" mask="url(#mrc)"/></svg></span>Invoices</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 20 20" aria-hidden="true"><defs><mask id="mlb" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20"><circle cx="10" cy="10" r="7.25" fill="#fff"/><circle cx="10" cy="10" r="3" fill="#000"/><path d="M5.2 5.2l2.2 2.2M14.8 5.2l-2.2 2.2M5.2 14.8l2.2-2.2M14.8 14.8l-2.2-2.2" stroke="#000" stroke-width="1.4"/></mask></defs><rect width="20" height="20" fill="currentColor" mask="url(#mlb)"/></svg></span>Support access<span class="count">1</span></a>
+    <div class="spacer"></div>
+    <a href="#"><span data-i="settings"></span>Platform settings</a>
+  </nav>
+  <main class="main">
+    <div class="page" style="max-width:1160px">
+      <div class="ph">
+        <div class="title-wrap"><h1>Schools</h1></div>
+        <div class="actions">
+          <a class="btn primary" href="#">New school</a>
+        </div>
+      </div>
+
+      <div class="card" id="list" data-state="data">
+        <div class="itable-top">
+          <div class="tabs">
+            <button class="tab on">All</button><button class="tab">Trial</button><button class="tab">Active</button><button class="tab">Suspended</button><button class="tab">Terminated</button>
+          </div>
+          <div class="tools"><span class="btn icon" title="Sort"><span data-i="sort"></span></span></div>
+        </div>
+        <div class="filters-bar">
+          <div class="input"><span data-i="search"></span><span class="plc">Search by school name or short code</span></div>
+        </div>
+        <div class="filters-bar" style="padding:8px 8px 8px 12px">
+          <span class="fpill napi">Plan <span data-i="chevdown"></span></span><span class="napi-tag" style="margin-left:-4px">needs API</span>
+          <span class="fpill napi">WhatsApp provider <span data-i="chevdown"></span></span><span class="napi-tag" style="margin-left:-4px">needs API</span>
+          <span class="fpill napi">SMS provider <span data-i="chevdown"></span></span><span class="napi-tag" style="margin-left:-4px">needs API</span>
+        </div>
+
+        <!-- Data -->
+        <div class="scroll-x state s-data">
+          <table class="it">
+            <thead>
+              <tr>
+                <th>School</th><th>Short code</th><th>City<span class="napi-tag">needs API</span></th><th>Status</th>
+                <th>Plan<span class="napi-tag">needs API</span></th><th class="r">Students<span class="napi-tag">needs API</span></th>
+                <th>SMS this month<span class="napi-tag">used: needs API</span></th><th>Latest invoice<span class="napi-tag">needs API</span></th><th>Created</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+
+        <!-- Loading: skeleton rows inside the same card -->
+        <table class="it state s-loading">
+          <thead><tr><th>School</th><th>Short code</th><th>Status</th><th>Plan</th><th class="r">Students</th><th>SMS this month</th><th>Created</th></tr></thead>
+          <tbody id="skrows"></tbody>
+        </table>
+
+        <!-- Empty: no school on the platform yet -->
+        <div class="empty state s-empty">
+          <h3>No schools yet</h3>
+          <p>Create the first school to give it a console. It starts on trial.</p>
+          <a class="btn" href="#">New school</a>
+        </div>
+
+        <!-- Filtered to nothing -->
+        <div class="empty state s-nomatch">
+          <h3>No schools match</h3>
+          <p>Nothing matches “gulberg” in Suspended. Try another tab or search.</p>
+          <a class="link">Clear search</a>
+        </div>
+
+        <!-- Error -->
+        <div class="state s-error" style="padding:16px">
+          <div class="pbanner critical">
+            <div class="bh"><span data-i="alert"></span>Could not load schools</div>
+            <div class="bb">The server did not answer. Your filters are kept. Check your connection and try again.
+              <div class="bactions"><span class="btn">Try again</span></div></div>
+          </div>
+        </div>
+
+        <div class="it-foot"><span>1–25 of 143 schools</span><span class="pg"><span class="btn"><span data-i="chevleft"></span></span><span class="btn"><span data-i="chevright"></span></span></span></div>
+      </div>
+
+      <section class="mock" aria-label="Mockup notes">
+        <h2>Mockup notes (not part of the screen)</h2>
+        <div class="seg" id="stateSeg">
+          <button class="on" data-s="data">Data</button><button data-s="loading">Loading</button><button data-s="empty">Empty</button><button data-s="nomatch">No match</button><button data-s="error">Error</button>
+        </div>
+        <ul>
+          <li>Columns without a dashed <i>needs API</i> tag come from <code>GET /platform/schools</code> today: name, short code, status, SMS limit (the “/ 500” part) and created date. Name, short code, status and created are sortable.</li>
+          <li>No checkbox column and no bulk-action bar: no bulk endpoint exists (“Send reminder”, “Export” in the reference). Add them when an action exists, not before.</li>
+          <li>No metric strip: the actionable counts (overdue invoices, WhatsApp down, open support access) belong on the Overview, and the nav carries the counts for Delivery health and Support access.</li>
+          <li>Time zone (in today’s table) is dropped from the list: every school is Asia/Karachi. It stays on the detail page.</li>
+          <li>Pagination is 25 per page (server-side, under the cap of 50). Row click opens the school.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  // name, code, city, status, plan, students, smsUsed, cap, invoiceNo, invoiceStatus, created
+  var R=[
+    ['Al-Falah Public School','alfalah','Peshawar','active','Medium',476,610,1000,'INV-2026-00038','paid','14 Feb 2026'],
+    ['Al-Noor Model School','alnoor','Faisalabad','active','Small',214,120,500,'INV-2026-00043','overdue','3 Mar 2026'],
+    ['Allama Iqbal Model School','iqbalmodel','Sialkot','active','Small',265,288,500,'INV-2026-00045','issued','21 Mar 2026'],
+    ['Ar-Rehman Grammar School','arrehman','Lahore','trial',null,58,12,200,null,null,'18 Oct 2026'],
+    ['Beacon Academy','beacon','Multan','active','Medium',512,655,1000,'INV-2026-00044','issued','9 Jan 2026'],
+    ['Bright Future Academy','brightfuture','Hyderabad','active','Small',190,94,500,'INV-2026-00039','paid','2 Apr 2026'],
+    ['Chenab Grammar School','chenab','Jhang','suspended','Small',233,0,0,'INV-2026-00027','eligible','11 Dec 2025'],
+    ['City Grammar School','citygrammar','Rawalpindi','active','Large',1120,1844,2500,'INV-2026-00042','paid','28 Nov 2025'],
+    ['Fatima Jinnah Girls School','fjgirls','Abbottabad','active','Medium',402,377,1000,'INV-2026-00040','paid','6 Feb 2026'],
+    ['Green Valley School','greenvalley','Lahore','active','Medium',438,312,1000,'INV-2026-00041','paid','20 Nov 2025'],
+    ['Hira Girls High School','hiragirls','Bahawalpur','active','Small',171,46,500,'INV-2026-00046','issued','15 May 2026'],
+    ['Iqra Public School','iqrapublic','Gujranwala','suspended','Small',288,0,500,'INV-2026-00031','overdue','4 Dec 2025'],
+    ['Jinnah Model High School','jinnahmodel','Quetta','active','Medium',559,802,1000,'INV-2026-00037','paid','17 Jan 2026'],
+    ['Kohsar Grammar School','kohsar','Murree','trial',null,74,31,200,null,null,'12 Oct 2026'],
+    ['Margalla Model School','margalla','Islamabad','active','Large',845,2310,2500,'INV-2026-00036','paid','30 Nov 2025'],
+    ['Noor-ul-Huda School','noorulhuda','Sargodha','terminated',null,null,null,0,'INV-2026-00019','void','2 Dec 2025'],
+    ['Pak Scholars Academy','pakscholars','Lahore','active','Small',296,260,500,'INV-2026-00047','issued','8 Jun 2026'],
+    ['Ravi Public School','ravipublic','Sheikhupura','active','Medium',381,498,1000,'INV-2026-00035','paid','22 Jan 2026'],
+    ['Rising Star Academy','risingstar','Sukkur','trial',null,102,40,200,null,null,'5 Oct 2026'],
+    ['Shaheen Model School','shaheen','Mardan','active','Small',158,77,500,'INV-2026-00034','paid','13 Mar 2026'],
+    ['Sunrise Public School','sunrise','Karachi','active','Medium',466,940,1000,'INV-2026-00033','overdue','26 Feb 2026'],
+    ['Tameer-e-Millat School','tameer','Mirpur','active','Small',203,135,500,'INV-2026-00032','paid','19 Apr 2026'],
+    ['The Crescent School','crescent','Karachi','trial',null,96,40,200,null,null,'1 Oct 2026'],
+    ['Usman Public School','usmanpublic','Okara','active','Small',244,188,500,'INV-2026-00030','paid','10 Jul 2026'],
+    ['Zia Model School','ziamodel','Rahim Yar Khan','active','Small',129,52,500,'INV-2026-00028','paid','24 Aug 2026']
+  ];
+  var ST={trial:['info','Trial','<span class="pip"></span>'],active:['success','Active','<span class="pip full"></span>'],suspended:['warning','Suspended','<span class="pip half"></span>'],terminated:['','Terminated','<span class="pip full"></span>']};
+  var INV={paid:['','Paid','<span class="pip full"></span>'],issued:['attention','Issued','<span class="pip"></span>'],overdue:['critical','Overdue','<span class="pip"></span>'],eligible:['critical','Eligible for suspension','<span class="pip"></span>'],void:['','Void','']};
+  function n(v){return v.toLocaleString('en-PK')}
+  function b(t){return '<span class="badge '+t[0]+'">'+t[2]+t[1]+'</span>'}
+  var h='';
+  R.forEach(function(r){
+    var pct=r[7]?Math.min(100,Math.round(r[6]*100/r[7])):0;
+    h+='<tr onclick="location.href=\'platform-school.html\'">'+
+      '<td class="name">'+r[0]+'</td>'+
+      '<td class="code">'+r[1]+'</td>'+
+      '<td class="napi">'+r[2]+'</td>'+
+      '<td>'+b(ST[r[3]])+'</td>'+
+      '<td class="napi">'+(r[4]||'None yet')+'</td>'+
+      '<td class="r num napi">'+(r[5]==null?'—':n(r[5]))+'</td>'+
+      '<td>'+(r[6]==null?'<span class="muted">—</span>':'<span class="smsbar"><span class="track"><span class="fill'+(pct>=90?' hi':'')+'" style="width:'+pct+'%"></span></span></span> <span class="num"><span style="color:#8A8A8A">'+n(r[6])+'</span> / '+n(r[7])+'</span>')+'</td>'+
+      '<td class="napi">'+(r[8]?'<span class="num" style="margin-right:6px">'+r[8]+'</span>'+b(INV[r[9]]):'—')+'</td>'+
+      '<td class="num">'+r[10]+'</td></tr>';
+  });
+  document.getElementById('rows').innerHTML=h;
+  var s='';for(var i=0;i<8;i++){s+='<tr><td><span class="sk" style="width:'+(120+(i*37)%80)+'px"></span></td><td><span class="sk" style="width:60px"></span></td><td><span class="sk" style="width:56px"></span></td><td><span class="sk" style="width:48px"></span></td><td class="r"><span class="sk" style="width:32px;margin-left:auto"></span></td><td><span class="sk" style="width:96px"></span></td><td><span class="sk" style="width:72px"></span></td></tr>'}
+  document.getElementById('skrows').innerHTML=s;
+  document.querySelectorAll('#stateSeg button').forEach(function(btn){btn.addEventListener('click',function(){document.getElementById('list').setAttribute('data-state',btn.getAttribute('data-s'))})});
+});
+</script>
+</body>
+</html>

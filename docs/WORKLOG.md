@@ -164,6 +164,42 @@ done before slice 0 are not counted.
 
 ---
 
+## 2026-10-31 — Go-live plan; demo-data security review (Opus 5.5)
+
+- **Plan:** `docs/plans/go-live.md` (G0 demo-data close, G1-G3 restyle of the rest of the school
+  console, the platform console and Android, G4 production deployment, G5 real messaging proof
+  (owner-blocked), G6 first school). Owner asked to plan and start (2026-10-31).
+- **G0, security review of demo data (committed by the owner as `db73af9`): FAIL, fixed.**
+  F1 (made-up 0300 numbers could be texted once a real SMS key is set later): `prepareSchool`
+  now sets the demo school's `sms_monthly_cap` 0 with `sms_cap_overridden` under the school
+  lock, and the filler's first call empties `smsAllowedTypes`. F2 (the platform's password-flag
+  write was only in the platform log): a school `audit_log` row `user.password_marked_chosen`
+  in the same transaction. F3: only a school created in the last 30 minutes
+  (`DEMO_DATA_NEW_SCHOOL_ONLY`), and `APP_URL` must also be localhost. F5: an unparseable reply
+  reports route and status only. Tests extended (51 pass across the touched suites).
+  **Not done:** F4 (import the module only when enabled) kept as a runtime 404, so the OpenAPI
+  document and clients stay stable; and the CLAUDE.md wording of exception 1 should say plainly
+  that the password equals the username with no email, bypassing rule 12's change-password
+  checks — left for the owner, since CLAUDE.md changes are theirs to approve.
+- **G4 production deployment (devops), built, not committed:** `apps/api/Dockerfile` (API and
+  worker; `tools` target for migrate and seed), `apps/web/Dockerfile` (Next `output: 'standalone'`
+  added to next.config.ts), `deploy/` (docker-compose.prod.yml, Caddyfile, env templates,
+  postgres-init app role, minio-setup.sh, backup.sh, restore-rehearsal.sh), a "First deployment"
+  runbook in `docs/deployment.md` (also fixed: the worker must join `waha_private`), a CI
+  `images` job (build only, no push). Verified locally: the full production stack under a
+  separate project came up healthy with one worker; Caddy replaces a forged X-Forwarded-For; a
+  backup and restore rehearsal passed on 118 tables. The pre-commit hook now lets named templates
+  (`.env.<name>.example`) through; reviewed by the main thread — real `.env.production` and
+  `.env.local` are still blocked and templates are still secret-scanned. Known risks: recreating
+  the API alone breaks web (shared network namespace; runbook force-recreates web);
+  `MINIO_KMS_SECRET_KEY` loss makes every document unreadable; IPv6 client IP to check on the
+  host; not built: log shipping, paging uptime monitor, failed-job alerts, error tracking,
+  registry, staging deploy. Mark `deploy/*.sh` executable when committing
+  (`git add --chmod=+x`).
+- **Mockups for owner approval** (in `.claude/skills/asms-polaris-ui/mockups/`):
+  `platform-schools.html`, `platform-school.html` (platform console, with API gaps listed in
+  their notes panels), `settings.html` and `approvals.html` (school console).
+
 ## 2026-10-28 — "Fill with demo data" for local testing (Opus 5.5) — built, not committed
 
 The owner asked for an option on the platform's New school form that fills the school with test

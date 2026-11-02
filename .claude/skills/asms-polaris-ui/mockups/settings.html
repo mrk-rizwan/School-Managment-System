@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School settings · Settings · ASMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="asms-polaris.css">
+<script src="asms.js"></script>
+<style>
+/* Settings pattern: a list of settings sections (left) and the open section's cards (right). */
+.set-grid{display:grid;grid-template-columns:232px minmax(0,1fr);gap:20px;align-items:start}
+.slist{padding:6px;position:sticky;top:0}
+.slist .grp{font-size:12px;font-weight:550;color:var(--p-color-text-secondary);padding:10px 8px 4px}
+.slist .grp:first-child{padding-top:4px}
+.slist a{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;color:var(--p-color-text);font-weight:550;font-size:13px;text-decoration:none}
+.slist a:hover{background:var(--p-color-bg-surface-hover)}
+.slist a.on{background:var(--p-color-bg-surface-selected);font-weight:650}
+.slist a .ic{color:var(--p-color-icon)}
+.slist a.on .ic{color:#1A1A1A}
+.set-main{max-width:760px;min-width:0}
+.card-desc{margin:2px 0 0;color:var(--p-color-text-secondary);font-size:13px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 16px}
+.fields .full{grid-column:1 / -1}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f > label,.f > .lbl{font-size:13px;font-weight:550;color:var(--p-color-text)}
+.f .help{font-size:12px;line-height:16px}
+/* Real controls in the existing .input look (same tokens, so not a second field style). */
+.fi{height:32px;width:100%;padding:0 10px;background:var(--p-color-input-bg-surface);border:.66px solid var(--p-color-input-border);border-top-color:#898F94;border-radius:8px;font:inherit;font-size:13px;color:var(--p-color-text)}
+select.fi{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%234A4A4A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 8 3-3 3 3M7 12l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:18px}
+.fi:focus-visible{outline:0;border-color:#1A1A1A;box-shadow:0 0 0 1px #005BD3,0 0 0 3px rgba(0,91,211,.25)}
+.affix{display:flex;align-items:center;height:32px;background:var(--p-color-input-bg-surface);border:.66px solid var(--p-color-input-border);border-top-color:#898F94;border-radius:8px;padding:0 10px;gap:6px}
+.affix:focus-within{border-color:#1A1A1A;box-shadow:0 0 0 1px #005BD3,0 0 0 3px rgba(0,91,211,.25)}
+.affix input{border:0;background:transparent;font:inherit;font-size:13px;color:var(--p-color-text);flex:1;min-width:0;height:100%;outline:0;padding:0}
+.affix .pre,.affix .suf{color:var(--p-color-text-secondary);font-size:13px}
+.cb-row{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.cb-row .check{margin-top:2px}
+.cb-row .t{font-size:13px;font-weight:550}
+.cb-row .help{font-size:12px;line-height:16px;margin-top:2px}
+.days{display:flex;flex-wrap:wrap;gap:8px}
+.day{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 8px;border-radius:8px;box-shadow:0 0 0 1px var(--p-color-border) inset;font-size:13px;cursor:pointer;background:#fff}
+.day.on{background:var(--p-color-bg-surface-selected);box-shadow:0 0 0 1px var(--p-color-border-tertiary) inset;font-weight:550}
+.chg{width:6px;height:6px;border-radius:50%;background:#005BD3;display:none;margin-left:6px;vertical-align:middle}
+body.dirty .chg.show{display:inline-block}
+.meta-line{font-size:12px;color:var(--p-color-text-secondary);margin:-8px 0 16px}
+/* Contextual save bar: hidden until something changes. */
+#csb{display:none}
+body.dirty #csb{display:grid}
+body.dirty #topbar{display:none}
+.toast{position:fixed;left:calc(240px + (100vw - 240px)/2);transform:translateX(-50%);bottom:24px;background:#303030;color:#fff;font-size:13px;padding:8px 16px;border-radius:8px;box-shadow:var(--p-shadow-400);display:none;z-index:50}
+.toast.show{display:block}
+/* Review notes: outside the screen design, for the owner. */
+.review{margin-top:32px;border:1px dashed #B5B5B5;border-radius:12px;padding:16px;background:transparent}
+.review h2{font-size:13px;font-weight:650;margin:0 0 4px}
+.review ul{margin:8px 0 0;padding-left:18px}
+.review li{margin:4px 0}
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.st{background:#fff;border-radius:12px;box-shadow:var(--p-shadow-100);padding:16px;text-align:center;position:relative}
+.st::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--p-shadow-bevel-100);pointer-events:none}
+.st .chip{width:40px;height:40px;border-radius:50%;background:#F1F1F1;display:grid;place-items:center;margin:0 auto 8px}
+.st .tt{font-weight:650}
+.skel{height:12px;border-radius:6px;background:#EBEBEB;margin:8px 0}
+.st-cap{font-size:12px;color:var(--p-color-text-secondary);text-align:left;margin-bottom:6px;font-weight:550}
+@media (max-width:1023px){
+  .frame{grid-template-columns:1fr}
+  .nav{display:none}
+  .set-grid{grid-template-columns:1fr}
+  .slist{position:static}
+  .toast{left:50%}
+}
+@media (max-width:640px){
+  .fields{grid-template-columns:1fr}
+  .st-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<!-- Normal top bar -->
+<header class="topbar" id="topbar">
+  <div class="brand"><span data-mark></span><span class="word">asms</span></div>
+  <div class="search"><span data-i="search"></span><span class="sph">Search students, guardians, receipts</span><span class="kbd"><b>Ctrl</b><b>K</b></span></div>
+  <div class="tb-right">
+    <span class="tb-icon"><span data-i="bell"></span><span class="dot"></span></span>
+    <span class="tb-user"><span class="avatar">GV</span>Green Valley School</span>
+  </div>
+</header>
+<!-- Contextual save bar: replaces the top bar while the form has unsaved edits -->
+<header class="csb" id="csb" role="region" aria-label="Unsaved changes">
+  <div class="brand"><span data-mark></span><span class="word">asms</span></div>
+  <div class="msg"><span data-i="alert"></span>Unsaved changes<span style="color:#B5B5B5;font-weight:450;font-size:13px">· <span id="chg-n">1</span> setting changed</span>
+    <span class="acts"><button class="btn dark lg" id="discard" type="button">Discard</button><button class="btn light lg" id="save" type="button">Save</button></span></div>
+  <div></div>
+</header>
+<div class="frame">
+  <nav class="nav" aria-label="Main">
+    <a href="home.html"><span data-i="home"></span>Home</a>
+    <a href="students.html"><span data-i="students"></span>Students</a>
+    <a href="#"><span data-i="admissions"></span>Admissions<span class="count">4</span></a>
+    <a href="attendance.html"><span data-i="attendance"></span>Attendance</a>
+    <a href="fee-collect.html"><span data-i="fees"></span>Fees<span class="count">12</span></a>
+    <a href="#"><span data-i="results"></span>Results</a>
+    <a href="#"><span data-i="timetable"></span>Timetable</a>
+    <a href="#"><span data-i="staff"></span>Staff</a>
+    <a href="#"><span data-i="messages"></span>Messages</a>
+    <a href="#"><span data-i="reports"></span>Reports</a>
+    <div class="section">Daily desks <span data-i="chevright"></span></div>
+    <a href="fee-collect.html"><span data-i="cash"></span>Fee counter</a>
+    <a href="#"><span data-i="slip"></span>Deposit slips</a>
+    <a href="approvals.html"><span data-i="approvals"></span>Approvals<span class="count">27</span></a>
+    <div class="section">Campus <span data-i="chevright"></span></div>
+    <a href="#"><span data-i="transport"></span>Transport</a>
+    <a href="#"><span data-i="calendar"></span>Calendar</a>
+    <div class="spacer"></div>
+    <a class="on" href="settings.html" aria-current="page"><span data-i="settings"></span>Settings</a>
+  </nav>
+  <main class="main">
+    <div class="page" style="max-width:1016px">
+      <div class="set-grid">
+
+        <!-- Settings sections (new: the settings list) -->
+        <nav class="card slist" aria-label="Settings sections">
+          <div class="grp">School</div>
+          <a class="on" href="#" aria-current="page"><span data-i="store"></span>School settings</a>
+          <a href="#"><span data-i="messages"></span>Messaging</a>
+          <a href="#"><span data-i="bank"></span>Payment accounts</a>
+          <a href="#"><span data-i="clock"></span>Biometric device</a>
+          <div class="grp">Structure</div>
+          <a href="#"><span data-i="book"></span>Academic structure</a>
+          <a href="#"><span data-i="tag"></span>Fee heads</a>
+          <div class="grp">People and access</div>
+          <a href="#"><span data-i="person"></span>User accounts</a>
+          <a href="#"><span data-i="staff"></span>Roles and permissions</a>
+          <a href="#"><span data-i="note"></span>Audit log</a>
+          <a href="#"><span data-i="import"></span>Imports</a>
+          <div class="grp">ASMS</div>
+          <a href="#"><span data-i="receipt"></span>Subscription</a>
+          <a href="#"><span data-i="eye"></span>Support access</a>
+        </nav>
+
+        <div class="set-main">
+          <div class="ph" style="margin-bottom:8px">
+            <div class="title-wrap"><h1>School settings</h1>
+              <span class="subtitle">Rules that apply to the whole school. Asia/Karachi time; amounts in whole rupees.</span></div>
+          </div>
+          <p class="meta-line">Last saved 28 Oct 2026, 16:05</p>
+
+          <form id="form" class="stack" novalidate>
+
+            <!-- 1. Fees -->
+            <section class="card card-pad" aria-labelledby="h-fees">
+              <div style="margin-bottom:16px"><h2 id="h-fees">Fees</h2><p class="card-desc">The days apply to every month.</p></div>
+              <div class="fields">
+                <div class="f"><label for="due">Fee due day</label>
+                  <select class="fi" id="due"><option>1st of the month</option><option>5th of the month</option><option selected>10th of the month</option><option>15th of the month</option></select>
+                  <span class="help">Monthly fees fall due on this day.</span></div>
+                <div class="f"><label for="cut">Joining cut-off day</label>
+                  <select class="fi" id="cut"><option>10th of the month</option><option selected>15th of the month</option><option>20th of the month</option></select>
+                  <span class="help">A student who joins after this day starts paying the next month.</span></div>
+                <div class="f"><label for="rem">Reminder before the due day</label>
+                  <div class="affix"><input id="rem" inputmode="numeric" value="3" maxlength="2"><span class="suf">days</span></div>
+                  <span class="help">0 to 10. Guardians are reminded this many days before.</span></div>
+                <div class="f"><label for="ovd">Overdue reminder every</label>
+                  <div class="affix"><input id="ovd" inputmode="numeric" value="7" maxlength="2"><span class="suf">days</span></div>
+                  <span class="help">7 to 30, for as long as a fee stays unpaid.</span></div>
+              </div>
+              <div class="divider" style="margin:16px 0"></div>
+              <div class="cb-row" data-toggle-check><span class="check on" role="checkbox" aria-checked="true" tabindex="0"></span>
+                <div><div class="t">Charge a late fee</div><div class="help muted">One late fee per student per month, under the fine head. Only the principal can waive it. On since 1 Aug 2026.</div></div></div>
+              <div class="fields" style="margin-top:16px;padding-left:24px">
+                <div class="f"><label for="lfa">Late fee amount</label>
+                  <div class="affix"><span class="pre">Rs</span><input id="lfa" inputmode="numeric" value="200" maxlength="8"></div>
+                  <span class="help">Whole rupees.</span></div>
+                <div class="f"><label for="grace">Grace days after the due day</label>
+                  <div class="affix"><input id="grace" inputmode="numeric" value="5" maxlength="2"><span class="suf">days</span></div>
+                  <span class="help">0 to 30, before the late fee is charged.</span></div>
+              </div>
+            </section>
+
+            <!-- 2. Student sign-in -->
+            <section class="card card-pad" aria-labelledby="h-sign">
+              <div style="margin-bottom:16px"><h2 id="h-sign">Student sign-in</h2><p class="card-desc">Staff and guardians always have a sign-in. Students are optional.</p></div>
+              <div class="cb-row" data-toggle-check><span class="check on" role="checkbox" aria-checked="true" tabindex="0"></span>
+                <div><div class="t">Students can sign in</div><div class="help muted">With their own national identity number. A student with no number recorded has no sign-in.</div></div></div>
+            </section>
+
+            <!-- 3. School week and attendance -->
+            <section class="card card-pad" aria-labelledby="h-att">
+              <div style="margin-bottom:16px"><h2 id="h-att">School week and attendance</h2><p class="card-desc">Changing the week or the periods never rewrites a register already recorded.</p></div>
+              <div class="f full" style="margin-bottom:16px"><span class="lbl" id="l-off">Weekly days off</span>
+                <div class="days" role="group" aria-labelledby="l-off">
+                  <span class="day" data-toggle-check><span class="check"></span>Monday</span>
+                  <span class="day" data-toggle-check><span class="check"></span>Tuesday</span>
+                  <span class="day" data-toggle-check><span class="check"></span>Wednesday</span>
+                  <span class="day" data-toggle-check><span class="check"></span>Thursday</span>
+                  <span class="day" data-toggle-check><span class="check"></span>Friday</span>
+                  <span class="day" data-toggle-check><span class="check"></span>Saturday</span>
+                  <span class="day on" data-toggle-check><span class="check on"></span>Sunday</span>
+                </div>
+                <span class="help">No register is expected on these days, and they are left out of teaching days.</span></div>
+              <div class="fields">
+                <div class="f"><label for="ppd">Periods per day</label>
+                  <select class="fi" id="ppd"><option>6 periods</option><option>7 periods</option><option selected>8 periods</option></select>
+                  <span class="help">For classes that record attendance per period.</span></div>
+                <div class="f"><label for="amd">Amendment window (registers and diary)</label>
+                  <div class="affix"><input id="amd" inputmode="numeric" value="3" maxlength="2"><span class="suf">days</span></div>
+                  <span class="help">After this only the principal can change a register, with a reason.</span></div>
+                <div class="f"><label for="rdl">Register deadline</label>
+                  <div class="affix"><span class="ic sm" data-i="clock"></span><input id="rdl" value="09:00" maxlength="5"></div>
+                  <span class="help">Unrecorded registers are flagged after this time.</span></div>
+                <div class="f"><label for="aat">Absence alert time</label>
+                  <div class="affix"><span class="ic sm" data-i="clock"></span><input id="aat" value="10:30" maxlength="5"></div>
+                  <span class="help">Guardians of absent children are told at this time.</span></div>
+              </div>
+              <div class="divider" style="margin:16px 0"></div>
+              <div class="cb-row" data-toggle-check><span class="check on" role="checkbox" aria-checked="true" tabindex="0"></span>
+                <div><div class="t">Tell guardians when a child arrives late</div><div class="help muted">By WhatsApp, or by SMS if the Messaging allow list includes late arrival advice.</div></div></div>
+              <div class="fields" style="margin-top:16px">
+                <div class="f"><label for="lca">A late arrival counts as</label>
+                  <select class="fi" id="lca"><option selected>Present</option><option>Half a day</option><option>Absent, if after a cut-off time</option></select></div>
+                <div class="f"><label for="lvc">Approved leave counts as</label>
+                  <select class="fi" id="lvc"><option selected>Excused (left out of the attendance percentage)</option><option>Absent</option></select></div>
+                <div class="f"><label for="sla">Staff late after (biometric device)</label>
+                  <div class="affix"><span class="ic sm" data-i="clock"></span><input id="sla" value="08:15" maxlength="5"></div>
+                  <span class="help">A first punch after this time marks the person late. Blank: everyone present.</span></div>
+              </div>
+            </section>
+
+            <!-- 4. Teacher remarks -->
+            <section class="card card-pad" aria-labelledby="h-rem">
+              <div style="margin-bottom:16px"><h2 id="h-rem">Teacher remarks</h2><p class="card-desc">The defaults a teacher starts from; each remark can still be changed.</p></div>
+              <div class="fields">
+                <div class="f"><label for="rvis">Who sees a new remark</label>
+                  <select class="fi" id="rvis"><option>Staff only</option><option selected>Guardians</option><option>Guardians and the student</option></select></div>
+              </div>
+              <div class="cb-row" data-toggle-check style="margin-top:16px"><span class="check" role="checkbox" aria-checked="false" tabindex="0"></span>
+                <div><div class="t">Notify guardians of new remarks</div><div class="help muted">Off: guardians see remarks when they open the app.</div></div></div>
+            </section>
+
+            <!-- 5. Expenses and payroll -->
+            <section class="card card-pad" aria-labelledby="h-exp">
+              <div style="margin-bottom:16px"><h2 id="h-exp">Expenses and payroll</h2></div>
+              <div class="fields">
+                <div class="f"><label for="eth">Expense approval above</label>
+                  <div class="affix"><span class="pre">Rs</span><input id="eth" inputmode="numeric" value="5,000" maxlength="10"></div>
+                  <span class="help">A larger expense waits for the principal. 0 means every expense.</span></div>
+                <div class="f"><label for="pay">Pay day</label>
+                  <select class="fi" id="pay"><option selected>1st of the month</option><option>5th of the month</option></select>
+                  <span class="help">The previous month's payroll is prepared on this day.</span></div>
+              </div>
+            </section>
+
+            <!-- 6. Staff contracts -->
+            <section class="card card-pad" aria-labelledby="h-con">
+              <div style="margin-bottom:16px"><h2 id="h-con">Staff contracts</h2></div>
+              <div class="fields">
+                <div class="f"><label for="cwd">Warn before a contract ends</label>
+                  <div class="affix"><input id="cwd" inputmode="numeric" value="30" maxlength="2"><span class="suf">days</span></div>
+                  <span class="help">1 to 90. Warned again 7 days before. A warning only; nothing is switched off.</span></div>
+              </div>
+            </section>
+
+            <!-- 7. Certificates -->
+            <section class="card card-pad" aria-labelledby="h-cert">
+              <div style="margin-bottom:16px"><h2 id="h-cert">Certificates</h2><p class="card-desc">How leaving, character and other certificates are signed and printed.</p></div>
+              <div class="fields">
+                <div class="f"><label for="sig">Signed by</label>
+                  <input class="fi" id="sig" value="Sadia Rehman" maxlength="100">
+                  <span class="help">Printed above the signature line. Blank: the principal's name.</span></div>
+              </div>
+              <div class="cb-row" data-toggle-check style="margin-top:16px"><span class="check" role="checkbox" aria-checked="false" tabindex="0"></span>
+                <div><div class="t">Print the B-Form number on leaving certificates</div><div class="help muted">Only on the printed leaving certificate; every print is recorded.</div></div></div>
+            </section>
+
+            <!-- 8. Required documents -->
+            <section class="card card-pad" aria-labelledby="h-docs">
+              <div style="margin-bottom:16px"><h2 id="h-docs">Required documents</h2><p class="card-desc">What each student's checklist asks for. A missing or rejected document is a query on the student; it never stops an admission.</p></div>
+              <div class="days" role="group" aria-labelledby="h-docs">
+                <span class="day on" data-toggle-check><span class="check on"></span>B-Form</span>
+                <span class="day on" data-toggle-check><span class="check on"></span>Photo</span>
+                <span class="day on" data-toggle-check><span class="check on"></span>Previous school leaving certificate</span>
+                <span class="day on" data-toggle-check><span class="check on"></span>Guardian CNIC</span>
+                <span class="day" data-toggle-check><span class="check"></span>Other</span>
+              </div>
+            </section>
+          </form>
+
+          <!-- For the owner's review: not part of the screen -->
+          <div class="review" aria-label="Notes for review">
+            <h2>For review: not part of the screen</h2>
+            <div class="muted">Try it: change any field and the top bar becomes the save bar. Or <button class="btn" type="button" id="demo-dirty">Show the save bar</button></div>
+            <ul>
+              <li><b>One save for the whole section.</b> The eight cards are one form (as today). No Save button at the bottom: the dark save bar replaces the top bar while anything is unsaved, with a blue dot on each changed field. Only changed fields are sent.</li>
+              <li><b>Leaving with unsaved edits</b> (another settings section, the sidebar, the back button) asks "Leave without saving? Your changes to School settings will be lost." with Stay / Leave.</li>
+              <li><b>Sections in the list are hidden, not greyed</b>, when the person lacks the capability. Office staff see only Payment accounts (read-only) and Fee heads (read-only). Roles and permissions and User accounts stay listed on a default password, but their actions are off with the rule 24 tooltip.</li>
+              <li><b>Below 1024 px</b> the app sidebar becomes the drawer; the settings list becomes its own page (Settings), and each section opens full width with a back arrow to it. Fields go to one column below 640 px.</li>
+            </ul>
+            <div class="st-grid">
+              <div><div class="st-cap">Loading</div><div class="st" style="text-align:left"><div class="skel" style="width:30%"></div><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel"></div><div class="skel" style="width:60%"></div><div class="skel"></div></div></div>
+              <div><div class="st-cap">Error</div><div class="st"><div class="chip"><span data-i="alert"></span></div><div class="tt">Something went wrong</div><div class="muted">The request failed. Check your connection and try again.</div><div class="muted" style="font-family:ui-monospace,monospace;font-size:12px;margin:4px 0 8px">Reference: 7f3a-91c2</div><span class="btn">Try again</span></div></div>
+              <div><div class="st-cap">No permission (a teacher opens /settings)</div><div class="st"><div class="chip"><span data-i="settings"></span></div><div class="tt">You do not have access</div><div class="muted">School settings are changed by the principal. Ask your principal if you need something changed.</div></div></div>
+              <div><div class="st-cap">Save refused (a field out of range)</div><div class="st" style="text-align:left"><div class="f"><label>Grace days after the due day</label><div class="affix" style="border-color:#8E0B21;background:#FEE8EB"><input value="45" aria-invalid="true"><span class="suf">days</span></div><span class="help" style="color:#8E0B21;display:flex;gap:4px;align-items:center"><span class="ic sm" data-i="alert" style="color:#8E0B21"></span>Enter a number of days from 0 to 30.</span></div><div class="muted" style="font-size:12px;margin-top:8px">The save bar stays; nothing is saved until every field is valid.</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite">Settings saved.</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var body=document.body,changed=[],toast=document.getElementById('toast'),cnt=document.getElementById('chg-n');
+  function mark(el){
+    var host=el.closest('.f')||el.closest('.cb-row')||el.closest('section');
+    if(!host||changed.indexOf(host)>=0)return;changed.push(host);
+    var lab=host.querySelector('label, .lbl, .t, h2');
+    if(lab&&!lab.querySelector('.chg')){var d=document.createElement('span');d.className='chg show';d.setAttribute('aria-hidden','true');lab.appendChild(d);}
+    cnt.textContent=changed.length;cnt.parentNode.lastChild.textContent=changed.length===1?' setting changed':' settings changed';
+    body.classList.add('dirty');}
+  var form=document.getElementById('form');
+  form.addEventListener('input',function(e){mark(e.target)});
+  form.addEventListener('change',function(e){if(e.target.tagName==='SELECT')mark(e.target)});
+  form.addEventListener('click',function(e){var c=e.target.closest('[data-toggle-check]');if(!c)return;
+    setTimeout(function(){document.querySelectorAll('.day').forEach(function(d){d.classList.toggle('on',!!d.querySelector('.check.on'))});mark(c);},0);});
+  document.getElementById('discard').addEventListener('click',function(){location.hash='';location.reload();});
+  document.getElementById('save').addEventListener('click',function(){changed=[];document.querySelectorAll('.chg').forEach(function(d){d.remove()});body.classList.remove('dirty');
+    toast.classList.add('show');setTimeout(function(){toast.classList.remove('show')},2600);});
+  function demo(){var i=document.getElementById('lfa');i.value='300';mark(i);document.querySelector('.main').scrollTop=0;}
+  document.getElementById('demo-dirty').addEventListener('click',demo);
+  if(location.hash==='#dirty')demo();
+});
+</script>
+</body>
+</html>

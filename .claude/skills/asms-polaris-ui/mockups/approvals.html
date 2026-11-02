@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approvals · ASMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="asms-polaris.css">
+<script src="asms.js"></script>
+<style>
+.tabs{overflow-x:auto;scrollbar-width:thin}
+.tab .n{font-size:12px;font-weight:550;line-height:18px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.06);color:#616161}
+table.it td{height:44px}
+table.it td.trunc{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+table.it tbody tr.open{background:var(--p-color-bg-surface-selected)}
+table.it .name .badge{margin-left:6px}
+/* Sheet (the one sheet primitive: right side panel, 480px) */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.2);z-index:30;display:none}
+.sheet{position:fixed;top:8px;right:8px;bottom:8px;width:480px;max-width:calc(100vw - 16px);background:#fff;border-radius:12px;box-shadow:var(--p-shadow-500),0 0 0 1px rgba(0,0,0,.08);z-index:31;display:none;flex-direction:column;overflow:hidden}
+body.sheet-open .scrim{display:block}
+body.sheet-open .sheet{display:flex}
+.sh-head{display:flex;align-items:flex-start;gap:8px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--p-color-border-secondary)}
+.sh-head .kick{font-size:12px;color:var(--p-color-text-secondary);font-weight:550}
+.sh-head .title{font-size:14px;font-weight:650;line-height:20px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sh-head .tools{margin-left:auto;display:flex;gap:4px;align-items:center}
+.sh-body{flex:1;overflow:auto}
+.sh-sec{padding:16px;border-top:1px solid var(--p-color-border-secondary)}
+.sh-sec:first-child{border-top:0}
+.sh-sec h3{font-size:13px;font-weight:650;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.kvl{display:grid;grid-template-columns:136px 1fr;gap:6px 12px;font-size:13px}
+.kvl .k{color:var(--p-color-text-secondary)}
+.sh-foot{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--p-color-border-secondary);background:#fff}
+.sh-foot .left{margin-right:auto;font-size:12px;color:var(--p-color-text-secondary)}
+.reason{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-top:1px solid var(--p-color-border-secondary);background:var(--p-color-bg-surface-secondary)}
+.reason .rt{font-weight:650}
+.fi{width:100%;padding:0 10px;height:32px;background:var(--p-color-input-bg-surface);border:.66px solid var(--p-color-input-border);border-top-color:#898F94;border-radius:8px;font:inherit;font-size:13px;color:var(--p-color-text)}
+textarea.fi{height:auto;min-height:72px;padding:8px 10px;resize:vertical}
+.fi:focus-visible{outline:0;border-color:#1A1A1A;box-shadow:0 0 0 1px #005BD3,0 0 0 3px rgba(0,91,211,.25)}
+.f{display:flex;flex-direction:column;gap:4px}
+.f label{font-size:13px;font-weight:550}
+.f .help{font-size:12px;line-height:16px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.slip-img{background:#F1F1F1;border-radius:8px;padding:16px;display:grid;place-items:center}
+.slip-paper{width:220px;background:#fff;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.18);padding:12px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:16px;color:#303030;transform:rotate(-1.5deg)}
+.slip-paper b{display:block;font-size:12px;margin-bottom:4px}
+.mini{width:100%;border-collapse:collapse;font-size:13px}
+.mini td{padding:6px 0;border-top:1px solid var(--p-color-border-secondary)}
+.mini tr:first-child td{border-top:0}
+.mini td.r{text-align:right}
+.toast{position:fixed;left:calc(240px + (100vw - 240px)/2);transform:translateX(-50%);bottom:24px;background:#303030;color:#fff;font-size:13px;padding:8px 16px;border-radius:8px;box-shadow:var(--p-shadow-400);display:none;z-index:50}
+.toast.show{display:block}
+/* Review notes: outside the screen design */
+.review{margin-top:32px;border:1px dashed #B5B5B5;border-radius:12px;padding:16px}
+.review h2{font-size:13px;font-weight:650;margin:0 0 4px}
+.review ul{margin:8px 0 0;padding-left:18px}.review li{margin:4px 0}
+.rt-tab{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;background:#fff;border-radius:8px;overflow:hidden}
+.rt-tab th{background:#F7F7F7;text-align:left;font-weight:550;color:#616161;padding:6px 8px}
+.rt-tab td{padding:6px 8px;border-top:1px solid #EBEBEB;vertical-align:top}
+@media (max-width:1023px){.frame{grid-template-columns:1fr}.nav{display:none}.toast{left:50%}}
+@media (max-width:640px){.sheet{top:0;right:0;bottom:0;width:100vw;max-width:100vw;border-radius:0}
+  table.it th:nth-child(n+3),table.it td:nth-child(n+3){display:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span data-mark></span><span class="word">asms</span></div>
+  <div class="search"><span data-i="search"></span><span class="sph">Search students, guardians, receipts</span><span class="kbd"><b>Ctrl</b><b>K</b></span></div>
+  <div class="tb-right">
+    <span class="tb-icon"><span data-i="bell"></span><span class="dot"></span></span>
+    <span class="tb-user"><span class="avatar">GV</span>Green Valley School</span>
+  </div>
+</header>
+<div class="frame">
+  <nav class="nav" aria-label="Main">
+    <a href="home.html"><span data-i="home"></span>Home</a>
+    <a href="students.html"><span data-i="students"></span>Students</a>
+    <a href="#"><span data-i="admissions"></span>Admissions<span class="count">4</span></a>
+    <a href="attendance.html"><span data-i="attendance"></span>Attendance</a>
+    <a href="fee-collect.html"><span data-i="fees"></span>Fees<span class="count">12</span></a>
+    <a href="#"><span data-i="results"></span>Results</a>
+    <a href="#"><span data-i="timetable"></span>Timetable</a>
+    <a href="#"><span data-i="staff"></span>Staff</a>
+    <a href="#"><span data-i="messages"></span>Messages</a>
+    <a href="#"><span data-i="reports"></span>Reports</a>
+    <div class="section">Daily desks <span data-i="chevright"></span></div>
+    <a href="fee-collect.html"><span data-i="cash"></span>Fee counter</a>
+    <a href="#"><span data-i="slip"></span>Deposit slips</a>
+    <a class="on" href="approvals.html" aria-current="page"><span data-i="approvals"></span>Approvals<span class="count" id="nav-count">27</span></a>
+    <div class="section">Campus <span data-i="chevright"></span></div>
+    <a href="#"><span data-i="transport"></span>Transport</a>
+    <a href="#"><span data-i="calendar"></span>Calendar</a>
+    <div class="spacer"></div>
+    <a href="settings.html"><span data-i="settings"></span>Settings</a>
+  </nav>
+  <main class="main">
+    <div class="page" style="max-width:1160px">
+      <div class="ph">
+        <div class="title-wrap"><span class="ic" data-i="approvals" style="color:#303030"></span><h1>Approvals</h1>
+          <span class="subtitle">What is waiting for your decision, oldest first. Open a request to see its evidence and decide.</span></div>
+      </div>
+
+      <div class="card">
+        <div class="itable-top">
+          <div class="tabs" role="tablist" id="tabs"></div>
+        </div>
+        <div class="filters-bar">
+          <div class="input"><span data-i="search"></span><span class="plc">Search by student, staff member or expense number</span></div>
+        </div>
+        <div class="filters-bar" style="padding:8px 8px 8px 12px">
+          <span class="fpill">Class <span data-i="chevdown"></span></span>
+          <span class="fpill">Asked by <span data-i="chevdown"></span></span>
+          <span class="fpill">Has a warning <span data-i="chevdown"></span></span>
+        </div>
+        <table class="it">
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="it-foot"><span id="foot"></span><span class="pg"><span class="btn" aria-label="Previous page"><span data-i="chevleft"></span></span><span class="btn" aria-label="Next page"><span data-i="chevright"></span></span></span></div>
+      </div>
+
+      <!-- For the owner's review: not part of the screen -->
+      <div class="review" aria-label="Notes for review">
+        <h2>For review: not part of the screen</h2>
+        <ul>
+          <li><b>Decide in the sheet.</b> A row opens a 480 px sheet over the list: evidence first, decision last. After a decision the sheet moves to the next request in the same tab (‹ › or J/K), so a principal clears 12 slips without going back to the list.</li>
+          <li><b>No checkboxes, no bulk approve.</b> Every decision needs its evidence seen; approving 12 slips unseen is the mistake the queue exists to prevent.</li>
+          <li><b>Separation of duties.</b> A request you made, or about yourself, shows a "Your own" / "Your upload" badge in the list. Its sheet shows why, and no Approve or Reject button at all (not a greyed one). Where a withdraw verb exists (disputes, mark corrections) it is offered instead. Try the "Sadia Rehman · 28 Oct" row.</li>
+          <li><b>Tabs are hidden, not greyed.</b> Only kinds the person can decide appear (office staff: Deposit slips, Documents, Disputes). An empty kind keeps its tab without a count. At widths where tabs do not fit, the last ones collapse into "More ⌄".</li>
+          <li><b>The principal's "At a glance" tiles move to Home</b> (today's collections, outstanding, charges voided, contracts ending, self-approved expenses). This page holds only things to decide.</li>
+          <li><b>Stale request:</b> if a colleague decided it first, the sheet shows a warning banner "Already verified by Kashif Mehmood at 10:42", removes the buttons and offers Next. <b>Empty:</b> "✓ All caught up · Nothing is waiting for your decision." <b>Error:</b> the standard critical card with Try again. <b>Loading:</b> skeleton rows in the table, skeleton sections in the sheet. <b>Slip image:</b> loaded only when the sheet opens, with "Open full size"; on a slow connection the rest of the sheet shows first.</li>
+          <li><b>Below 1024 px</b> the sidebar is the drawer; below 640 px the table shows Request and Type only and the sheet is full screen. The principal's phone uses the Android approvals inbox, not this page.</li>
+        </ul>
+        <table class="rt-tab">
+          <thead><tr><th>Tab</th><th>Approve</th><th>Reject / return</th><th>Reason</th><th>Own request (no decision)</th></tr></thead>
+          <tbody>
+            <tr><td>Deposit slips</td><td>Verify and issue receipt (amount and paid date editable)</td><td>Not accepted</td><td>Required, 3+; the parent sees it; no phone numbers</td><td>Your own family's slip (refused by the API; flag not yet in the DTO)</td></tr>
+            <tr><td>Handovers</td><td>Confirm count</td><td>(shortfall is resolved, not rejected)</td><td>Shortfall needs a reason</td><td>The collector's own handover</td></tr>
+            <tr><td>Expenses</td><td>Approve</td><td>Reject</td><td>Required to reject</td><td>Expenses you recorded</td></tr>
+            <tr><td>Concessions</td><td>Approve (apply to open charges: on)</td><td>Reject</td><td>Required to reject</td><td>Principal only decides; a sole principal's own child is self-approved</td></tr>
+            <tr><td>Leave</td><td>Approve (with cover picker)</td><td>Reject</td><td>Optional / required</td><td>Your own leave</td></tr>
+            <tr><td>Result sheets</td><td>Approve and publish</td><td>Return</td><td>Required to return</td><td>Sheets you submitted (sole principal: self-approved, recorded)</td></tr>
+            <tr><td>Corrections</td><td>Approve</td><td>Reject</td><td>Required to reject</td><td>Corrections you asked for (Withdraw instead)</td></tr>
+            <tr><td>Documents</td><td>Verify</td><td>Reject</td><td>Required to reject</td><td>Documents you uploaded</td></tr>
+            <tr><td>Disputes</td><td>Approve (optional note)</td><td>Reject</td><td>Required to reject</td><td>Your own attendance (Withdraw instead)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title"></aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+var KINDS={
+ slip:{tab:'Deposit slips',one:'Deposit slip',ok:'Verify and issue receipt',no:'Not accepted…',noBtn:'Not accepted',noLabel:'Reason (the parent sees it)',noHint:'The parent receives the reason by WhatsApp or SMS. Do not include a phone number.',okToast:'Verified: receipt R-2026-04813 for {a}.',noToast:'Slip not accepted. The parent is told why.'},
+ handover:{tab:'Handovers',one:'Cash handover',ok:'Confirm count',okToast:'Handover confirmed. The cash is in the office’s custody.'},
+ expense:{tab:'Expenses',one:'Expense',ok:'Approve',no:'Reject…',noBtn:'Reject',noHint:'The recorder is told it was rejected. A rejected expense cannot be changed.',okToast:'Expense approved.',noToast:'Expense rejected.'},
+ concession:{tab:'Concessions',one:'Concession',ok:'Approve',no:'Reject…',noBtn:'Reject',noHint:'The office is told. Charges stay as they are.',okToast:'Approved. It applies to charges raised from now on.',noToast:'Concession rejected.'},
+ leave:{tab:'Leave',one:'Staff leave',ok:'Approve',no:'Reject…',noBtn:'Reject',noHint:'The staff member is told. The reason is recorded.',okToast:'Leave approved.',noToast:'Leave rejected.'},
+ sheet:{tab:'Result sheets',one:'Result sheet',ok:'Approve and publish',no:'Return…',noBtn:'Return sheet',noHint:'The class teacher sees your reason; the section’s tests unlock for changes.',okToast:'Sheet approved. Results published; families are being told.',noToast:'Sheet returned to the class teacher.'},
+ correction:{tab:'Corrections',one:'Mark correction',ok:'Approve',no:'Reject…',noBtn:'Reject',noHint:'The teacher sees your reason; the mark stays as it was.',okToast:'Approved. The revised result is published and the family is told.',noToast:'Correction rejected. The mark stays as it was.'},
+ document:{tab:'Documents',one:'Document',ok:'Verify',no:'Reject…',noBtn:'Reject',noHint:'Recorded on the document. The office asks the family for a new copy.',okToast:'Document verified.',noToast:'Document rejected.'},
+ dispute:{tab:'Disputes',one:'Attendance dispute',ok:'Approve',no:'Reject…',noBtn:'Reject',noHint:'The mark stays as it is. Your reason is shown to them.',okToast:'Dispute approved.',noToast:'Dispute rejected.'}
+};
+var ORDER=['slip','handover','expense','concession','leave','sheet','correction','document','dispute'];
+// m = minutes waiting (sort key, oldest first)
+var R=[
+ {k:'slip',t:'Usman Ghani · 9-B',d:'Bank transfer, from Abdul Ghani · ref MZN-55102',by:'Abdul Ghani',w:'5 days',m:7200,a:'Rs 15,300',b:[['warning','Possible duplicate']]},
+ {k:'concession',t:'Fatima Noor · 9-A',d:'50% on Tuition from Nov 2026 · father passed away in September',by:'Kashif Mehmood',w:'4 days',m:5900,a:'50%'},
+ {k:'leave',t:'Mr Faisal Nawaz · Sick',d:'Fri 30 Oct · 1 working day',by:'Faisal Nawaz',w:'4 days',m:5800,a:''},
+ {k:'slip',t:'Hamza Iqbal · 9-A',d:'Easypaisa, from Javed Iqbal · ref 7741 0092',by:'Javed Iqbal',w:'3 days',m:4400,a:'Rs 8,800'},
+ {k:'dispute',t:'Sadia Rehman · 28 Oct',d:'Late → Present · marked by the device',by:'You',w:'3 days',m:4300,a:'',own:'dispute',b:[['','Your own']]},
+ {k:'slip',id:'areeba',t:'Areeba Siddiqui · 7-B',d:'JazzCash, from Nadia Siddiqui · ref 0034 8812 7710',by:'Nadia Siddiqui',w:'2 days',m:2900,a:'Rs 6,200'},
+ {k:'slip',t:'Laiba Arshad · 9-B',d:'JazzCash, from Arshad Mehmood · ref 0035 1190 2204',by:'Arshad Mehmood',w:'2 days',m:2850,a:'Rs 4,800'},
+ {k:'document',t:'Inaya Chaudhry · 1-B',d:'Previous school leaving certificate',by:'You',w:'2 days',m:2800,a:'',own:'document',b:[['','Your upload']]},
+ {k:'document',t:'Hamza Tariq · 3-A',d:'B-Form',by:'Kashif Mehmood',w:'2 days',m:2790,a:''},
+ {k:'document',t:'Hamza Tariq · 3-A',d:'Photo',by:'Kashif Mehmood',w:'2 days',m:2780,a:''},
+ {k:'slip',t:'Zain ul Abideen · 9-B',d:'Bank transfer, from Tariq Mahmood · ref HBL-88213',by:'Tariq Mahmood',w:'2 days',m:2700,a:'Rs 8,800'},
+ {k:'expense',t:'No. 214 · Repairs',d:'Generator service and new battery · paid to Ali Electric Works',by:'Kashif Mehmood',w:'1 day',m:1700,a:'Rs 18,500'},
+ {k:'sheet',id:'sheet9a',t:'Class 9 A · Mid-term',d:'32 students · tests 20%, exam 80%, pass at 40%',by:'Ms Hina Javed',w:'1 day',m:1650,a:''},
+ {k:'sheet',t:'Class 6 C · Mid-term',d:'31 students · a contributor is a guardian of a student on it',by:'Ms Rabia Anwar',w:'1 day',m:1600,a:'',b:[['critical','Own child']]},
+ {k:'correction',t:'Muhammad Hassan · 9-A',d:'Mathematics, Mid-term exam: 52 / 75 → 58 / 75',by:'Ms Hina Javed',w:'1 day',m:1550,a:''},
+ {k:'slip',t:'Sana Javed · 6-C',d:'JazzCash, from Javed Akhtar · ref 0036 4471 9013',by:'Javed Akhtar',w:'1 day',m:1500,a:'Rs 5,400'},
+ {k:'document',t:'Saad Rafiq · 9-A',d:'Guardian CNIC',by:'Kashif Mehmood',w:'1 day',m:1450,a:''},
+ {k:'slip',t:'Moiz Farooq · 4-A',d:'Easypaisa, from Umar Farooq · ref 7790 3315',by:'Umar Farooq',w:'1 day',m:1400,a:'Rs 4,950'},
+ {k:'leave',t:'Ms Hina Javed · Casual',d:'Mon 2 Nov – Wed 4 Nov · 3 working days · class teacher of 9 A',by:'Hina Javed',w:'20 hours',m:1200,a:'',b:[['attention','Needs cover']]},
+ {k:'slip',t:'Rida Kamran · 8-A',d:'Bank transfer, from Kamran Ali · ref UBL-40917',by:'Kamran Ali',w:'20 hours',m:1190,a:'Rs 12,000'},
+ {k:'slip',t:'Haris Qureshi · 3-B',d:'JazzCash, from Adeel Qureshi · ref 0037 2208 6650',by:'Adeel Qureshi',w:'9 hours',m:540,a:'Rs 3,900'},
+ {k:'concession',t:'Ayan Sheikh · 2-A',d:'Rs 1,000 per charge on Tuition from Nov 2026 · third child at the school',by:'Kashif Mehmood',w:'6 hours',m:360,a:'Rs 1,000'},
+ {k:'slip',t:'Eman Zahid · 5-A',d:'Easypaisa, from Zahid Hussain · ref 7802 1147',by:'Zahid Hussain',w:'5 hours',m:300,a:'Rs 5,200'},
+ {k:'handover',t:'Kashif Mehmood',d:'14 payments, handed over 31 Oct, 13:10',by:'Kashif Mehmood',w:'3 hours',m:190,a:'Rs 86,450'},
+ {k:'slip',t:'Talha Nadeem · 10-A',d:'Bank transfer, from Nadeem Akhtar · ref MCB-11873',by:'Nadeem Akhtar',w:'3 hours',m:180,a:'Rs 9,600'},
+ {k:'leave',t:'Ms Rabia Anwar · Casual',d:'Mon 9 Nov – Tue 10 Nov · 2 working days',by:'Rabia Anwar',w:'2 hours',m:120,a:''},
+ {k:'slip',t:'Omer Saleem · 7-A',d:'JazzCash, from Saleem Raza · ref 0038 9120 4471',by:'Saleem Raza',w:'40 min',m:40,a:'Rs 6,200'}
+];
+R.sort(function(x,y){return y.m-x.m});
+var filter='all',openIdx=-1,PAGE=25;
+var $=function(id){return document.getElementById(id)};
+function live(){return R.filter(function(r){return !r.done&&(filter==='all'||r.k===filter)})}
+function count(k){return R.filter(function(r){return !r.done&&(k==='all'||r.k===k)}).length}
+function badges(r){return (r.b||[]).map(function(b){return '<span class="badge '+b[0]+'">'+(b[0]==='critical'||b[0]==='warning'?'<span class="pip"></span>':'')+b[1]+'</span>'}).join('')}
+function renderTabs(){
+  var h='<button class="tab'+(filter==='all'?' on':'')+'" role="tab" aria-selected="'+(filter==='all')+'" data-f="all">All <span class="n">'+count('all')+'</span></button>';
+  ORDER.forEach(function(k){var c=count(k);h+='<button class="tab'+(filter===k?' on':'')+'" role="tab" aria-selected="'+(filter===k)+'" data-f="'+k+'">'+KINDS[k].tab+(c?' <span class="n">'+c+'</span>':'')+'</button>'});
+  $('tabs').innerHTML=h;$('nav-count').textContent=count('all');
+  $('tabs').querySelectorAll('.tab').forEach(function(t){t.onclick=function(){filter=t.getAttribute('data-f');closeSheet();render()}});
+}
+function render(){
+  renderTabs();
+  var all=filter==='all';
+  $('thead').innerHTML='<th>Request</th>'+(all?'<th>Type</th>':'')+'<th>Details</th><th>Asked by</th><th class="r">Waiting</th><th class="r">Amount</th>';
+  var L=live(),shown=L.slice(0,PAGE),h='';
+  if(!L.length){h='<tr><td colspan="6" style="height:120px;text-align:center"><div class="strong">✓ All caught up</div><div class="muted">Nothing here is waiting for your decision.</div></td></tr>';}
+  shown.forEach(function(r){var i=R.indexOf(r);
+    h+='<tr data-i="'+i+'" tabindex="0" class="'+(i===openIdx?'open':'')+'"><td class="name">'+r.t+badges(r)+'</td>'+(all?'<td class="muted">'+KINDS[r.k].one+'</td>':'')+
+      '<td class="muted trunc">'+r.d+'</td><td>'+r.by+'</td><td class="r num muted">'+r.w+'</td><td class="r num">'+(r.a||'<span class="muted">—</span>')+'</td></tr>';});
+  $('rows').innerHTML=h;
+  $('foot').textContent=L.length>PAGE?('1–'+PAGE+' of '+L.length+' · oldest first'):(L.length+' waiting · oldest first');
+  $('rows').querySelectorAll('tr[data-i]').forEach(function(tr){tr.onclick=function(){openSheet(+tr.getAttribute('data-i'))};tr.onkeydown=function(e){if(e.key==='Enter')openSheet(+tr.getAttribute('data-i'))}});
+}
+function kv(rows){return '<div class="kvl">'+rows.map(function(x){return '<span class="k">'+x[0]+'</span><span>'+x[1]+'</span>'}).join('')+'</div>'}
+function body(r){
+  var K=KINDS[r.k];
+  if(r.id==='areeba') return ''+
+   '<div class="sh-sec">'+kv([['Child','<a href="student.html">Areeba Siddiqui</a> · 7-B'],['Paid by','JazzCash'],['Paid on (parent)','29 Oct 2026'],['Reference','0034 8812 7710'],['Sent by','Nadia Siddiqui (mother), 29 Oct 2026, 18:42'],['Note','“October fee”']])+'</div>'+
+   '<div class="sh-sec"><h3>Slip <a class="link" style="font-weight:450">Open full size</a></h3>'+
+     '<div class="slip-img" role="img" aria-label="Photo of the deposit slip: JazzCash receipt for Rs 6,200 on 29 Oct 2026, reference 0034 8812 7710"><div class="slip-paper"><b>JazzCash</b>Transaction successful<br>Amount: Rs 6,200<br>TID: 0034 8812 7710<br>29-10-2026 18:31<br>To: Green Valley School<br>A/C: ●●●● 4417</div></div>'+
+     '<div class="help" style="margin-top:6px">Photo, 184 KB. Loaded when the sheet opens.</div></div>'+
+   '<div class="sh-sec"><h3>Family dues</h3><table class="mini"><tr><td><div class="medium">Areeba Siddiqui · 7-B · 2026-27</div><div class="muted" style="font-size:12px">Tuition Oct Rs 5,400 · Computer lab Oct Rs 800</div></td><td class="r num medium">Owes Rs 6,200</td></tr></table></div>'+
+   '<div class="sh-sec"><h3>Decision</h3><div class="grid2"><div class="f"><label for="amt">Amount on the slip (Rs)</label><input class="fi" id="amt" inputmode="numeric" value="6200"></div><div class="f"><label for="pdt">Paid on (as the slip shows)</label><input class="fi" id="pdt" value="29 Oct 2026"></div></div>'+
+     '<div class="f" style="margin-top:12px"><label for="vr">Reason (optional)</label><input class="fi" id="vr" placeholder="Why the amount or the date differs"><span class="help muted">Required if you lower the amount or change the date; the parent sees it.</span></div></div>';
+  if(r.id==='sheet9a') return ''+
+   '<div class="sh-sec">'+kv([['Section','Class 9 A · Mid-term · 2026-27'],['Submitted','30 Oct 2026, 14:20 by Ms Hina Javed (class teacher)'],['Version','1'],['Composition','Tests 20%, exam 80%, pass at 40% per subject']])+'</div>'+
+   '<div class="sh-sec"><h3>Summary <a class="link" style="font-weight:450">Open the full sheet</a></h3><div class="card sum-strip" style="box-shadow:0 0 0 1px #E3E3E3"><div><div class="k">Students</div><div class="v">32</div></div><div><div class="k">Passed</div><div class="v">29</div></div><div><div class="k">Not passed</div><div class="v">3</div></div><div><div class="k">Marks missing</div><div class="v">0</div></div></div></div>'+
+   '<div class="sh-sec"><h3>Not passed</h3><table class="mini"><tr><td>Bilal Ahmed</td><td class="muted">Mathematics, Physics</td><td class="r num">36.2%</td><td class="r"><span class="badge critical"><span class="pip"></span>F</span></td></tr><tr><td>Moiz Farooq</td><td class="muted">Chemistry</td><td class="r num">41.0%</td><td class="r"><span class="badge critical"><span class="pip"></span>Fail in 1</span></td></tr><tr><td>Usman Ghani</td><td class="muted">English</td><td class="r num">44.5%</td><td class="r"><span class="badge critical"><span class="pip"></span>Fail in 1</span></td></tr></table></div>'+
+   '<div class="sh-sec"><div class="banner info"><span data-i="info"></span><div class="bbody">Approving also publishes. The guardians of 32 students are told by WhatsApp, the app, or SMS where the allow list includes results.</div></div></div>';
+  if(r.own==='dispute') return ''+
+   '<div class="sh-sec"><div class="banner info"><span data-i="info"></span><div class="bbody"><div class="bhead">This is your own attendance</div>Nobody decides a dispute about themselves, the principal included. Another member of staff with staff attendance rights decides it.</div></div></div>'+
+   '<div class="sh-sec">'+kv([['It says','<span class="badge warning"><span class="pip half"></span>Late</span> · first punch 08:22, marked by the device'],['Asks for','<span class="badge success"><span class="pip full"></span>Present</span>'],['Reason','“The device was offline until 08:20. I arrived at 07:50; the gate register shows it.”'],['Raised','28 Oct 2026, 09:05']])+'</div>';
+  if(r.own==='document') return ''+
+   '<div class="sh-sec"><div class="banner info"><span data-i="info"></span><div class="bbody"><div class="bhead">You uploaded this</div>Another member of staff checks it, so one person never both uploads and verifies.</div></div></div>'+
+   '<div class="sh-sec">'+kv([['Student','Inaya Chaudhry · 1-B'],['Document','Previous school leaving certificate'],['Uploaded','29 Oct 2026, 11:40 by you']])+'</div>';
+  return '<div class="sh-sec">'+kv([['Type',K.one],['Request',r.t+' '+badges(r)],['Details',r.d],['Asked by',r.by],['Waiting',r.w]].concat(r.a?[['Amount',r.a]]:[]))+'</div>'+
+   '<div class="sh-sec"><h3>Evidence</h3><div class="muted">The evidence for this kind (receipt, leave balance and cover, marks, document image) shows here, as in the deposit slip example.</div></div>';
+}
+function foot(r){
+  var K=KINDS[r.k];
+  if(r.own==='dispute') return '<div class="sh-foot"><span class="left">A colleague decides this.</span><button class="btn" data-act="withdraw">Withdraw dispute</button></div>';
+  if(r.own) return '<div class="sh-foot"><span class="left">Another member of staff checks this.</span><button class="btn" data-act="close">Close</button></div>';
+  return '<div class="sh-foot">'+(K.no?'<button class="btn" data-act="no">'+K.no+'</button>':'')+'<button class="btn primary" data-act="ok">'+K.ok+'</button></div>';
+}
+function reasonPanel(r){
+  var K=KINDS[r.k];
+  return '<div class="reason"><label class="rt" for="rsn">'+(K.noLabel||'Reason')+'</label><span class="help muted">'+K.noHint+'</span>'+
+   '<textarea class="fi" id="rsn" maxlength="500" placeholder="Say why"></textarea><span class="help muted" id="rc">At least 3 characters (0 so far).</span>'+
+   '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px"><button class="btn" data-act="cancel">Cancel</button><button class="btn critical" data-act="confirm-no" disabled>'+K.noBtn+'</button></div></div>';
+}
+function openSheet(i){
+  openIdx=i;var r=R[i],L=live(),pos=L.indexOf(r),K=KINDS[r.k];
+  $('sheet').innerHTML='<div class="sh-head"><div><div class="kick">'+K.one+' · '+(pos+1)+' of '+L.length+(filter==='all'?' waiting':' in '+K.tab)+'</div><div class="title" id="sh-title">'+r.t+(r.a&&r.k!=='concession'?' · '+r.a:'')+' '+badges(r)+'</div></div>'+
+    '<div class="tools"><span class="pager"><button class="btn" data-act="prev" aria-label="Previous request (K)"><span data-i="chevleft"></span></button><button class="btn" data-act="next" aria-label="Next request (J)"><span data-i="chevright"></span></button></span>'+
+    '<button class="btn tertiary icon" data-act="close" aria-label="Close (Esc)"><span data-i="x"></span></button></div></div>'+
+    '<div class="sh-body">'+body(r)+'</div><div id="sh-foot">'+foot(r)+'</div>';
+  document.querySelectorAll('#sheet [data-i]').forEach(function(el){el.innerHTML=window.ASMS_ICON(el.getAttribute('data-i'));el.classList.add('ic')});
+  document.body.classList.add('sheet-open');render();
+}
+function closeSheet(){openIdx=-1;document.body.classList.remove('sheet-open');}
+function step(d){var L=live(),p=L.indexOf(R[openIdx]);var n=L[p+d];if(n)openSheet(R.indexOf(n));}
+function toast(t){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('show')},2800);}
+function decide(msg){var r=R[openIdx],L=live(),p=L.indexOf(r);r.done=1;toast(msg.replace('{a}',r.a));var next=live()[p];if(next)openSheet(R.indexOf(next));else{closeSheet();render();}}
+$('sheet').addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act'),r=R[openIdx],K=KINDS[r.k];
+  if(a==='close')closeSheet(),render();else if(a==='prev')step(-1);else if(a==='next')step(1);
+  else if(a==='ok')decide(K.okToast);
+  else if(a==='withdraw')decide('Dispute withdrawn.');
+  else if(a==='no'){$('sh-foot').innerHTML=reasonPanel(r);var t=$('rsn');t.focus();t.oninput=function(){var n=t.value.trim().length;$('rc').textContent=n<3?'At least 3 characters ('+n+' so far).':n+' of 500 characters.';$('sheet').querySelector('[data-act="confirm-no"]').disabled=n<3;};}
+  else if(a==='cancel')$('sh-foot').innerHTML=foot(r);
+  else if(a==='confirm-no')decide(K.noToast);
+});
+$('scrim').onclick=function(){closeSheet();render()};
+document.addEventListener('keydown',function(e){if(openIdx<0||/TEXTAREA|INPUT/.test(e.target.tagName))return;if(e.key==='Escape'){closeSheet();render()}else if(e.key==='j')step(1);else if(e.key==='k')step(-1);});
+document.addEventListener('DOMContentLoaded',function(){render();var a=R.filter(function(r){return r.id==='areeba'})[0];if(location.hash!=='#closed')openSheet(R.indexOf(a));});
+})();
+</script>
+</body>
+</html>

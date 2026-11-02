@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Al-Noor Model School · Schools · ASMS Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="asms-polaris.css">
+<script src="asms.js"></script>
+<style>
+.brand .pf{font-size:11px;font-weight:550;line-height:18px;color:#E3E3E3;background:#303030;border:.66px solid #616161;border-radius:6px;padding:0 6px;letter-spacing:0}
+.side h3{font-size:13px;font-weight:650;margin:0}
+.side .sub-h{font-size:13px;font-weight:650;margin:16px 0 4px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.fields .full{grid-column:1/-1}
+.field .hint{font-size:12px;color:var(--p-color-text-secondary)}
+.field label{font-weight:550}
+.ro{height:32px;display:flex;align-items:center;gap:8px;color:var(--p-color-text-secondary)}
+.input input{all:unset;flex:1;font-size:14px;color:var(--p-color-text)}
+.card-desc{color:var(--p-color-text-secondary);margin:-8px 0 12px;font-size:13px}
+.pbanner.critical .bh{background:#C70A24;color:#FFFBFB}.pbanner.critical .bh .ic{color:#FFFBFB}
+.pbanner .bh .tagline{font-weight:450;font-size:12px;margin-left:6px;opacity:.85}
+.inv td.r,.inv th.r{text-align:right}
+table.it.inv tbody tr{cursor:default}
+.code{color:var(--p-color-text-secondary)}
+.csb{display:none}
+body.dirty .topbar{display:none}
+body.dirty .csb{display:grid}
+/* Mockup-only markers */
+.napi-tag{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;border:1px dashed #B5B5B5;font-size:10.5px;font-weight:550;color:#8A8A8A;margin-left:6px;letter-spacing:.1px;vertical-align:middle;background:#fff}
+.napi{color:#8A8A8A}
+.napi .badge,.napi .tl-dot i{opacity:.55}
+.mock{margin-top:32px;border:1px dashed #B5B5B5;border-radius:12px;padding:16px 20px;background:#FAFAFA;font-size:13px}
+.mock h2{font-size:13px;font-weight:650;margin:0 0 8px}
+.mock h4{font-size:12px;font-weight:550;color:var(--p-color-text-secondary);margin:20px 0 8px;text-transform:none}
+.mock ul{margin:0 0 12px;padding-left:18px}.mock li{margin:3px 0}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mini .card + .card{margin-top:0}
+.sk{display:block;height:10px;border-radius:4px;background:#E3E3E3;margin:10px 0}
+.empty{padding:40px 16px;text-align:center}
+.empty h3{font-size:14px;font-weight:650;margin:0 0 4px}
+.empty p{margin:0 0 16px;color:var(--p-color-text-secondary);font-size:14px}
+.devtag{display:inline-flex;height:18px;align-items:center;padding:0 6px;border-radius:6px;background:rgba(0,0,0,.08);font-size:11px;font-weight:550;margin-left:8px}
+/* Responsive proposal */
+@media (max-width:1100px){.layout{grid-template-columns:1fr}.topbar{grid-template-columns:auto 1fr auto}.topbar .tb-user .em{display:none}.mini{grid-template-columns:1fr}}
+@media (max-width:860px){.frame{grid-template-columns:1fr}.nav{display:none}.main{padding:16px 12px 48px}.fields{grid-template-columns:1fr}.ph{flex-wrap:wrap}.ph .actions{margin-left:0;flex-wrap:wrap}.sum-strip{grid-template-columns:1fr 1fr}.sum-strip > div:nth-child(3){border-left:0;border-top:1px solid var(--p-color-border-secondary)}.sum-strip > div:nth-child(4){border-top:1px solid var(--p-color-border-secondary)}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span data-mark></span><span class="word">asms</span><span class="pf">Platform</span></div>
+  <div class="search"><span data-i="search"></span><span class="sph">Search schools by name or short code</span><span class="kbd"><b>⌘</b><b>K</b></span></div>
+  <div class="tb-right"><span class="tb-user"><span class="avatar" style="background:#4A4A4A">SM</span><span class="em">sana@asms.pk</span></span></div>
+</header>
+<!-- Contextual save bar: replaces the top bar while School details or Messaging has unsaved edits -->
+<div class="csb">
+  <div class="brand"><span data-mark></span><span class="word">asms</span><span class="pf">Platform</span></div>
+  <div class="msg"><span data-i="alert"></span>Unsaved changes<span class="acts"><span class="btn dark" id="discard">Discard</span><span class="btn light">Save</span></span></div>
+  <div></div>
+</div>
+<div class="frame">
+  <nav class="nav">
+    <a class="on" href="platform-schools.html"><span class="ic"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M9.6 2.35a.8.8 0 0 1 .8 0l6.85 3.95a.8.8 0 0 1 .4.7V7.6a.4.4 0 0 1-.4.4H2.75a.4.4 0 0 1-.4-.4V7a.8.8 0 0 1 .4-.7z"/><rect x="3.5" y="9" width="2.5" height="6.25" rx=".5"/><rect x="8.75" y="9" width="2.5" height="6.25" rx=".5"/><rect x="14" y="9" width="2.5" height="6.25" rx=".5"/><rect x="2.35" y="16" width="15.3" height="1.75" rx=".6"/></svg></span>Schools<span class="count">143</span></a>
+    <a href="#"><span data-i="messages"></span>Delivery health<span class="count">2</span></a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 20 20" aria-hidden="true"><defs><mask id="mtag" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20"><path fill="#fff" d="M3 4a1 1 0 0 1 1-1h4.6a1 1 0 0 1 .7.3l7.4 7.4a1.25 1.25 0 0 1 0 1.77l-4.23 4.23a1.25 1.25 0 0 1-1.77 0L3.3 9.3A1 1 0 0 1 3 8.6z"/><circle cx="6.9" cy="6.9" r="1.35" fill="#000"/></mask></defs><rect width="20" height="20" fill="currentColor" mask="url(#mtag)"/></svg></span>Plans</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 20 20" aria-hidden="true"><defs><mask id="mrc" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20"><path fill="#fff" d="M5 2.5h10a.75.75 0 0 1 .75.75V17.5l-2.25-1.4-1.75 1.4L10 16.1l-1.75 1.4-1.75-1.4-2.25 1.4V3.25A.75.75 0 0 1 5 2.5z"/><path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h3" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></mask></defs><rect width="20" height="20" fill="currentColor" mask="url(#mrc)"/></svg></span>Invoices</a>
+    <a href="#"><span class="ic"><svg viewBox="0 0 20 20" aria-hidden="true"><defs><mask id="mlb" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20"><circle cx="10" cy="10" r="7.25" fill="#fff"/><circle cx="10" cy="10" r="3" fill="#000"/><path d="M5.2 5.2l2.2 2.2M14.8 5.2l-2.2 2.2M5.2 14.8l2.2-2.2M14.8 14.8l-2.2-2.2" stroke="#000" stroke-width="1.4"/></mask></defs><rect width="20" height="20" fill="currentColor" mask="url(#mlb)"/></svg></span>Support access<span class="count">1</span></a>
+    <div class="spacer"></div>
+    <a href="#"><span data-i="settings"></span>Platform settings</a>
+  </nav>
+  <main class="main">
+    <div class="page">
+      <div class="ph">
+        <a class="back" href="platform-schools.html" aria-label="Back to schools"><span data-i="back"></span></a>
+        <div class="title-wrap">
+          <h1>Al-Noor Model School</h1>
+          <span class="badge success"><span class="pip full"></span>Active</span>
+          <span class="badge">Small plan</span>
+        </div>
+        <div class="actions">
+          <span class="btn"><span data-i="eye"></span>Open support access</span>
+          <span class="btn">Issue principal login</span>
+          <span style="position:relative">
+            <span class="btn" data-pop="statusMenu">Change status <span data-i="chevdown"></span></span>
+            <div class="popover" id="statusMenu" style="right:0;top:34px">
+              <div class="item">Suspend<span class="meta">asks for a reason</span></div>
+              <div class="sep"></div>
+              <div class="item" style="color:#8E0B21">Terminate<span class="meta">final; asks twice</span></div>
+            </div>
+          </span>
+          <span class="btn primary">Record payment</span>
+        </div>
+      </div>
+
+      <div class="layout">
+        <div class="primary">
+          <div class="pbanner warning" style="background:#fff">
+            <div class="bh"><span data-i="alert"></span>Invoice INV-2026-00043 is overdue</div>
+            <div class="bb">Rs 8,000 for October 2026 was due on 10 Oct. If it stays unpaid past the 15-day grace, the school becomes eligible for suspension. Suspending is always your decision; nothing happens on its own.</div>
+          </div>
+
+          <div class="card sum-strip">
+            <div><div class="k">Plan</div><div class="v">Small · Rs 8,000 a month</div></div>
+            <div><div class="k">Students on the roll</div><div class="v">214</div><div class="k" style="margin-top:2px">Counted 21 Oct</div></div>
+            <div><div class="k">Monthly SMS limit</div><div class="v">500</div><div class="k" style="margin-top:2px">The plan’s allowance</div></div>
+            <div class="napi"><div class="k">SMS used this month<span class="napi-tag">needs API</span></div><div class="v">120</div><div class="k" style="margin-top:2px">380 left</div></div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head"><h2>School details</h2></div>
+            <div class="fields">
+              <div class="field full"><label>School name</label><div class="input"><input data-dirty value="Al-Noor Model School"></div></div>
+              <div class="field"><label>Short code</label><div class="ro"><span>alnoor</span><span class="hint">· cannot be changed</span></div></div>
+              <div class="field"><label>Time zone</label><div class="input"><span class="val">Asia/Karachi</span><span data-i="selector"></span></div></div>
+            </div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head"><h2>Messaging</h2><a class="link" href="#">Delivery health</a></div>
+            <p class="card-desc">The school sees its SMS limit but cannot change it. A new limit applies to the next SMS.</p>
+            <div class="fields">
+              <div class="field"><label>Monthly SMS limit</label><div class="input"><input data-dirty value="500" inputmode="numeric"><span class="suffix">parts a month</span></div><span class="hint">0 to 100,000. Follows the plan unless you change it here.</span></div>
+              <div class="field"><label>SMS provider</label><div class="input"><span class="val">Platform default (now Sendpk)</span><span data-i="selector"></span></div></div>
+              <div class="field full"><label>WhatsApp provider</label><div class="input"><span class="val">Platform default (now WAHA, QR pairing)</span><span data-i="selector"></span></div><span class="hint">Decides how the school connects a new number. A number already connected keeps working.</span></div>
+              <div class="field full napi"><label style="color:#8A8A8A">WhatsApp number<span class="napi-tag">needs a by-school read</span></label><div class="ro"><span class="badge success"><span class="pip full"></span>Connected</span><span>last healthy today 08:12</span></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-section">
+              <div class="card-head"><h2>Billing</h2><a class="link">Pin to a plan</a></div>
+              <div class="line-row" style="padding:0"><span>Small plan <span class="badge" style="margin-left:6px">From count</span></span><span class="muted">since 1 Apr 2026</span></div>
+              <p class="muted" style="margin:4px 0 0">Billed each month on the plan whose band holds the school’s student count, unless pinned.</p>
+            </div>
+            <table class="it inv">
+              <thead><tr><th>Invoice</th><th>Month</th><th class="r">Students</th><th class="r">Amount</th><th>Due</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td class="num">INV-2026-00043</td><td>October 2026</td><td class="r num">214</td><td class="r num">Rs 8,000</td><td class="num">10 Oct 2026</td><td><span class="badge critical"><span class="pip"></span>Overdue</span></td></tr>
+                <tr><td class="num">INV-2026-00026</td><td>September 2026</td><td class="r num">209</td><td class="r num">Rs 8,000</td><td class="num">10 Sep 2026</td><td><span class="badge"><span class="pip full"></span>Paid</span></td></tr>
+                <tr><td class="num">INV-2026-00017</td><td>August 2026</td><td class="r num">206</td><td class="r num">Rs 8,000</td><td class="num">10 Aug 2026</td><td><span class="badge"><span class="pip full"></span>Paid</span></td></tr>
+                <tr><td class="num">INV-2026-00011</td><td>July 2026</td><td class="r num">204</td><td class="r num">Rs 8,000</td><td class="num">10 Jul 2026</td><td><span class="badge"><span class="pip full"></span>Paid</span></td></tr>
+                <tr><td class="num">INV-2026-00006</td><td>June 2026</td><td class="r num">201</td><td class="r num">Rs 8,000</td><td class="num">10 Jun 2026</td><td><span class="badge">Void</span></td></tr>
+                <tr><td class="num">INV-2026-00007</td><td>June 2026</td><td class="r num">198</td><td class="r num">Rs 8,000</td><td class="num">10 Jun 2026</td><td><span class="badge"><span class="pip full"></span>Paid</span></td></tr>
+              </tbody>
+            </table>
+            <div class="it-foot" style="justify-content:space-between"><span>Last 12 invoices, newest first</span><a class="link" href="#">All invoices for this school</a></div>
+          </div>
+
+          <div class="napi">
+            <div style="display:flex;align-items:center;margin:4px 0 4px"><h2 style="font-size:14px;margin:0;font-weight:650;color:#8A8A8A">Timeline</h2><span class="napi-tag">needs API (rows exist in platform_audit_log)</span></div>
+            <div class="timeline">
+              <div class="tl-date">12 October</div>
+              <div class="tl-item"><span class="tl-dot"><i></i></span><div class="tl-body"><span class="t">Support access closed by sana@asms.pk · read 14 records</span><span class="time">13:05</span></div></div>
+              <div class="tl-item"><span class="tl-dot"><i></i></span><div class="tl-body"><span class="t">Support access opened by sana@asms.pk · ticket SUP-1182 · “Fee receipt numbers skipped after 214”</span><span class="time">11:40</span></div></div>
+              <div class="tl-date">1 April</div>
+              <div class="tl-item"><span class="tl-dot"><i></i></span><div class="tl-body"><span class="t">Plan set to Small from the student count (198)</span><span class="time">02:00</span></div></div>
+              <div class="tl-date">15 March</div>
+              <div class="tl-item"><span class="tl-dot"><i></i></span><div class="tl-body"><span class="t">Status changed from Trial to Active by bilal@asms.pk · “Contract signed”</span><span class="time">16:22</span></div></div>
+              <div class="tl-item"><span class="tl-dot"><i></i></span><div class="tl-body"><span class="t">Principal login issued to Mrs Saima Akhtar by bilal@asms.pk</span><span class="time">10:05</span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="card card-pad">
+            <div class="card-head" style="margin-bottom:8px"><h3>Record</h3></div>
+            <div class="line-row"><span class="muted">Status</span><span class="badge success"><span class="pip full"></span>Active</span></div>
+            <div class="line-row"><span class="muted">Short code</span><span>alnoor</span></div>
+            <div class="line-row"><span class="muted">Time zone</span><span>Asia/Karachi</span></div>
+            <div class="line-row"><span class="muted">Created</span><span class="num">3 Mar 2026, 11:20</span></div>
+            <div class="line-row"><span class="muted">Last updated</span><span class="num">21 Oct 2026, 09:02</span></div>
+          </div>
+
+          <div class="card card-pad">
+            <div class="card-head" style="margin-bottom:8px"><h3>Support access</h3><a class="link" href="#">All sessions</a></div>
+            <div>No access open.</div>
+            <div class="muted" style="margin-top:4px">Last opened 12 Oct by sana@asms.pk for ticket SUP-1182. Ended by its holder.</div>
+          </div>
+
+          <div class="card card-pad napi">
+            <div class="card-head" style="margin-bottom:8px"><h3 style="color:#8A8A8A">Principal</h3><span class="napi-tag">needs API</span></div>
+            <div>Mrs Saima Akhtar</div>
+            <div>0300 1234567</div>
+            <div style="margin-top:4px">Password changed · email on file</div>
+          </div>
+
+          <div class="card card-pad napi">
+            <div class="card-head" style="margin-bottom:8px"><h3 style="color:#8A8A8A">School contact</h3><span class="napi-tag">needs API</span></div>
+            <div>Faisalabad</div>
+            <div>041 2601 455</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="mock" aria-label="Mockup notes">
+        <h2>Mockup notes (not part of the screen)</h2>
+        <ul>
+          <li>Type in <b>School name</b> or <b>Monthly SMS limit</b> to see the contextual save bar replace the top bar (one Save for both cards, instead of today’s two “Save” and “Discard” pairs).</li>
+          <li><b>Record payment</b> is the page’s one primary button and shows only while an invoice is issued and unpaid. It opens the existing record-payment dialog from Invoices. With nothing due, the page has no primary button.</li>
+          <li><b>Change status</b> offers only the legal moves (Active: Suspend, Terminate). Suspend keeps today’s “Also set the SMS allowance to 0” checkbox; Terminate keeps its second, final confirmation.</li>
+          <li>The overdue banner uses data the page already loads (the invoice’s due date and status). It does not count the grace days left: the API stamps eligibility but does not return the date it will fall.</li>
+        </ul>
+
+        <h4>Other states</h4>
+        <div class="mini">
+          <div class="card card-pad">
+            <div class="card-head"><h2>Terminated school</h2></div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b style="font-size:16px">Noor-ul-Huda School</b><span class="badge"><span class="pip full"></span>Terminated</span></div>
+            <p class="muted" style="margin:0">No header actions. Fields are read-only text, not disabled inputs. Billing shows: “Terminated 2 Sep 2026. Its data is kept until 2 Sep 2027; nothing is deleted automatically.” Record adds Terminated and Retention ends.</p>
+          </div>
+          <div class="card">
+            <div class="empty"><h3>School not found</h3><p>It may have been mistyped in the address. Find it in the school list.</p><a class="btn" href="platform-schools.html">Schools</a></div>
+          </div>
+          <div class="card card-pad">
+            <div class="card-head"><h2>Loading</h2></div>
+            <span class="sk" style="width:60%"></span><span class="sk" style="width:90%"></span><span class="sk" style="width:75%"></span><span class="sk" style="width:40%"></span>
+          </div>
+          <div class="card card-pad">
+            <div class="card-head"><h2>Billing</h2></div>
+            <div class="pbanner critical"><div class="bh"><span data-i="alert"></span>Could not load billing</div><div class="bb">The rest of the page still works. <div class="bactions"><span class="btn">Try again</span></div></div></div>
+          </div>
+        </div>
+
+        <h4>Demo data <span class="devtag">Development only</span></h4>
+        <p class="muted" style="margin:0 0 8px">Shown at the top of the main column only on a developer machine, and only for a school being filled since the API started. On any real deployment the API answers “not enabled” and nothing renders.</p>
+        <div class="stack" style="gap:8px">
+          <div class="banner info"><span data-i="info"></span><div class="bbody"><span class="bhead">Adding demo data</span> · Admitting students (12 of 60). This takes about seven minutes; you can leave this page.<div class="muted" style="margin-top:2px">The fee charges wait for the background worker. Start it in another terminal: <code>pnpm --filter @asms/api worker</code></div></div></div>
+          <div class="banner" style="background:#FEE8EB"><span data-i="alert" style="color:#E22C38"></span><div class="bbody"><span class="bhead">Demo data stopped</span> · It stopped at “Recording fee payments”: &lt;the refused route and error code&gt;. What was added before that stays. Create another school to try again.</div></div>
+          <div class="banner success"><span data-i="checkc"></span><div class="bbody"><span class="bhead">Demo data added</span> · Sign in at /login with school code <b>alnoor</b>. The demo logins are listed in docs/DEMO-DATA.md.</div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var start={};
+  document.querySelectorAll('input[data-dirty]').forEach(function(el,i){start[i]=el.value;el.addEventListener('input',function(){
+    var dirty=false;document.querySelectorAll('input[data-dirty]').forEach(function(x,j){if(x.value!==start[j])dirty=true});
+    document.body.classList.toggle('dirty',dirty);});});
+  document.getElementById('discard').addEventListener('click',function(){document.querySelectorAll('input[data-dirty]').forEach(function(x,j){x.value=start[j]});document.body.classList.remove('dirty')});
+});
+</script>
+</body>
+</html>
