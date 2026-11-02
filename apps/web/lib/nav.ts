@@ -90,7 +90,18 @@ export const schoolNav: NavItem[] = [
     icon: ListChecksIcon,
     // Phase 5 slice 40: the Documents section, for document.verify (office by default).
     // Phase 5 slice 44: the Disputes section, for attendance.staff.manage (office and principal).
-    capability: ['payment.verify', 'collection.handover.confirm', 'expense.approve', 'staff.leave.approve', 'document.verify', 'attendance.staff.manage'],
+    // Since the approved inbox (2026-11-02): result sheets and corrections (result.approve) and
+    // concessions (concession.grant) too.
+    capability: [
+      'payment.verify',
+      'collection.handover.confirm',
+      'expense.approve',
+      'staff.leave.approve',
+      'document.verify',
+      'attendance.staff.manage',
+      'result.approve',
+      'concession.grant',
+    ],
     group: 'main',
   },
   // Every signed-in person reads the messages addressed to them (contracts/slice-14.md §7).

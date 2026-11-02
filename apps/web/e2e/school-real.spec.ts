@@ -97,8 +97,9 @@ test('a new school: principal login, academic year, class and guardian', async (
   await expect(page.getByText('You are still using the default password')).toBeVisible();
 
   // ---- Academic structure: a year, then a class in it.
-  // Academic structure is the first page under Settings.
+  // Academic structure is a section of Settings (the approved settings layout, 2026-11-02).
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
+  await page.getByRole('link', { name: 'Academic structure', exact: true }).click();
   await expect(page).toHaveURL(/\/academics\/years$/);
   await page.getByRole('button', { name: 'New academic year' }).click();
   let dialog = page.getByRole('dialog');
