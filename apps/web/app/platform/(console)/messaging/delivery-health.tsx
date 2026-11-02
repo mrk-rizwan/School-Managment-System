@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
-import { FilterSelect, SearchField } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar, SearchField } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { unwrap } from '@/lib/api/client';
 import {
@@ -39,11 +39,11 @@ const WHATSAPP_LABELS: Record<WhatsAppStatus | 'none', string> = {
   none: 'No number',
 };
 const WHATSAPP_VARIANT = {
-  pending: 'outline',
-  connected: 'secondary',
-  down: 'destructive',
-  disabled: 'outline',
-  none: 'ghost',
+  pending: 'attention',
+  connected: 'success',
+  down: 'critical',
+  disabled: 'neutral',
+  none: 'neutral',
 } as const satisfies Record<WhatsAppStatus | 'none', string>;
 const WHATSAPP_FILTERS: DeliveryHealthWhatsAppFilter[] = ['connected', 'down', 'pending', 'none'];
 
@@ -120,7 +120,7 @@ export function DeliveryHealth() {
                 {row.name}
               </Link>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="font-mono">{row.shortCode}</span>
+                <span className="tabular-nums">{row.shortCode}</span>
                 {row.schoolStatus !== 'active' && <SchoolStatusBadge status={row.schoolStatus} />}
               </span>
             </span>
@@ -140,7 +140,7 @@ export function DeliveryHealth() {
                 </span>
               )}
               {w.lastErrorCode && w.status !== 'connected' && (
-                <span className="font-mono text-xs text-muted-foreground">{w.lastErrorCode}</span>
+                <span className="text-xs text-muted-foreground">{w.lastErrorCode}</span>
               )}
             </span>
           );
@@ -175,55 +175,68 @@ export function DeliveryHealth() {
 
   const filtered = Boolean(q || whatsappStatus || schoolStatus);
   return (
-    <>
+    <div className="mx-auto max-w-290">
       <PageHeader
         title="Delivery health"
         description="How each school’s messages are getting through, from the rollup. No message content or phone numbers are shown."
       />
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder="School name or short code"
-          hint={identity ? 'Search by the school’s name or short code.' : hint}
-          hintTone={identity ? 'destructive' : 'muted'}
-        />
-        <FilterSelect label="WhatsApp" value={whatsappStatus} onChange={setWhatsappStatus}>
-          <option value="">Any</option>
-          {WHATSAPP_FILTERS.map((s) => (
-            <option key={s} value={s}>
-              {WHATSAPP_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect label="School status" value={schoolStatus} onChange={setSchoolStatus}>
-          <option value="">All but terminated</option>
-          {SCHOOL_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {SCHOOL_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </FilterSelect>
-        <FilterSelect label="Sort" value={sort} onChange={setSort} className="sm:w-48">
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </FilterSelect>
-      </div>
-      <div className="overflow-x-auto">
-        <DataTable
-          columns={columns}
-          query={health}
-          getRowId={(row) => row.schoolId}
-          page={page}
-          limit={LIMIT}
-          onPageChange={setPage}
-          emptyTitle={filtered ? 'No schools match' : 'No schools yet'}
-          emptyDescription={filtered ? 'Try a different search or filter.' : 'Schools appear here once created.'}
-        />
-      </div>
-    </>
+      <DataTable
+        toolbar={
+          <IndexToolbar
+            search={
+              <SearchField
+                bar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search by school name or short code"
+                hint={identity ? 'Search by the school’s name or short code.' : hint}
+                hintTone={identity ? 'destructive' : 'muted'}
+              />
+            }
+            filters={
+              <>
+                <FilterSelect pill label="WhatsApp" value={whatsappStatus} onChange={setWhatsappStatus}>
+                  <option value="">Any</option>
+                  {WHATSAPP_FILTERS.map((s) => (
+                    <option key={s} value={s}>
+                      {WHATSAPP_LABELS[s]}
+                    </option>
+                  ))}
+                </FilterSelect>
+                <FilterSelect pill label="School status" value={schoolStatus} onChange={setSchoolStatus}>
+                  <option value="">All but terminated</option>
+                  {SCHOOL_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {SCHOOL_STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </FilterSelect>
+                {/* The × goes back to the default order. */}
+                <FilterSelect pill label="Sort" value={sort} onChange={(next) => setSort(next || 'name')}>
+                  {SORT_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </FilterSelect>
+              </>
+            }
+            filtersSet={Boolean(whatsappStatus || schoolStatus)}
+            onClearFilters={() => {
+              setWhatsappStatus('');
+              setSchoolStatus('');
+            }}
+          />
+        }
+        columns={columns}
+        query={health}
+        getRowId={(row) => row.schoolId}
+        page={page}
+        limit={LIMIT}
+        onPageChange={setPage}
+        emptyTitle={filtered ? 'No schools match' : 'No schools yet'}
+        emptyDescription={filtered ? 'Try a different search or filter.' : 'Schools appear here once created.'}
+      />
+    </div>
   );
 }

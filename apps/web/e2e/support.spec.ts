@@ -154,6 +154,8 @@ async function mockPlatform(page: Page, replies: Record<string, Reply[]> = {}) {
     if (method === 'GET' && (path === '/schools/s1/billing' || path === '/settings')) {
       return json({ status: 404, body: errorBody('NOT_FOUND', 'Not found.') });
     }
+    // The school page's development-only demo banner: off, as everywhere but a developer machine.
+    if (method === 'GET' && path === '/demo-data') return json({ status: 200, body: { enabled: false, runs: [] } });
     if (method === 'GET' && path === '/support-sessions') return json({ status: 200, body: page1([SESSION, OTHERS]) });
     if (method === 'GET' && path === '/support-sessions/ss1') return json({ status: 200, body: SESSION });
     if (method === 'GET' && path === '/support-sessions/ss1/students') return json({ status: 200, body: page1([STUDENT]) });
@@ -261,7 +263,8 @@ test('the support list: loading, error, empty and data; only the holder reads or
   await page.getByRole('button', { name: /try again/i }).click();
   await expect(page.getByText('No open support access')).toBeVisible();
   mode = 'data';
-  await page.getByLabel('Status').selectOption('');
+  // A filter pill: exact, as a set pill also has its "Clear Status" button.
+  await page.getByLabel('Status', { exact: true }).selectOption('');
   await expect(page.getByRole('link', { name: 'Green Valley School' })).toHaveAttribute('href', '/platform/support/ss1');
   // Another admin's session is listed, but neither linked nor closable.
   await expect(page.getByRole('link', { name: 'Hill Top School' })).toHaveCount(0);

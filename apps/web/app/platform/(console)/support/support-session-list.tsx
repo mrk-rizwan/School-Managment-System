@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { DataTable, RowActions, type DataTableFeatures, type RowAction } from '@/components/data-table';
-import { FilterSelect } from '@/components/list-filters';
+import { FilterSelect, IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { unwrap } from '@/lib/api/client';
 import { toastApiError } from '@/lib/api/errors';
@@ -27,9 +27,13 @@ const ENDED: Record<string, string> = { closed: 'Closed', revoked: 'Revoked by t
 
 export function SessionStatusBadge({ session }: { session: SupportSessionDto }) {
   return session.status === 'open' ? (
-    <Badge>Open until {formatDateTime(session.expiresAt)}</Badge>
+    <Badge variant="success" progress="partial">
+      Open until {formatDateTime(session.expiresAt)}
+    </Badge>
   ) : (
-    <Badge variant="secondary">{ENDED[session.endKind ?? 'expired'] ?? 'Ended'}</Badge>
+    <Badge variant="neutral" progress="complete">
+      {ENDED[session.endKind ?? 'expired'] ?? 'Ended'}
+    </Badge>
   );
 }
 
@@ -111,19 +115,23 @@ export function SupportSessionList() {
   }, [close]);
 
   return (
-    <>
+    <div className="mx-auto max-w-290">
       <PageHeader
         title="Support access"
         description="Read-only sessions on a school, opened from the school's page. Each lasts a few hours, the principals are told, and every read is in both audit logs."
       />
-      <div className="mb-4">
-        <FilterSelect<SupportSessionStatus | ''> label="Status" value={status} onChange={setStatus} className="sm:w-44">
-          <option value="open">Open</option>
-          <option value="ended">Ended</option>
-          <option value="">All</option>
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar
+            filters={
+              <FilterSelect<SupportSessionStatus | ''> pill label="Status" value={status} onChange={setStatus}>
+                <option value="">All</option>
+                <option value="open">Open</option>
+                <option value="ended">Ended</option>
+              </FilterSelect>
+            }
+          />
+        }
         columns={columns}
         query={sessions}
         getRowId={(row) => row.id}
@@ -133,6 +141,6 @@ export function SupportSessionList() {
         emptyTitle={status === 'open' ? 'No open support access' : 'No support sessions'}
         emptyDescription="Open access from a school's page when a ticket needs it."
       />
-    </>
+    </div>
   );
 }

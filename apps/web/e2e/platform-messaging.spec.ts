@@ -134,9 +134,10 @@ test('delivery health: per-school rollup, filters and sort reach the query', asy
   // Yesterday had no traffic.
   await expect(row.getByText('None')).toBeVisible();
 
-  await page.getByLabel('WhatsApp').selectOption('down');
-  await page.getByLabel('Sort').selectOption('-failedToday');
-  await page.getByLabel('School status').selectOption('suspended');
+  // Filter pills: exact, as a set pill also has its "Clear …" button.
+  await page.getByLabel('WhatsApp', { exact: true }).selectOption('down');
+  await page.getByLabel('Sort', { exact: true }).selectOption('-failedToday');
+  await page.getByLabel('School status', { exact: true }).selectOption('suspended');
   await expect
     .poll(() => {
       const last = calls(requests, 'GET', '/messaging/health').at(-1);
@@ -185,16 +186,20 @@ test('school detail: messaging knobs send only what changed; a refused cap lands
   await expect(card.getByLabel('WhatsApp provider').locator('option[value="platform_default"]')).toHaveText(
     'Platform default (now WAHA (QR pairing))',
   );
+  // One contextual save bar serves the School details and Messaging cards (platform-school.html).
+  const save = page.getByTestId('save-bar').getByRole('button', { name: 'Save' });
+  await expect(page.getByTestId('save-bar')).toHaveCount(0);
   await card.getByLabel('Monthly SMS limit').fill('200000');
-  await card.getByRole('button', { name: 'Save messaging' }).click();
+  await save.click();
   await expect(card.getByText('Enter a whole number from 0 to 100,000.')).toBeVisible();
 
   await card.getByLabel('Monthly SMS limit').fill('2000');
   await card.getByLabel('WhatsApp provider').selectOption('cloud_api');
-  await card.getByRole('button', { name: 'Save messaging' }).click();
+  await save.click();
   await expect(card.getByText('The cap is too high for this plan.')).toBeVisible();
-  await card.getByRole('button', { name: 'Save messaging' }).click();
+  await save.click();
   await expect(page.getByText('Messaging settings saved.')).toBeVisible();
+  await expect(page.getByTestId('save-bar')).toHaveCount(0);
   expect(calls(requests, 'PATCH', '/schools/s1').map((r) => r.postDataJSON())).toEqual([
     { smsMonthlyCap: 2000, whatsappProvider: 'cloud_api' },
     { smsMonthlyCap: 2000, whatsappProvider: 'cloud_api' },
@@ -253,16 +258,18 @@ test('suspend: a refused allowance change leaves the suspension and says so', as
     page.getByText('Green Valley School is now suspended. The SMS allowance was not changed: Try again shortly.'),
   ).toBeVisible();
   expect(calls(requests, 'PATCH', '/schools/s1')).toHaveLength(1);
-  await expect(page.locator('dl').first()).toContainText('Suspended');
+  // The Record card (the page also has a summary strip above it).
+  await expect(page.locator('[data-slot="card"]').filter({ hasText: 'Last updated' }).locator('dl')).toContainText('Suspended');
 });
 
 test('platform settings: the defaults change for every school on platform default', async ({ page }) => {
   const requests = await mockApi(page, state());
   await open(page, '/platform/settings');
   await expect(page.getByText('Applies to every school on platform default, at once.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  // Nothing to save until a value changes; then the contextual save bar offers it.
+  await expect(page.getByTestId('save-bar')).toHaveCount(0);
   await page.getByLabel('Default WhatsApp provider').selectOption('cloud_api');
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByTestId('save-bar').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Platform settings saved.')).toBeVisible();
   expect(calls(requests, 'PATCH', '/settings')[0].postDataJSON()).toEqual({ defaultWhatsappProvider: 'cloud_api' });
 });

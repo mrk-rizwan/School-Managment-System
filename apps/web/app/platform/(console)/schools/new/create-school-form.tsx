@@ -112,7 +112,11 @@ export function CreateSchoolForm() {
 
   return (
     <>
-      <PageHeader title="New school" description="The school starts on trial." />
+      <PageHeader
+        back={{ href: '/platform/schools', label: 'Schools' }}
+        title="New school"
+        description="The school starts on trial."
+      />
       <Card className="max-w-xl">
         <CardContent>
           <form noValidate onSubmit={onSubmit} className="grid gap-4">

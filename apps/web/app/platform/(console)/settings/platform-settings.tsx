@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { PageHeader } from '@/components/app-shell';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
 import { QueryStates } from '@/components/page-states';
-import { Button } from '@/components/ui/button';
+import { useSaveBar } from '@/components/save-bar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { unwrap } from '@/lib/api/client';
 import {
@@ -39,6 +39,7 @@ export function PlatformSettings() {
     <>
       <PageHeader title="Platform settings" description="Defaults for every school." />
       <div className="max-w-2xl">
+        {/* Keyed by the last change so the form restarts from the saved values. */}
         <QueryStates query={settings} loadingRows={3}>
           {(data) => <SettingsForm key={data.updatedAt} settings={data} />}
         </QueryStates>
@@ -74,6 +75,12 @@ function SettingsForm({ settings }: { settings: PlatformSettingsDto }) {
     };
     if (Object.keys(body).length > 0) save.mutate(body);
   });
+  // The contextual save bar replaces the bottom buttons (asms-polaris-ui components.md).
+  useSaveBar(
+    form.formState.isDirty
+      ? { onSave: () => void onSubmit(), onDiscard: () => form.reset(), saving: save.isPending }
+      : null,
+  );
 
   return (
     <Card>
@@ -107,19 +114,6 @@ function SettingsForm({ settings }: { settings: PlatformSettingsDto }) {
             hint="Used for the next SMS of every school on the default."
             options={SMS_PROVIDERS.map((value) => ({ value, label: SMS_PROVIDER_LABELS[value] }))}
           />
-          <div className="flex gap-2 pt-2">
-            <Button type="submit" disabled={save.isPending || !form.formState.isDirty}>
-              {save.isPending ? 'Saving…' : 'Save changes'}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={save.isPending || !form.formState.isDirty}
-              onClick={() => form.reset()}
-            >
-              Discard
-            </Button>
-          </div>
         </form>
       </CardContent>
     </Card>

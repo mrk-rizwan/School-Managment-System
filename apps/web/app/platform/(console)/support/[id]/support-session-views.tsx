@@ -5,8 +5,9 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { SearchIcon, XCircleIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/app-shell';
+import { tabClass } from '@/components/area-tabs';
 import { TablePagination } from '@/components/data-table';
-import { BackLink, EmptyState, ErrorState, LoadingState, QueryStates, StateCard } from '@/components/page-states';
+import { EmptyState, ErrorState, LoadingState, QueryStates, StateCard } from '@/components/page-states';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -43,15 +44,14 @@ export function SupportSessionViews({ id }: { id: string }) {
     queryFn: () => unwrap(supportApi.GET('/api/v1/platform/support-sessions/{id}', { params: { path: { id } } })),
   });
   return (
-    <>
-      <BackLink href="/platform/support">Support access</BackLink>
+    <div className="mx-auto max-w-250">
       <QueryStates
         query={session}
         notFound={{ title: 'Session not found', description: 'It may have been mistyped. Find it in the support list.' }}
       >
         {(data) => <SessionScreen session={data} />}
       </QueryStates>
-    </>
+    </div>
   );
 }
 
@@ -62,8 +62,15 @@ function SessionScreen({ session }: { session: SupportSessionDto }) {
   return (
     <>
       <PageHeader
+        back={{ href: '/platform/support', label: 'Support access' }}
         title={session.schoolName}
-        description={`Ticket ${session.ticketRef} · ${session.reason}`}
+        badges={<SessionStatusBadge session={session} />}
+        description={
+          <>
+            Ticket {session.ticketRef} · {session.reason}
+            <span className="block">Read-only. Every view below is recorded in the school&apos;s audit log.</span>
+          </>
+        }
         actions={
           usable && (
             <Button variant="outline" disabled={close.isPending} onClick={() => close.mutate(session.id)}>
@@ -73,10 +80,6 @@ function SessionScreen({ session }: { session: SupportSessionDto }) {
           )
         }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SessionStatusBadge session={session} />
-        <span className="text-sm text-muted-foreground">Read-only. Every view below is recorded in the school&apos;s audit log.</span>
-      </div>
       {!usable ? (
         <StateCard>
           <EmptyState
@@ -90,7 +93,7 @@ function SessionScreen({ session }: { session: SupportSessionDto }) {
         </StateCard>
       ) : (
         <>
-          <div role="tablist" aria-label="Views" className="mb-4 flex flex-wrap gap-2">
+          <div role="tablist" aria-label="Views" className="mb-4 flex gap-0.5 overflow-x-auto">
             {(
               [
                 ['student', 'Student and fees'],
@@ -98,16 +101,16 @@ function SessionScreen({ session }: { session: SupportSessionDto }) {
                 ['audit', 'Audit log'],
               ] as const
             ).map(([key, label]) => (
-              <Button
+              <button
                 key={key}
+                type="button"
                 role="tab"
                 aria-selected={tab === key}
-                variant={tab === key ? 'default' : 'outline'}
-                size="sm"
                 onClick={() => setTab(key)}
+                className={tabClass(tab === key)}
               >
                 {label}
-              </Button>
+              </button>
             ))}
           </div>
           {tab === 'student' && <StudentView sessionId={session.id} />}

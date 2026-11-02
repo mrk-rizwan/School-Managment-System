@@ -10,10 +10,11 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { DataTable, RowActions, type DataTableFeatures, type RowAction } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { FilterSelect } from '@/components/list-filters';
+import { IndexToolbar } from '@/components/list-filters';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +40,12 @@ import { nameSchema } from '@/lib/validation';
 import { formatBand } from '../billing-ui';
 
 const LIMIT = 25;
+
+const STATUS_TABS: { value: PlanStatus | ''; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'archived', label: 'Archived' },
+  { value: '', label: 'All' },
+];
 
 /**
  * Price tiers (R219): bands of student counts that never overlap among active plans, a monthly
@@ -81,7 +88,7 @@ export function PlanList() {
         cell: (info) => (
           <span className="flex items-center gap-2">
             <span className="font-medium">{info.getValue()}</span>
-            {info.row.original.status === 'archived' && <Badge variant="ghost">Archived</Badge>}
+            {info.row.original.status === 'archived' && <Badge variant="neutral">Archived</Badge>}
           </span>
         ),
       }),
@@ -113,7 +120,7 @@ export function PlanList() {
   }, []);
 
   return (
-    <>
+    <div className="mx-auto max-w-290">
       <PageHeader
         title="Plans"
         description="Price tiers by student count. A school is billed each month on the band holding its count, unless pinned to a plan."
@@ -124,14 +131,10 @@ export function PlanList() {
           </Button>
         }
       />
-      <div className="mb-4">
-        <FilterSelect<PlanStatus | ''> label="Status" value={status} onChange={setStatus} className="sm:w-44">
-          <option value="active">Active</option>
-          <option value="archived">Archived</option>
-          <option value="">All</option>
-        </FilterSelect>
-      </div>
       <DataTable
+        toolbar={
+          <IndexToolbar tabs={<FilterTabs label="Plan status" tabs={STATUS_TABS} value={status} onChange={setStatus} />} />
+        }
         columns={columns}
         query={plans}
         getRowId={(row) => row.id}
@@ -157,7 +160,7 @@ export function PlanList() {
         pending={archive.isPending}
         onConfirm={(reason) => archiving && archive.mutate({ id: archiving.id, reason })}
       />
-    </>
+    </div>
   );
 }
 
