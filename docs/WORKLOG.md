@@ -164,6 +164,21 @@ done before slice 0 are not counted.
 
 ---
 
+## 2026-11-02 — G1 index lists done; mockups approved (Opus 5.5)
+
+- **G1 index lists:** `IndexToolbar` (components/list-filters.tsx) and 22 lists converted
+  (`bf2600a`, `14ab199`, `0ab58ca`, `d352ac0`). Left as they were: classes and terms (a year
+  select and an archived box only); date ranges, months and sort selects stay above the card.
+  Documents, certificates and expenses moved their page header into the client list (for the
+  icon). Five e2e specs changed only where a Status select became tabs.
+- **Owner, 2026-11-02: "approved"** — the four mockups (`settings.html`, `approvals.html`,
+  `platform-schools.html`, `platform-school.html`) and the header move above. Questions the
+  owner did not answer, built with no behaviour change until answered: the staff list keeps
+  its masked CNIC column; fee heads stay under Fees with a link from Settings; refunds keep no
+  approval step; the platform's principal card is left out (no tenant read without a recorded
+  exception); the CLAUDE.md demo-data wording is unchanged; columns the platform list API lacks
+  (plan, student count, SMS used) are not shown until the API serves them.
+
 ## 2026-10-31 — Go-live plan; demo-data security review (Opus 5.5)
 
 - **Plan:** `docs/plans/go-live.md` (G0 demo-data close, G1-G3 restyle of the rest of the school
