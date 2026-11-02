@@ -292,7 +292,7 @@ test('approve: published for a principal; a self-decision refusal is said plainl
 });
 
 test('Approvals lists the waiting result sheets with their flags', async () => {
-  const body: ApprovalsDto = { results: { count: 1, items: [SUBMITTED] } };
+  const body: ApprovalsDto = { results: { count: 1, items: [{ ...SUBMITTED, mine: false, waitingSince: SUBMITTED.updatedAt }] } };
   await renderSignedIn(<ApprovalsScreen secure />, principal(), {
     'GET /api/v1/me/approvals': () => ({ status: 200, body }),
   });

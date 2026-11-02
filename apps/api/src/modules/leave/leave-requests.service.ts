@@ -45,6 +45,7 @@ import type {
   LeaveRequestDto,
   ListLeaveRequestsQueryDto,
   ListMyLeaveRequestsQueryDto,
+  LeaveRequestSortValue,
   PeriodNeedingCoverDto,
   SectionNeedingCoverDto,
   StaffLeaveRequestDto,
@@ -499,7 +500,7 @@ export class LeaveRequestsService {
       staffId?: bigint;
       startsFrom?: Date;
       startsTo?: Date;
-      sort: '-requestedAt' | 'startsOn';
+      sort: LeaveRequestSortValue;
     },
   ): Promise<Page<LeaveRequestDto>> {
     const schoolId = this.context.schoolId;

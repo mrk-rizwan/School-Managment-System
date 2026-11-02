@@ -72,4 +72,10 @@ export class ListDisputesQueryDto extends ListMyDisputesQueryDto {
   @IsOptional()
   @IsIdString()
   staffId?: string;
+
+  /** `createdAt`: oldest first (the Approvals inbox). */
+  @ApiPropertyOptional({ enum: ['-createdAt', 'createdAt'], default: '-createdAt' })
+  @IsOptional()
+  @IsIn(['-createdAt', 'createdAt'])
+  sort?: '-createdAt' | 'createdAt';
 }

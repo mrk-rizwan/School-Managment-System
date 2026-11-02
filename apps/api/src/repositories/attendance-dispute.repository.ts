@@ -39,6 +39,8 @@ export interface DisputeRecord {
 export interface DisputeListQuery {
   staffId?: bigint;
   status?: DisputeStatus;
+  /** Oldest first (the Approvals inbox); newest first otherwise. */
+  oldestFirst?: boolean;
   skip: number;
   take: number;
 }
@@ -116,17 +118,18 @@ export class AttendanceDisputeRepository {
     return count === 1;
   }
 
-  /** Newest first, then id. */
+  /** Newest first (or oldest first), then id. */
   async list(schoolId: SchoolId, query: DisputeListQuery): Promise<{ rows: DisputeRecord[]; total: number }> {
     const where: Prisma.StaffAttendanceDisputeWhereInput = {
       schoolId,
       ...(query.staffId === undefined ? {} : { staffId: query.staffId }),
       ...(query.status === undefined ? {} : { status: query.status }),
     };
+    const direction = query.oldestFirst === true ? 'asc' : 'desc';
     const rows = await this.txHost.tx.staffAttendanceDispute.findMany({
       where,
       select: SELECT,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ createdAt: direction }, { id: direction }],
       skip: query.skip,
       take: query.take,
     });

@@ -1,7 +1,8 @@
 // Slice 27 over HTTP (phase-3-financial.md slice 27, contracts/slice-27.md): GET /me/approvals
 // shows only the queues the caller may act on (R227), each section's count equal to what the
-// queue's own endpoint reports as its total, its items the queue's first page of ten, never
-// another school's rows. The real AppModule and database.
+// queue's own endpoint reports as its total, its items the queue's first page of ten (oldest
+// first, each with `mine` and `waitingSince`), never another school's rows. The real AppModule
+// and database.
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Capability, ErrorCode, newIdempotencyKey } from '@asms/shared';
 import { createTestApp } from '../core/app';
@@ -17,16 +18,23 @@ import {
 import { closeTestDb } from '../support/schools';
 import { createGuardian, isoDay, linkGuardian } from '../support/students';
 
+interface Item {
+  id: string;
+  mine: boolean;
+  waitingSince: string;
+}
 interface Section {
   count: number;
-  items: { id: string }[];
+  items: Item[];
 }
 interface Approvals {
   claims?: Section;
   handovers?: Section;
   expenses?: Section;
+  concessions?: Section;
   leave?: Section;
   results?: Section;
+  corrections?: Section;
   documents?: Section;
   disputes?: Section;
 }
@@ -50,8 +58,8 @@ describe('slice 27: the Approvals read (e2e)', () => {
     await closeTestDb();
   });
 
-  const approvals = async (s: { cookie: string }): Promise<Approvals> =>
-    (await get('/me/approvals', s).expect(200)).body as Approvals;
+  const approvals = async (s: { cookie: string }, query = ''): Promise<Approvals> =>
+    (await get(`/me/approvals${query}`, s).expect(200)).body as Approvals;
   const page = async (path: string, s: { cookie: string }): Promise<Page> => (await get(path, s).expect(200)).body as Page;
 
   /** The father's login: his links to both children become login links. */
@@ -99,7 +107,27 @@ describe('slice 27: the Approvals read (e2e)', () => {
     return (res.body as { id: string }).id;
   }
 
-  /** A school with one row waiting in each of the four queues. */
+  /** A requested concession (the office holds charge.create, not concession.grant). */
+  async function requestConcession(w: World, studentId: bigint): Promise<string> {
+    const res = await post(
+      '/concessions',
+      {
+        studentId: studentId.toString(),
+        academicYearId: w.year.id.toString(),
+        kind: 'percentage',
+        value: 50,
+        feeHeadIds: [w.heads.tuition.toString()],
+        effectiveFrom: '2026-10',
+        reason: 'Father lost his job',
+      },
+      w.office,
+      newIdempotencyKey(),
+    );
+    if (res.status !== 201) throw new Error(`concession refused ${res.status}: ${JSON.stringify(res.body)}`);
+    return (res.body as { id: string }).id;
+  }
+
+  /** A school with one row waiting in each of the five money and leave queues. */
   async function busySchool() {
     const w = await h.world();
     await db().schoolPaymentAccount.create({
@@ -119,34 +147,49 @@ describe('slice 27: the Approvals read (e2e)', () => {
       newIdempotencyKey(),
     );
     if (leave.status !== 201) throw new Error(`leave refused ${leave.status}: ${JSON.stringify(leave.body)}`);
-    return { w, father, claimId, handoverId: handover.id, expenseId, leaveId: (leave.body as { id: string }).id };
+    const concessionId = await requestConcession(w, w.a.studentId);
+    return { w, father, claimId, handoverId: handover.id, expenseId, concessionId, leaveId: (leave.body as { id: string }).id };
   }
 
   const ids = (s: Section | undefined) => (s?.items ?? []).map((i) => i.id);
 
-  it('R227, R278: the principal sees all five sections; each count is its queue\'s total and each item list its first page', async () => {
-    const { w, claimId, handoverId, expenseId, leaveId } = await busySchool();
+  it('R227, R278: the principal sees every section; each count is its queue\'s total and each item list its first page, oldest first', async () => {
+    const { w, claimId, handoverId, expenseId, concessionId, leaveId } = await busySchool();
     const mine = await approvals(w.principal);
     // Phase 4 slice 31 adds `results` (result.approve), Phase 5 slice 40 `documents`
-    // (document.verify), slice 44 `disputes` (attendance.staff.manage); none is waiting here.
-    expect(Object.keys(mine).sort()).toEqual(['claims', 'disputes', 'documents', 'expenses', 'handovers', 'leave', 'results']);
+    // (document.verify), slice 44 `disputes` (attendance.staff.manage); the G1 inbox
+    // `concessions` (a principal with concession.grant) and `corrections` (result.approve).
+    expect(Object.keys(mine)).toEqual([
+      'claims',
+      'handovers',
+      'expenses',
+      'concessions',
+      'leave',
+      'results',
+      'corrections',
+      'documents',
+      'disputes',
+    ]);
     expect(mine.results).toEqual({ count: 0, items: [] });
+    expect(mine.corrections).toEqual({ count: 0, items: [] });
     expect(mine.disputes).toEqual({ count: 0, items: [] });
     expect(mine.documents).toEqual({ count: 0, items: [] });
-    expect([ids(mine.claims), ids(mine.handovers), ids(mine.expenses), ids(mine.leave)]).toEqual([
+    expect([ids(mine.claims), ids(mine.handovers), ids(mine.expenses), ids(mine.concessions), ids(mine.leave)]).toEqual([
       [claimId],
       [handoverId],
       [expenseId],
+      [concessionId],
       [leaveId],
     ]);
 
     const queues = {
-      claims: await page('/payment-claims?limit=10', w.principal),
-      handovers: await page('/cash-handovers?status=open&limit=10', w.principal),
-      expenses: await page('/expenses?status=pending_approval&limit=10', w.principal),
-      leave: await page('/leave-requests?status=pending&limit=10', w.principal),
+      claims: await page('/payment-claims?limit=10&sort=createdAt', w.principal),
+      handovers: await page('/cash-handovers?status=open&limit=10&sort=openedAt', w.principal),
+      expenses: await page('/expenses?status=pending_approval&limit=10&sort=recordedAt', w.principal),
+      concessions: await page('/concessions?status=requested&limit=10&sort=requestedAt', w.principal),
+      leave: await page('/leave-requests?status=pending&limit=10&sort=requestedAt', w.principal),
     };
-    for (const key of ['claims', 'handovers', 'expenses', 'leave'] as const) {
+    for (const key of ['claims', 'handovers', 'expenses', 'concessions', 'leave'] as const) {
       expect([key, mine[key]?.count]).toEqual([key, queues[key].total]);
       expect([key, ids(mine[key])]).toEqual([key, queues[key].data.map((r) => r.id)]);
     }
@@ -168,6 +211,9 @@ describe('slice 27: the Approvals read (e2e)', () => {
     // The office default holds none of the four money keys; since Phase 5 it verifies documents.
     expect(await approvals(w.office)).toEqual({ documents: { count: 0, items: [] } });
     expect(await approvals(w.teacher)).toEqual({});
+    // concession.grant without the principal role decides nothing (R183): no section.
+    await h.grant(clerk.user, w.principal.user, Capability.CONCESSION_GRANT);
+    expect(Object.keys(await approvals(clerk))).toEqual(['claims', 'documents']);
     // A guardian-only session holds no staff capacity (R78).
     expect((await get('/me/approvals', father)).status).toBe(403);
   });
@@ -190,18 +236,63 @@ describe('slice 27: the Approvals read (e2e)', () => {
     expect(ids(clerks.claims)).toEqual([claimId]);
     expect(ids(clerks.expenses)).toContain(own.id);
     expect(clerks.expenses?.count).toBe((await page('/expenses?status=pending_approval', clerk)).total);
+    // `mine`: the clerk's own family's slip and own expense; the office's expense is not theirs.
+    expect(clerks.claims?.items.map((i) => i.mine)).toEqual([true]);
+    expect(clerks.expenses?.items.map((i) => [i.id === own.id, i.mine])).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+    // The principal is neither: nothing is theirs.
+    const principals = await approvals(w.principal);
+    expect([...(principals.claims?.items ?? []), ...(principals.expenses?.items ?? [])].some((i) => i.mine)).toBe(false);
     // Listed, never decidable: the queue's own refusals stand.
     const refused = await post(`/payment-claims/${claimId}/verify`, {}, clerk);
     expect([refused.status, h.err(refused).error.code]).toEqual([409, ErrorCode.SELF_ACTION_FORBIDDEN]);
   });
 
-  it('R227: first page of ten; the count is the whole queue', async () => {
+  it('R227: first page of ten, oldest first; the count is the whole queue; kind, page and limit', async () => {
     const w = await h.world();
-    for (let i = 0; i < 11; i++) await pendingExpense(w, `Repair ${i}`);
+    const made: string[] = [];
+    for (let i = 0; i < 11; i++) made.push(await pendingExpense(w, `Repair ${i}`));
     const mine = await approvals(w.principal);
     expect([mine.expenses?.count, mine.expenses?.items.length]).toEqual([11, 10]);
-    const queue = await page('/expenses?status=pending_approval&limit=10', w.principal);
+    const queue = await page('/expenses?status=pending_approval&limit=10&sort=recordedAt', w.principal);
     expect(ids(mine.expenses)).toEqual(queue.data.map((r) => r.id));
+    expect(ids(mine.expenses)).toEqual(made.slice(0, 10));
+    const since = (mine.expenses?.items ?? []).map((i) => i.waitingSince);
+    expect(since).toEqual([...since].sort());
+
+    // kind: that section alone; page and limit page it.
+    const second = await approvals(w.principal, '?kind=expenses&page=2&limit=10');
+    expect(Object.keys(second)).toEqual(['expenses']);
+    expect([second.expenses?.count, ids(second.expenses)]).toEqual([11, [made[10]]]);
+    expect(ids((await approvals(w.principal, '?limit=50')).expenses)).toEqual(made);
+    // A section the caller does not hold is absent, never 403.
+    expect(await approvals(w.teacher, '?kind=expenses')).toEqual({});
+    // Out of range is 422, never clamped.
+    for (const bad of ['?limit=51', '?limit=0', '?page=0', '?kind=refunds', '?schoolId=1']) {
+      expect([bad, (await get(`/me/approvals${bad}`, w.principal)).status]).toEqual([bad, 422]);
+    }
+  });
+
+  it('mine: the caller\'s own leave is listed and flagged; the office\'s concession request is not the principal\'s', async () => {
+    const { w, leaveId } = await busySchool();
+    const types = await page('/leave-types', w.principal);
+    const unpaid = (types.data as { id: string; code?: string }[]).find((t) => t.code === 'unpaid')!;
+    const own = await post(
+      '/me/staff/leave-requests',
+      { leaveTypeId: unpaid.id, startsOn: isoDay(10), endsOn: isoDay(11), reason: 'Own leave' },
+      w.principal,
+      newIdempotencyKey(),
+    );
+    expect(own.status).toBe(201);
+    const ownId = (own.body as { id: string }).id;
+    const inbox = await approvals(w.principal, '?kind=leave');
+    expect(inbox.leave?.items.map((i) => [i.id, i.mine])).toEqual([
+      [leaveId, false],
+      [ownId, true],
+    ]);
+    expect((await approvals(w.principal, '?kind=concessions')).concessions?.items.map((i) => i.mine)).toEqual([false]);
   });
 
   it('R62, R227: another school\'s rows never appear', async () => {
@@ -209,19 +300,23 @@ describe('slice 27: the Approvals read (e2e)', () => {
     const two = await busySchool();
     const a = await approvals(one.w.principal);
     const b = await approvals(two.w.principal);
-    expect([ids(a.claims), ids(a.handovers), ids(a.expenses), ids(a.leave)]).toEqual([
+    expect([ids(a.claims), ids(a.handovers), ids(a.expenses), ids(a.concessions), ids(a.leave)]).toEqual([
       [one.claimId],
       [one.handoverId],
       [one.expenseId],
+      [one.concessionId],
       [one.leaveId],
     ]);
-    expect([ids(b.claims), ids(b.handovers), ids(b.expenses), ids(b.leave)]).toEqual([
+    expect([ids(b.claims), ids(b.handovers), ids(b.expenses), ids(b.concessions), ids(b.leave)]).toEqual([
       [two.claimId],
       [two.handoverId],
       [two.expenseId],
+      [two.concessionId],
       [two.leaveId],
     ]);
-    expect([a.claims?.count, a.handovers?.count, a.expenses?.count, a.leave?.count]).toEqual([1, 1, 1, 1]);
+    expect([a.claims?.count, a.handovers?.count, a.expenses?.count, a.concessions?.count, a.leave?.count]).toEqual([1, 1, 1, 1, 1]);
+    // Paged by kind, still only the caller's school.
+    expect(ids((await approvals(one.w.principal, '?kind=concessions&limit=50')).concessions)).toEqual([one.concessionId]);
   });
 
   it('the dashboard tile: GET /expenses?selfApproved=true lists only self-approved expenses', async () => {

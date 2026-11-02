@@ -92,9 +92,9 @@ export class AttendanceDisputesService {
 
   // ---------------------------------------------------------------------------------- reads
 
-  /** GET /staff-attendance-disputes (and the Approvals section): newest first. */
+  /** GET /staff-attendance-disputes (and the Approvals section, oldest first): newest first by default. */
   async list(query: ListDisputesQueryDto): Promise<Page<AttendanceDisputeDto>> {
-    return this.page(query, query.staffId === undefined ? undefined : BigInt(query.staffId));
+    return this.page(query, query.staffId === undefined ? undefined : BigInt(query.staffId), query.sort === 'createdAt');
   }
 
   /** GET /me/staff/attendance-disputes: the caller's own. */
@@ -102,10 +102,15 @@ export class AttendanceDisputesService {
     return this.page(query, this.ownStaffId(session));
   }
 
-  private async page(query: ListMyDisputesQueryDto, staffId: bigint | undefined): Promise<Page<AttendanceDisputeDto>> {
+  private async page(
+    query: ListMyDisputesQueryDto,
+    staffId: bigint | undefined,
+    oldestFirst = false,
+  ): Promise<Page<AttendanceDisputeDto>> {
     const { rows, total } = await this.disputes.list(this.context.schoolId, {
       ...(staffId === undefined ? {} : { staffId }),
       ...(query.status === undefined ? {} : { status: query.status }),
+      oldestFirst,
       skip: (query.page - 1) * query.limit,
       take: query.limit,
     });

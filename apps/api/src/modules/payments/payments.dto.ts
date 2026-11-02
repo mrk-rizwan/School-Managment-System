@@ -396,4 +396,10 @@ export class ListHandoversQueryDto extends PageQueryDto {
 
   @QueryBoolean({ description: 'Confirmed with a shortfall nobody has resolved yet' })
   unresolvedShortfall?: boolean;
+
+  /** `openedAt`: oldest first (the Approvals inbox). */
+  @ApiPropertyOptional({ enum: ['-openedAt', 'openedAt'], default: '-openedAt' })
+  @IsOptional()
+  @IsIn(['-openedAt', 'openedAt'])
+  sort?: '-openedAt' | 'openedAt';
 }

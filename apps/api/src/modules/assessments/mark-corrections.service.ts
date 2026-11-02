@@ -194,7 +194,7 @@ export class MarkCorrectionsService {
         ...(query.sectionId === undefined ? {} : { sectionId: BigInt(query.sectionId) }),
         ...(query.termId === undefined ? {} : { termId: BigInt(query.termId) }),
       },
-      { skip: (query.page - 1) * query.limit, take: query.limit },
+      { skip: (query.page - 1) * query.limit, take: query.limit, oldestFirst: query.sort === 'requestedAt' },
     );
     return toPage(await this.toDtos(session, rows), query, total);
   }

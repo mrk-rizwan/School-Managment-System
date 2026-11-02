@@ -6033,43 +6033,386 @@ export interface components {
         ApiErrorDto: {
             error: components["schemas"]["ApiErrorBodyDto"];
         };
+        ApprovalClaimDto: {
+            /** @description Whole rupees */
+            claimedAmount: number;
+            className: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            decidedByUserId: string | null;
+            decisionReason: string | null;
+            duplicateOfClaimId: string | null;
+            guardianId: string;
+            guardianName: string;
+            hasImage: boolean;
+            id: string;
+            imageMime: string | null;
+            method: components["schemas"]["DepositMethod"];
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            note: string | null;
+            /** Format: date */
+            paidOn: string;
+            paymentId: string | null;
+            possibleDuplicate: boolean;
+            receiptId: string | null;
+            reference: string | null;
+            /** Format: date-time */
+            reopenedAt: string | null;
+            status: components["schemas"]["ClaimStatus"];
+            studentId: string;
+            studentName: string;
+            /** @description Whole rupees */
+            verifiedAmount: number | null;
+            /** Format: date */
+            verifiedPaidOn: string | null;
+            /** Format: date-time */
+            waitingSince: string;
+        };
         ApprovalClaimsDto: {
             /** @description The queue's total: what its own list endpoint reports */
             count: number;
-            items: components["schemas"]["ClaimDto"][];
+            items: components["schemas"]["ApprovalClaimDto"][];
+        };
+        ApprovalConcessionDto: {
+            academicYearId: string;
+            className: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByUserId: string | null;
+            decisionReason: string | null;
+            /** @example 2026-04 */
+            effectiveFrom: string;
+            endReason: string | null;
+            /** Format: date-time */
+            endedAt: string | null;
+            enrolmentId: string;
+            heads: components["schemas"]["ConcessionHeadDto"][];
+            id: string;
+            kind: components["schemas"]["ConcessionKind"];
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            reason: string;
+            /** Format: date-time */
+            requestedAt: string;
+            requestedByName: string | null;
+            requestedByUserId: string;
+            selfApproved: boolean;
+            status: components["schemas"]["ConcessionStatus"];
+            studentId: string;
+            studentName: string;
+            value: number;
+            /** Format: date-time */
+            waitingSince: string;
+        };
+        ApprovalConcessionsDto: {
+            /** @description The queue's total: what its own list endpoint reports */
+            count: number;
+            items: components["schemas"]["ApprovalConcessionDto"][];
+        };
+        ApprovalCorrectionDto: {
+            admissionNo: string;
+            assessmentId: string;
+            assessmentName: string;
+            classId: string;
+            className: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            enrolmentId: string;
+            /** @description The mark it corrects */
+            from: components["schemas"]["MarkCorrectionValueDto"] | null;
+            /**
+             * Format: date
+             * @example 2026-05-10
+             */
+            heldOn: string;
+            /** @description The correction row (a mark born pending) */
+            id: string;
+            kind: components["schemas"]["AssessmentKind"];
+            maxMarks: number;
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            reason: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** @description The caller asked for it (and so cannot approve it, R281) */
+            requestedByMe: boolean;
+            requestedByName: string;
+            sectionId: string;
+            sectionName: string;
+            status: components["schemas"]["MarkCorrectionState"];
+            studentId: string;
+            studentName: string;
+            subjectName: string;
+            termId: string;
+            termName: string;
+            /** @description The corrected value */
+            to: components["schemas"]["MarkCorrectionValueDto"];
+            /** Format: date-time */
+            waitingSince: string;
+            /** @description Rejected by its own requester (POST /mark-corrections/:id/withdraw) */
+            withdrawn: boolean;
+        };
+        ApprovalCorrectionsDto: {
+            /** @description The queue's total: what its own list endpoint reports */
+            count: number;
+            items: components["schemas"]["ApprovalCorrectionDto"][];
+        };
+        ApprovalDisputeDto: {
+            attendanceId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date
+             * @description The disputed day
+             */
+            date: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            decisionReason: string | null;
+            id: string;
+            markSource: components["schemas"]["StaffAttendanceSource"];
+            /** @description The mark’s status now */
+            markStatus: components["schemas"]["StaffAttendanceStatus"];
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            reason: string;
+            requestedStatus: components["schemas"]["StaffAttendanceStatus"];
+            staffId: string;
+            staffName: string;
+            status: components["schemas"]["DisputeStatus"];
+            /** Format: date-time */
+            waitingSince: string;
+            /** Format: date-time */
+            withdrawnAt: string | null;
         };
         ApprovalDisputesDto: {
             /** @description The queue's total: what its own list endpoint reports */
             count: number;
-            items: components["schemas"]["AttendanceDisputeDto"][];
+            items: components["schemas"]["ApprovalDisputeDto"][];
+        };
+        ApprovalDocumentDto: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            id: string;
+            mime: components["schemas"]["DocumentMime"];
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            ownUpload: boolean;
+            rejectReason: string | null;
+            sizeBytes: number;
+            status: components["schemas"]["DocumentStatus"];
+            student: components["schemas"]["DocumentStudentDto"];
+            studentId: string;
+            type: components["schemas"]["DocumentType"];
+            uploadedBy: string;
+            uploadedByName: string | null;
+            /** Format: date-time */
+            waitingSince: string;
         };
         ApprovalDocumentsDto: {
             /** @description The queue's total: what its own list endpoint reports */
             count: number;
-            items: components["schemas"]["QueuedDocumentDto"][];
+            items: components["schemas"]["ApprovalDocumentDto"][];
+        };
+        ApprovalExpenseDto: {
+            /** @description Whole rupees */
+            amount: number;
+            category: components["schemas"]["ExpenseCategory"];
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByUserId: string | null;
+            decisionReason: string | null;
+            description: string;
+            eventId: string | null;
+            expenseNo: number;
+            hasReceipt: boolean;
+            id: string;
+            method: components["schemas"]["CounterPaymentMethod"];
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            payee: string | null;
+            receiptMime: string | null;
+            /** Format: date-time */
+            recordedAt: string;
+            recordedByName: string;
+            recordedByUserId: string;
+            reference: string | null;
+            selfApproved: boolean;
+            /**
+             * Format: date
+             * @example 2026-10-06
+             */
+            spentOn: string;
+            status: components["schemas"]["ExpenseStatus"];
+            /** Format: date-time */
+            updatedAt: string;
+            voidReason: string | null;
+            /** Format: date-time */
+            voidedAt: string | null;
+            /** Format: date-time */
+            waitingSince: string;
         };
         ApprovalExpensesDto: {
             /** @description The queue's total: what its own list endpoint reports */
             count: number;
-            items: components["schemas"]["ExpenseDto"][];
+            items: components["schemas"]["ApprovalExpenseDto"][];
+        };
+        ApprovalHandoverDto: {
+            collector: components["schemas"]["HandoverCollectorDto"];
+            confirmNote: string | null;
+            /** Format: date-time */
+            confirmedAt: string | null;
+            confirmedByName: string | null;
+            confirmedByUserId: string | null;
+            /** @description Whole rupees */
+            countedAmount: number | null;
+            /** @description Whole rupees */
+            expectedAmount: number;
+            id: string;
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            note: string | null;
+            onBehalf: boolean;
+            /** Format: date-time */
+            openedAt: string;
+            openedByName: string;
+            openedByUserId: string;
+            paymentCount: number;
+            /** @description Whole rupees */
+            shortfallAmount: number | null;
+            shortfallExpenseId: string | null;
+            shortfallResolution: components["schemas"]["ShortfallResolution"] | null;
+            shortfallResolutionReason: string | null;
+            /** Format: date-time */
+            shortfallResolvedAt: string | null;
+            shortfallReversalId: string | null;
+            status: components["schemas"]["HandoverStatus"];
+            /** @description Whole rupees */
+            surplusAmount: number | null;
+            /** Format: date-time */
+            waitingSince: string;
         };
         ApprovalHandoversDto: {
             /** @description The queue's total: what its own list endpoint reports */
             count: number;
-            items: components["schemas"]["HandoverDto"][];
+            items: components["schemas"]["ApprovalHandoverDto"][];
         };
+        /** @enum {string} */
+        ApprovalKind: "claims" | "handovers" | "expenses" | "concessions" | "leave" | "results" | "corrections" | "documents" | "disputes";
         ApprovalLeaveDto: {
             /** @description The queue's total: what its own list endpoint reports */
             count: number;
-            items: components["schemas"]["LeaveRequestDto"][];
+            items: components["schemas"]["ApprovalLeaveRequestDto"][];
+        };
+        ApprovalLeaveRequestDto: {
+            cancelReason: string | null;
+            /** Format: date-time */
+            cancelledAt: string | null;
+            coverAssignmentId: string | null;
+            /**
+             * Format: date
+             * @example 2026-10-06
+             */
+            coverEndedOn: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            decidedByUserId: string | null;
+            decisionReason: string | null;
+            /**
+             * Format: date
+             * @example 2026-10-06
+             */
+            endedEarlyOn: string | null;
+            /**
+             * Format: date
+             * @example 2026-10-06
+             */
+            endsOn: string;
+            id: string;
+            leaveType: components["schemas"]["LeaveRequestTypeDto"];
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            onBehalf: boolean;
+            periodsNeedingCover: components["schemas"]["PeriodNeedingCoverDto"][];
+            reason: string;
+            /** Format: date-time */
+            requestedAt: string;
+            requestedByUserId: string;
+            sectionsNeedingCover: components["schemas"]["SectionNeedingCoverDto"][];
+            selfApproved: boolean;
+            staffId: string;
+            staffName: string;
+            /**
+             * Format: date
+             * @example 2026-10-06
+             */
+            startsOn: string;
+            status: components["schemas"]["LeaveStatus"];
+            /** Format: date-time */
+            waitingSince: string;
+            workingDays: number;
+        };
+        ApprovalResultSheetDto: {
+            academicYearId: string;
+            classId: string;
+            className: string;
+            /** @description Submitted under a cover assignment (the class teacher's cover, R175) */
+            cover: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: string | null;
+            decidedByName: string | null;
+            id: string;
+            /** @description The final sheet of the year (no term) */
+            isFinal: boolean;
+            /** @description The caller made it, uploaded it, or it is about them */
+            mine: boolean;
+            /** @description A guardian of a student on the sheet among its contributors (mark authors, the remark writer, the submitter, the caller as approver), recomputed from live rows (R276); distinct by user and role. In the list, carried only by `status=submitted` (the approvals queue, paged at most 10); other lists carry none */
+            ownChildFlags: components["schemas"]["OwnChildFlagDto"][];
+            /** Format: date-time */
+            publishedAt: string | null;
+            publishedByName: string | null;
+            returnReason: string | null;
+            sectionId: string;
+            sectionName: string;
+            /** @description Approved by its own submitter, the sole principal (§1.1) */
+            selfApproved: boolean;
+            status: components["schemas"]["ResultSheetStatus"];
+            /** Format: date-time */
+            submittedAt: string | null;
+            /** @description The caller submitted it */
+            submittedByMe: boolean;
+            submittedByName: string | null;
+            /** @description Null for the final sheet of the year */
+            termId: string | null;
+            /** @description The term's name; null for the final sheet */
+            termName: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+            /** Format: date-time */
+            waitingSince: string;
         };
         ApprovalResultsDto: {
             /** @description The queue's total: what its own list endpoint reports */
             count: number;
-            items: components["schemas"]["ResultSheetDto"][];
+            items: components["schemas"]["ApprovalResultSheetDto"][];
         };
         ApprovalsDto: {
             claims?: components["schemas"]["ApprovalClaimsDto"];
+            concessions?: components["schemas"]["ApprovalConcessionsDto"];
+            corrections?: components["schemas"]["ApprovalCorrectionsDto"];
             disputes?: components["schemas"]["ApprovalDisputesDto"];
             documents?: components["schemas"]["ApprovalDocumentsDto"];
             expenses?: components["schemas"]["ApprovalExpensesDto"];
@@ -7960,7 +8303,7 @@ export interface components {
             stagedUploadId: string;
         };
         /** @enum {string} */
-        ExpenseSort: "-spentOn" | "spentOn";
+        ExpenseSort: "-spentOn" | "spentOn" | "recordedAt";
         /** @enum {string} */
         ExpenseStatus: "recorded" | "pending_approval" | "approved" | "rejected" | "voided";
         ExpensesReportDto: {
@@ -8582,7 +8925,7 @@ export interface components {
             workingDays: number;
         };
         /** @enum {string} */
-        LeaveRequestSort: "-requestedAt" | "startsOn";
+        LeaveRequestSort: "-requestedAt" | "startsOn" | "requestedAt";
         LeaveRequestTypeDto: {
             code: components["schemas"]["LeaveCode"];
             id: string;
@@ -15536,6 +15879,7 @@ export interface operations {
                 collectorUserId?: string;
                 /** @description Confirmed with a shortfall nobody has resolved yet */
                 unresolvedShortfall?: boolean;
+                sort?: "-openedAt" | "openedAt";
             };
             header?: never;
             path?: never;
@@ -25762,6 +26106,7 @@ export interface operations {
                 status?: components["schemas"]["MarkCorrectionState"];
                 sectionId?: string;
                 termId?: string;
+                sort?: "-requestedAt" | "requestedAt";
             };
             header?: never;
             path?: never;
@@ -26351,7 +26696,12 @@ export interface operations {
     };
     ApprovalsController_get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description One section only */
+                kind?: components["schemas"]["ApprovalKind"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -26375,6 +26725,14 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorDto"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -37029,6 +37387,7 @@ export interface operations {
                 limit?: number;
                 status?: components["schemas"]["DisputeStatus"];
                 staffId?: string;
+                sort?: "-createdAt" | "createdAt";
             };
             header?: never;
             path?: never;

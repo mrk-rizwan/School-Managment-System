@@ -77,6 +77,7 @@ import { FeeStructuresService } from './fee-structures.service';
   ],
   // Phase 5 slice 38: the events module writes an event's campaign and its cancellation through
   // CampaignsService and ChargesService (phase-5-extended.md §2).
-  exports: [AdmissionFees, ChargeGeneration, CampaignsService, ChargesService],
+  // The Approvals inbox reads the pending concessions through ConcessionsService.
+  exports: [AdmissionFees, ChargeGeneration, CampaignsService, ChargesService, ConcessionsService],
 })
 export class FeesModule {}

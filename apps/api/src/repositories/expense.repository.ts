@@ -81,7 +81,7 @@ export interface ExpenseListQuery {
   selfApproved?: boolean;
   /** Phase 5 slice 38: tagged to this event. */
   eventId?: bigint;
-  sort: 'spentOn' | '-spentOn';
+  sort: 'spentOn' | '-spentOn' | 'recordedAt';
   skip: number;
   take: number;
 }
@@ -151,7 +151,8 @@ export class ExpenseRepository {
     const rows = await this.txHost.tx.expense.findMany({
       where,
       select: SELECT,
-      orderBy: [{ spentOn: direction }, { id: direction }],
+      // recordedAt: oldest recorded first (the Approvals inbox).
+      orderBy: query.sort === 'recordedAt' ? [{ recordedAt: 'asc' }, { id: 'asc' }] : [{ spentOn: direction }, { id: direction }],
       skip: query.skip,
       take: query.take,
     });

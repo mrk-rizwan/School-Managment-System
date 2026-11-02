@@ -908,6 +908,166 @@
         ],
         "type": "object"
       },
+      "ApprovalClaimDto": {
+        "properties": {
+          "claimedAmount": {
+            "description": "Whole rupees",
+            "maximum": 10000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "className": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByUserId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "decisionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "duplicateOfClaimId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "guardianId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "guardianName": {
+            "type": "string"
+          },
+          "hasImage": {
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "imageMime": {
+            "nullable": true,
+            "type": "string"
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DepositMethod"
+              }
+            ]
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "paidOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "paymentId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "possibleDuplicate": {
+            "type": "boolean"
+          },
+          "receiptId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "reference": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reopenedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClaimStatus"
+              }
+            ]
+          },
+          "studentId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "verifiedAmount": {
+            "description": "Whole rupees",
+            "maximum": 10000000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "verifiedPaidOn": {
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "className",
+          "guardianId",
+          "guardianName",
+          "method",
+          "claimedAmount",
+          "paidOn",
+          "reference",
+          "note",
+          "hasImage",
+          "imageMime",
+          "status",
+          "decidedByUserId",
+          "decidedByName",
+          "decidedAt",
+          "decisionReason",
+          "verifiedAmount",
+          "verifiedPaidOn",
+          "paymentId",
+          "receiptId",
+          "reopenedAt",
+          "createdAt",
+          "possibleDuplicate",
+          "duplicateOfClaimId",
+          "mine",
+          "waitingSince"
+        ],
+        "type": "object"
+      },
       "ApprovalClaimsDto": {
         "properties": {
           "count": {
@@ -917,15 +1077,456 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ClaimDto"
+              "$ref": "#/components/schemas/ApprovalClaimDto"
             },
-            "maxItems": 10,
+            "maxItems": 50,
             "type": "array"
           }
         },
         "required": [
           "count",
           "items"
+        ],
+        "type": "object"
+      },
+      "ApprovalConcessionDto": {
+        "properties": {
+          "academicYearId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByUserId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "decisionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "example": "2026-04",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "type": "string"
+          },
+          "endReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "enrolmentId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "heads": {
+            "items": {
+              "$ref": "#/components/schemas/ConcessionHeadDto"
+            },
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConcessionKind"
+              }
+            ]
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "requestedByUserId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "selfApproved": {
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConcessionStatus"
+              }
+            ]
+          },
+          "studentId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "value": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "studentName",
+          "academicYearId",
+          "enrolmentId",
+          "className",
+          "kind",
+          "value",
+          "heads",
+          "effectiveFrom",
+          "reason",
+          "status",
+          "requestedByUserId",
+          "requestedByName",
+          "requestedAt",
+          "decidedByUserId",
+          "decidedAt",
+          "decisionReason",
+          "selfApproved",
+          "endedAt",
+          "endReason",
+          "mine",
+          "waitingSince"
+        ],
+        "type": "object"
+      },
+      "ApprovalConcessionsDto": {
+        "properties": {
+          "count": {
+            "description": "The queue's total: what its own list endpoint reports",
+            "minimum": 0,
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalConcessionDto"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ApprovalCorrectionDto": {
+        "properties": {
+          "admissionNo": {
+            "type": "string"
+          },
+          "assessmentId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "assessmentName": {
+            "type": "string"
+          },
+          "classId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "enrolmentId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "from": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarkCorrectionValueDto"
+              }
+            ],
+            "description": "The mark it corrects",
+            "nullable": true,
+            "type": "object"
+          },
+          "heldOn": {
+            "example": "2026-05-10",
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "description": "The correction row (a mark born pending)",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentKind"
+              }
+            ]
+          },
+          "maxMarks": {
+            "type": "integer"
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedByMe": {
+            "description": "The caller asked for it (and so cannot approve it, R281)",
+            "type": "boolean"
+          },
+          "requestedByName": {
+            "type": "string"
+          },
+          "sectionId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "sectionName": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarkCorrectionState"
+              }
+            ]
+          },
+          "studentId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "studentName": {
+            "type": "string"
+          },
+          "subjectName": {
+            "type": "string"
+          },
+          "termId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "termName": {
+            "type": "string"
+          },
+          "to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarkCorrectionValueDto"
+              }
+            ],
+            "description": "The corrected value"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "withdrawn": {
+            "description": "Rejected by its own requester (POST /mark-corrections/:id/withdraw)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "assessmentId",
+          "assessmentName",
+          "kind",
+          "subjectName",
+          "heldOn",
+          "classId",
+          "className",
+          "sectionId",
+          "sectionName",
+          "termId",
+          "termName",
+          "enrolmentId",
+          "studentId",
+          "studentName",
+          "admissionNo",
+          "maxMarks",
+          "from",
+          "to",
+          "reason",
+          "requestedByName",
+          "requestedByMe",
+          "requestedAt",
+          "decidedByName",
+          "decidedAt",
+          "withdrawn",
+          "mine",
+          "waitingSince"
+        ],
+        "type": "object"
+      },
+      "ApprovalCorrectionsDto": {
+        "properties": {
+          "count": {
+            "description": "The queue's total: what its own list endpoint reports",
+            "minimum": 0,
+            "type": "number"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalCorrectionDto"
+            },
+            "maxItems": 50,
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ApprovalDisputeDto": {
+        "properties": {
+          "attendanceId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "date": {
+            "description": "The disputed day",
+            "format": "date",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decisionReason": {
+            "maxLength": 500,
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "markSource": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffAttendanceSource"
+              }
+            ]
+          },
+          "markStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffAttendanceStatus"
+              }
+            ],
+            "description": "The mark’s status now"
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "requestedStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StaffAttendanceStatus"
+              }
+            ]
+          },
+          "staffId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "staffName": {
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisputeStatus"
+              }
+            ]
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "withdrawnAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "attendanceId",
+          "staffId",
+          "staffName",
+          "date",
+          "markStatus",
+          "markSource",
+          "requestedStatus",
+          "reason",
+          "status",
+          "createdAt",
+          "decidedByName",
+          "decidedAt",
+          "decisionReason",
+          "withdrawnAt",
+          "mine",
+          "waitingSince"
         ],
         "type": "object"
       },
@@ -938,15 +1539,110 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/AttendanceDisputeDto"
+              "$ref": "#/components/schemas/ApprovalDisputeDto"
             },
-            "maxItems": 10,
+            "maxItems": 50,
             "type": "array"
           }
         },
         "required": [
           "count",
           "items"
+        ],
+        "type": "object"
+      },
+      "ApprovalDocumentDto": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "mime": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentMime"
+              }
+            ]
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "ownUpload": {
+            "type": "boolean"
+          },
+          "rejectReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sizeBytes": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentStatus"
+              }
+            ]
+          },
+          "student": {
+            "$ref": "#/components/schemas/DocumentStudentDto"
+          },
+          "studentId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentType"
+              }
+            ]
+          },
+          "uploadedBy": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "uploadedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "studentId",
+          "type",
+          "mime",
+          "sizeBytes",
+          "uploadedBy",
+          "uploadedByName",
+          "createdAt",
+          "status",
+          "decidedAt",
+          "decidedByName",
+          "rejectReason",
+          "student",
+          "ownUpload",
+          "mine",
+          "waitingSince"
         ],
         "type": "object"
       },
@@ -959,15 +1655,158 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/QueuedDocumentDto"
+              "$ref": "#/components/schemas/ApprovalDocumentDto"
             },
-            "maxItems": 10,
+            "maxItems": 50,
             "type": "array"
           }
         },
         "required": [
           "count",
           "items"
+        ],
+        "type": "object"
+      },
+      "ApprovalExpenseDto": {
+        "properties": {
+          "amount": {
+            "description": "Whole rupees",
+            "maximum": 10000000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "category": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseCategory"
+              }
+            ]
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByUserId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "decisionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "eventId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "expenseNo": {
+            "type": "number"
+          },
+          "hasReceipt": {
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CounterPaymentMethod"
+              }
+            ]
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "payee": {
+            "nullable": true,
+            "type": "string"
+          },
+          "receiptMime": {
+            "nullable": true,
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recordedByName": {
+            "type": "string"
+          },
+          "recordedByUserId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "reference": {
+            "nullable": true,
+            "type": "string"
+          },
+          "selfApproved": {
+            "type": "boolean"
+          },
+          "spentOn": {
+            "example": "2026-10-06",
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseStatus"
+              }
+            ]
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "voidReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "voidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expenseNo",
+          "category",
+          "amount",
+          "spentOn",
+          "description",
+          "payee",
+          "method",
+          "reference",
+          "hasReceipt",
+          "receiptMime",
+          "status",
+          "selfApproved",
+          "recordedByUserId",
+          "recordedByName",
+          "recordedAt",
+          "decidedByUserId",
+          "decidedAt",
+          "decisionReason",
+          "voidedAt",
+          "voidReason",
+          "eventId",
+          "updatedAt",
+          "mine",
+          "waitingSince"
         ],
         "type": "object"
       },
@@ -980,15 +1819,161 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ExpenseDto"
+              "$ref": "#/components/schemas/ApprovalExpenseDto"
             },
-            "maxItems": 10,
+            "maxItems": 50,
             "type": "array"
           }
         },
         "required": [
           "count",
           "items"
+        ],
+        "type": "object"
+      },
+      "ApprovalHandoverDto": {
+        "properties": {
+          "collector": {
+            "$ref": "#/components/schemas/HandoverCollectorDto"
+          },
+          "confirmNote": {
+            "nullable": true,
+            "type": "string"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "confirmedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "confirmedByUserId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "countedAmount": {
+            "description": "Whole rupees",
+            "maximum": 10000000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "expectedAmount": {
+            "description": "Whole rupees",
+            "maximum": 10000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "onBehalf": {
+            "type": "boolean"
+          },
+          "openedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "openedByName": {
+            "type": "string"
+          },
+          "openedByUserId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "paymentCount": {
+            "type": "number"
+          },
+          "shortfallAmount": {
+            "description": "Whole rupees",
+            "maximum": 10000000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "shortfallExpenseId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "shortfallResolution": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShortfallResolution"
+              }
+            ],
+            "nullable": true
+          },
+          "shortfallResolutionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "shortfallResolvedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "shortfallReversalId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandoverStatus"
+              }
+            ]
+          },
+          "surplusAmount": {
+            "description": "Whole rupees",
+            "maximum": 10000000,
+            "minimum": 0,
+            "nullable": true,
+            "type": "number"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "collector",
+          "openedByUserId",
+          "openedByName",
+          "onBehalf",
+          "expectedAmount",
+          "paymentCount",
+          "openedAt",
+          "note",
+          "status",
+          "confirmedByUserId",
+          "confirmedByName",
+          "confirmedAt",
+          "countedAmount",
+          "shortfallAmount",
+          "surplusAmount",
+          "confirmNote",
+          "shortfallResolution",
+          "shortfallResolvedAt",
+          "shortfallResolutionReason",
+          "shortfallExpenseId",
+          "shortfallReversalId",
+          "mine",
+          "waitingSince"
         ],
         "type": "object"
       },
@@ -1001,9 +1986,9 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/HandoverDto"
+              "$ref": "#/components/schemas/ApprovalHandoverDto"
             },
-            "maxItems": 10,
+            "maxItems": 50,
             "type": "array"
           }
         },
@@ -1012,6 +1997,20 @@
           "items"
         ],
         "type": "object"
+      },
+      "ApprovalKind": {
+        "enum": [
+          "claims",
+          "handovers",
+          "expenses",
+          "concessions",
+          "leave",
+          "results",
+          "corrections",
+          "documents",
+          "disputes"
+        ],
+        "type": "string"
       },
       "ApprovalLeaveDto": {
         "properties": {
@@ -1022,15 +2021,310 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/LeaveRequestDto"
+              "$ref": "#/components/schemas/ApprovalLeaveRequestDto"
             },
-            "maxItems": 10,
+            "maxItems": 50,
             "type": "array"
           }
         },
         "required": [
           "count",
           "items"
+        ],
+        "type": "object"
+      },
+      "ApprovalLeaveRequestDto": {
+        "properties": {
+          "cancelReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cancelledAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "coverAssignmentId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "coverEndedOn": {
+            "example": "2026-10-06",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByUserId": {
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "decisionReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endedEarlyOn": {
+            "example": "2026-10-06",
+            "format": "date",
+            "nullable": true,
+            "type": "string"
+          },
+          "endsOn": {
+            "example": "2026-10-06",
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "leaveType": {
+            "$ref": "#/components/schemas/LeaveRequestTypeDto"
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "onBehalf": {
+            "type": "boolean"
+          },
+          "periodsNeedingCover": {
+            "items": {
+              "$ref": "#/components/schemas/PeriodNeedingCoverDto"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedByUserId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "sectionsNeedingCover": {
+            "items": {
+              "$ref": "#/components/schemas/SectionNeedingCoverDto"
+            },
+            "type": "array"
+          },
+          "selfApproved": {
+            "type": "boolean"
+          },
+          "staffId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "staffName": {
+            "type": "string"
+          },
+          "startsOn": {
+            "example": "2026-10-06",
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LeaveStatus"
+              }
+            ]
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "workingDays": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "staffId",
+          "staffName",
+          "leaveType",
+          "startsOn",
+          "endsOn",
+          "endedEarlyOn",
+          "workingDays",
+          "reason",
+          "status",
+          "requestedByUserId",
+          "requestedAt",
+          "onBehalf",
+          "decidedByUserId",
+          "decidedByName",
+          "decidedAt",
+          "decisionReason",
+          "selfApproved",
+          "coverAssignmentId",
+          "coverEndedOn",
+          "sectionsNeedingCover",
+          "periodsNeedingCover",
+          "cancelledAt",
+          "cancelReason",
+          "mine",
+          "waitingSince"
+        ],
+        "type": "object"
+      },
+      "ApprovalResultSheetDto": {
+        "properties": {
+          "academicYearId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "classId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "className": {
+            "type": "string"
+          },
+          "cover": {
+            "description": "Submitted under a cover assignment (the class teacher's cover, R175)",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "isFinal": {
+            "description": "The final sheet of the year (no term)",
+            "type": "boolean"
+          },
+          "mine": {
+            "description": "The caller made it, uploaded it, or it is about them",
+            "type": "boolean"
+          },
+          "ownChildFlags": {
+            "description": "A guardian of a student on the sheet among its contributors (mark authors, the remark writer, the submitter, the caller as approver), recomputed from live rows (R276); distinct by user and role. In the list, carried only by `status=submitted` (the approvals queue, paged at most 10); other lists carry none",
+            "items": {
+              "$ref": "#/components/schemas/OwnChildFlagDto"
+            },
+            "type": "array"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "publishedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "returnReason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "sectionId": {
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "sectionName": {
+            "type": "string"
+          },
+          "selfApproved": {
+            "description": "Approved by its own submitter, the sole principal (§1.1)",
+            "type": "boolean"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResultSheetStatus"
+              }
+            ]
+          },
+          "submittedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "submittedByMe": {
+            "description": "The caller submitted it",
+            "type": "boolean"
+          },
+          "submittedByName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "termId": {
+            "description": "Null for the final sheet of the year",
+            "nullable": true,
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "type": "string"
+          },
+          "termName": {
+            "description": "The term's name; null for the final sheet",
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "waitingSince": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "academicYearId",
+          "termId",
+          "termName",
+          "isFinal",
+          "classId",
+          "className",
+          "sectionId",
+          "sectionName",
+          "version",
+          "status",
+          "submittedAt",
+          "submittedByName",
+          "submittedByMe",
+          "cover",
+          "decidedAt",
+          "decidedByName",
+          "selfApproved",
+          "returnReason",
+          "publishedAt",
+          "publishedByName",
+          "ownChildFlags",
+          "createdAt",
+          "updatedAt",
+          "mine",
+          "waitingSince"
         ],
         "type": "object"
       },
@@ -1043,9 +2337,9 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ResultSheetDto"
+              "$ref": "#/components/schemas/ApprovalResultSheetDto"
             },
-            "maxItems": 10,
+            "maxItems": 50,
             "type": "array"
           }
         },
@@ -1059,6 +2353,12 @@
         "properties": {
           "claims": {
             "$ref": "#/components/schemas/ApprovalClaimsDto"
+          },
+          "concessions": {
+            "$ref": "#/components/schemas/ApprovalConcessionsDto"
+          },
+          "corrections": {
+            "$ref": "#/components/schemas/ApprovalCorrectionsDto"
           },
           "disputes": {
             "$ref": "#/components/schemas/ApprovalDisputesDto"
@@ -8280,7 +9580,8 @@
       "ExpenseSort": {
         "enum": [
           "-spentOn",
-          "spentOn"
+          "spentOn",
+          "recordedAt"
         ],
         "type": "string"
       },
@@ -10685,7 +11986,8 @@
       "LeaveRequestSort": {
         "enum": [
           "-requestedAt",
-          "startsOn"
+          "startsOn",
+          "requestedAt"
         ],
         "type": "string"
       },
@@ -29811,6 +31113,19 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-openedAt",
+              "enum": [
+                "-openedAt",
+                "openedAt"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -45519,6 +46834,19 @@
               "pattern": "^[1-9][0-9]{0,18}$",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-requestedAt",
+              "enum": [
+                "-requestedAt",
+                "requestedAt"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -46324,7 +47652,39 @@
     "/api/v1/me/approvals": {
       "get": {
         "operationId": "ApprovalsController_get",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 999999,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "description": "One section only",
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ApprovalKind"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -46347,6 +47707,16 @@
             "description": ""
           },
           "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -62239,6 +63609,19 @@
             "required": false,
             "schema": {
               "pattern": "^[1-9][0-9]{0,18}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "-createdAt",
+              "enum": [
+                "-createdAt",
+                "createdAt"
+              ],
               "type": "string"
             }
           }

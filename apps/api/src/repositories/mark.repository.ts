@@ -563,7 +563,7 @@ export class MarkRepository {
     schoolId: SchoolId,
     scope: MarksScope,
     filter: CorrectionFilter,
-    page: { skip: number; take: number },
+    page: { skip: number; take: number; oldestFirst?: boolean },
   ): Promise<{ rows: CorrectionRecord[]; total: number }> {
     const scoped = assessmentScopeWhere(scope, 'read');
     if (scoped === null) return { rows: [], total: 0 };
@@ -588,7 +588,7 @@ export class MarkRepository {
     const rows = await this.txHost.tx.mark.findMany({
       where,
       select: CORRECTION_SELECT,
-      orderBy: [{ enteredAt: 'desc' }, { id: 'desc' }],
+      orderBy: page.oldestFirst === true ? [{ enteredAt: 'asc' }, { id: 'asc' }] : [{ enteredAt: 'desc' }, { id: 'desc' }],
       skip: page.skip,
       take: page.take,
     });

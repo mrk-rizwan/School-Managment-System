@@ -51,6 +51,7 @@ import { MarksService } from './marks.service';
     AuditLogRepository,
   ],
   // Slice 43: the past-results import writes its exams and marks through importExamMarks.
-  exports: [AssessmentsService],
+  // The Approvals inbox reads pending mark corrections through MarkCorrectionsService.
+  exports: [AssessmentsService, MarkCorrectionsService],
 })
 export class AssessmentsModule {}

@@ -276,7 +276,8 @@ export class LeaveRequestDto {
 /** GET /staff/:id/leave-requests (staff.view): without the reasons, which can be medical. */
 export class StaffLeaveRequestDto extends OmitType(LeaveRequestDto, ['reason', 'decisionReason'] as const) {}
 
-export const LEAVE_REQUEST_SORTS = ['-requestedAt', 'startsOn'] as const;
+/** `requestedAt`: oldest request first (the Approvals inbox). */
+export const LEAVE_REQUEST_SORTS = ['-requestedAt', 'startsOn', 'requestedAt'] as const;
 export type LeaveRequestSortValue = (typeof LEAVE_REQUEST_SORTS)[number];
 
 export class ListMyLeaveRequestsQueryDto extends PageQueryDto {

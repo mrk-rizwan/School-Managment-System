@@ -29,7 +29,7 @@ export interface LeaveRequestRecord {
   updatedAt: Date;
 }
 
-export type LeaveRequestSort = '-requestedAt' | 'startsOn';
+export type LeaveRequestSort = '-requestedAt' | 'startsOn' | 'requestedAt';
 
 export interface LeaveRequestListQuery {
   staffId?: bigint;
@@ -123,7 +123,9 @@ export class LeaveRequestRepository {
     const orderBy: Prisma.LeaveRequestOrderByWithRelationInput[] =
       query.sort === 'startsOn'
         ? [{ startsOn: 'asc' }, { id: 'asc' }]
-        : [{ requestedAt: 'desc' }, { id: 'desc' }];
+        : query.sort === 'requestedAt'
+          ? [{ requestedAt: 'asc' }, { id: 'asc' }]
+          : [{ requestedAt: 'desc' }, { id: 'desc' }];
     const rows = await this.txHost.tx.leaveRequest.findMany({
       where,
       select: SELECT,

@@ -105,7 +105,8 @@ export class ExpenseDto {
   updatedAt: Date;
 }
 
-export const EXPENSE_SORTS = ['-spentOn', 'spentOn'] as const;
+/** `recordedAt`: oldest recorded first (the Approvals inbox). */
+export const EXPENSE_SORTS = ['-spentOn', 'spentOn', 'recordedAt'] as const;
 export type ExpenseSort = (typeof EXPENSE_SORTS)[number];
 
 export class ListExpensesQueryDto extends PageQueryDto {

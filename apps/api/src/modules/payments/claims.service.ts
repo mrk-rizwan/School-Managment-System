@@ -511,8 +511,28 @@ export class ClaimsService {
     if (await this.isOwnFamily(schoolId, userId, claim)) throw ownChild();
   }
 
+  /**
+   * The Approvals inbox's `mine` (R197): the ids of the listed claims the caller may not decide
+   * because they are its submitter or a guardian of its child — the check every decision makes.
+   * A user with no guardian record has no family here: no read at all (the usual case).
+   */
+  async ownFamilyClaimIds(session: SchoolSessionContext, claims: readonly ClaimDto[]): Promise<Set<string>> {
+    const own = new Set<string>();
+    if (session.access.guardianId === null) return own;
+    const { schoolId, userId } = this.context.actor();
+    for (const claim of claims) {
+      const row = { guardianId: BigInt(claim.guardianId), studentId: BigInt(claim.studentId) };
+      if (await this.isOwnFamily(schoolId, userId, row)) own.add(claim.id);
+    }
+    return own;
+  }
+
   /** The user is the claim's submitter or a guardian of its child. */
-  private async isOwnFamily(schoolId: SchoolId, userId: bigint, claim: ClaimRecord): Promise<boolean> {
+  private async isOwnFamily(
+    schoolId: SchoolId,
+    userId: bigint,
+    claim: Pick<ClaimRecord, 'guardianId' | 'studentId'>,
+  ): Promise<boolean> {
     return (
       (await this.payments.userIsGuardian(schoolId, userId, claim.guardianId)) ||
       (await this.permissions.actorIsGuardianOf(schoolId, userId, claim.studentId))

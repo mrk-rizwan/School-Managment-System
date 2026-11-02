@@ -273,6 +273,7 @@ export class CashHandoversService {
       ...(query.status === undefined ? {} : { status: query.status }),
       ...(query.collectorUserId === undefined ? {} : { collectorUserId: BigInt(query.collectorUserId) }),
       ...(query.unresolvedShortfall === true ? { unresolvedShortfall: true } : {}),
+      ...(query.sort === 'openedAt' ? { oldestFirst: true } : {}),
     });
   }
 
@@ -293,7 +294,7 @@ export class CashHandoversService {
 
   private async page(
     query: PageQueryDto,
-    filter: { status?: HandoverRecord['status']; collectorUserId?: bigint; unresolvedShortfall?: boolean },
+    filter: { status?: HandoverRecord['status']; collectorUserId?: bigint; unresolvedShortfall?: boolean; oldestFirst?: boolean },
   ): Promise<Page<HandoverDto>> {
     const schoolId = this.context.schoolId;
     const { rows, total } = await this.handovers.list(schoolId, {

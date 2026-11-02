@@ -226,10 +226,13 @@ describe('result sheets (e2e)', () => {
 
     // R278: the principal's inbox holds it, equal to GET /result-sheets?status=submitted.
     const inbox = (await h.get(api('/me/approvals'), r.principal.cookie)).body as ApprovalsDto;
-    const queue = (await h.get(api('/result-sheets?status=submitted&limit=10'), r.principal.cookie))
+    const queue = (await h.get(api('/result-sheets?status=submitted&limit=10&sort=submittedAt'), r.principal.cookie))
       .body as Page<ResultSheetDto>;
     expect(inbox.results?.count).toBe(1);
-    expect(inbox.results?.items).toEqual(queue.data);
+    // The queue's rows, each with the inbox's own two fields (the class teacher submitted it).
+    expect(inbox.results?.items.map(({ mine, waitingSince, ...row }) => [row, mine, waitingSince])).toEqual(
+      queue.data.map((row) => [row, false, row.submittedAt]),
+    );
     expect(queue.data[0]?.id).toBe(sheet.id);
 
     // The result-rules screen's lock (slice 36): open until a sheet of the year is approved.

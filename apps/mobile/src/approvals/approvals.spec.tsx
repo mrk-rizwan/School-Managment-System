@@ -123,11 +123,14 @@ const leave: LeaveRequestDto = {
   cancelReason: null,
 };
 
+/** The inbox's two fields on every item (mine, waitingSince). */
+const inbox = <T extends object>(item: T) => ({ ...item, mine: false, waitingSince: '2026-10-01T05:00:00.000Z' });
+
 const ALL: ApprovalsDto = {
-  claims: { count: 1, items: [claim] },
-  handovers: { count: 1, items: [handover] },
-  expenses: { count: 1, items: [expense()] },
-  leave: { count: 1, items: [leave] },
+  claims: { count: 1, items: [inbox(claim)] },
+  handovers: { count: 1, items: [inbox(handover)] },
+  expenses: { count: 1, items: [inbox(expense())] },
+  leave: { count: 1, items: [inbox(leave)] },
 };
 
 const principal = (): MeDto =>

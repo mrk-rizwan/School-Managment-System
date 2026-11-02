@@ -56,6 +56,12 @@ export class ListMarkCorrectionsQueryDto extends PageQueryDto {
   @IsOptional()
   @IsIdString()
   termId?: string;
+
+  /** `requestedAt`: oldest request first (the Approvals inbox). */
+  @ApiPropertyOptional({ enum: ['-requestedAt', 'requestedAt'], default: '-requestedAt' })
+  @IsOptional()
+  @IsIn(['-requestedAt', 'requestedAt'])
+  sort?: '-requestedAt' | 'requestedAt';
 }
 
 export class MarkCorrectionValueDto {

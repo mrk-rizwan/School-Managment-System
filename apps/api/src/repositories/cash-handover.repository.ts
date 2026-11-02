@@ -66,6 +66,8 @@ export interface HandoverListQuery {
   collectorUserId?: bigint;
   /** Confirmed with a shortfall nobody has resolved yet (the principal's banner). */
   unresolvedShortfall?: boolean;
+  /** Oldest first (the Approvals inbox); newest first otherwise. */
+  oldestFirst?: boolean;
   skip: number;
   take: number;
 }
@@ -107,10 +109,11 @@ export class CashHandoverRepository {
       ...(query.collectorUserId === undefined ? {} : { collectorUserId: query.collectorUserId }),
       ...(query.unresolvedShortfall ? { status: 'confirmed', shortfallAmount: { gt: 0 }, shortfallResolution: null } : {}),
     };
+    const direction = query.oldestFirst === true ? 'asc' : 'desc';
     const rows = await this.txHost.tx.cashHandover.findMany({
       where,
       select: SELECT,
-      orderBy: [{ openedAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ openedAt: direction }, { id: direction }],
       skip: query.skip,
       take: query.take,
     });
