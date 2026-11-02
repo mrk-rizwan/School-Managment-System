@@ -46,34 +46,26 @@ const REFUSALS: RefusalMessages = {
   [ErrorCode.ATTENDANCE_DISPUTE_NOT_PENDING]: 'This dispute was already decided or withdrawn.',
 };
 
-export function DisputesQueue() {
+/**
+ * Approving (with an optional note) and rejecting (with a reason) a pending dispute (R347),
+ * shared by this queue and the Approvals sheet. `onSettled` runs after either outcome.
+ */
+export function useDisputeDecisions(onSettled: () => void = () => undefined) {
   const queryClient = useQueryClient();
-  const me = useSchoolMe();
-  const [status, setStatus] = useState<'' | DisputeStatus>('pending');
-  const [page, setPage] = useListPage([status]);
-  const [approving, setApproving] = useState<AttendanceDisputeDto | null>(null);
   const [rejecting, setRejecting] = useState<AttendanceDisputeDto | null>(null);
-  const query: DisputesQuery = { page, limit: LIMIT, ...(status && { status }) };
-  const list = useQuery({
-    queryKey: [...disputeKeys, query],
-    queryFn: () => unwrap(staffAttendanceApi.GET('/api/v1/staff-attendance-disputes', { params: { query } })),
-    placeholderData: keepPreviousData,
-  });
-  const rows = list.data?.data ?? [];
-  const ownStaffId = me.data?.staffId ?? null;
-
   const done = (verb: string) => (dispute: AttendanceDisputeDto) => {
     toast.success(`Dispute of ${dispute.staffName} ${verb}.`);
-    setApproving(null);
     setRejecting(null);
+    onSettled();
     void queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
     void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
   };
   const failed = (error: unknown) => {
-    setApproving(null);
     setRejecting(null);
+    onSettled();
     toast.error(refusalMessage(error, REFUSALS));
     void queryClient.invalidateQueries({ queryKey: disputeKeys });
+    void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
   };
   const approve = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
@@ -92,6 +84,58 @@ export function DisputesQueue() {
     onSuccess: done('rejected'),
     onError: failed,
   });
+  const rejectDialog = (
+    <ConfirmWithReasonDialog
+      open={rejecting !== null}
+      onOpenChange={(open) => !open && setRejecting(null)}
+      title={rejecting ? `Reject ${rejecting.staffName}'s dispute?` : 'Reject the dispute?'}
+      description="The mark stays as it is. Your reason is shown to them."
+      confirmLabel="Reject"
+      minLength={3}
+      destructive
+      pending={reject.isPending}
+      onConfirm={(reason) => rejecting && reject.mutate({ id: rejecting.id, reason })}
+    />
+  );
+  return {
+    approve: (id: string, reason: string) => approve.mutate({ id, reason }),
+    approving: approve.isPending,
+    startReject: setRejecting,
+    rejecting: rejecting !== null,
+    rejectDialog,
+  };
+}
+
+/** The approval's optional note: empty, or at least 3 characters. */
+export function useDisputeNote(disabled: boolean) {
+  const [reason, setReason] = useState('');
+  const trimmed = reason.trim();
+  const tooShort = trimmed.length > 0 && trimmed.length < 3;
+  const field = (
+    <div className="grid gap-1.5">
+      <Label htmlFor="approve-reason">Note (optional)</Label>
+      <Textarea id="approve-reason" maxLength={500} value={reason} disabled={disabled} onChange={(e) => setReason(e.target.value)} />
+      {tooShort && <p className="text-xs text-destructive">Write at least 3 characters, or leave it empty.</p>}
+    </div>
+  );
+  return { field, note: trimmed, ok: !tooShort };
+}
+
+export function DisputesQueue() {
+  const me = useSchoolMe();
+  const [status, setStatus] = useState<'' | DisputeStatus>('pending');
+  const [page, setPage] = useListPage([status]);
+  const [approving, setApproving] = useState<AttendanceDisputeDto | null>(null);
+  const decisions = useDisputeDecisions(() => setApproving(null));
+  const query: DisputesQuery = { page, limit: LIMIT, ...(status && { status }) };
+  const list = useQuery({
+    queryKey: [...disputeKeys, query],
+    queryFn: () => unwrap(staffAttendanceApi.GET('/api/v1/staff-attendance-disputes', { params: { query } })),
+    placeholderData: keepPreviousData,
+  });
+  const rows = list.data?.data ?? [];
+  const ownStaffId = me.data?.staffId ?? null;
+
 
   return (
     <>
@@ -173,7 +217,7 @@ export function DisputesQueue() {
                             <Button size="sm" onClick={() => setApproving(d)}>
                               Approve
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => setRejecting(d)}>
+                            <Button size="sm" variant="outline" onClick={() => decisions.startReject(d)}>
                               Reject
                             </Button>
                           </div>
@@ -199,21 +243,11 @@ export function DisputesQueue() {
       <ApproveDialog
         key={approving?.id ?? 'none'}
         dispute={approving}
-        pending={approve.isPending}
+        pending={decisions.approving}
         onClose={() => setApproving(null)}
-        onConfirm={(reason) => approving && approve.mutate({ id: approving.id, reason })}
+        onConfirm={(reason) => approving && decisions.approve(approving.id, reason)}
       />
-      <ConfirmWithReasonDialog
-        open={rejecting !== null}
-        onOpenChange={(open) => !open && setRejecting(null)}
-        title={rejecting ? `Reject ${rejecting.staffName}'s dispute?` : 'Reject the dispute?'}
-        description="The mark stays as it is. Your reason is shown to them."
-        confirmLabel="Reject"
-        minLength={3}
-        destructive
-        pending={reject.isPending}
-        onConfirm={(reason) => rejecting && reject.mutate({ id: rejecting.id, reason })}
-      />
+      {decisions.rejectDialog}
     </>
   );
 }
@@ -229,9 +263,7 @@ function ApproveDialog({
   onClose: () => void;
   onConfirm: (reason: string) => void;
 }) {
-  const [reason, setReason] = useState('');
-  const trimmed = reason.trim();
-  const tooShort = trimmed.length > 0 && trimmed.length < 3;
+  const note = useDisputeNote(pending);
   return (
     <Dialog open={dispute !== null} onOpenChange={(open) => !pending && !open && onClose()}>
       <DialogContent showCloseButton={!pending}>
@@ -244,16 +276,12 @@ function ApproveDialog({
             </DialogDescription>
           )}
         </DialogHeader>
-        <div className="grid gap-1.5">
-          <Label htmlFor="approve-reason">Note (optional)</Label>
-          <Textarea id="approve-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-          {tooShort && <p className="text-xs text-destructive">Write at least 3 characters, or leave it empty.</p>}
-        </div>
+        {note.field}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={pending}>
             Cancel
           </Button>
-          <Button onClick={() => onConfirm(trimmed)} disabled={pending || tooShort}>
+          <Button onClick={() => onConfirm(note.note)} disabled={pending || !note.ok}>
             {pending ? 'Approving…' : 'Approve'}
           </Button>
         </DialogFooter>

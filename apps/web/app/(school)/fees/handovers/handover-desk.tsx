@@ -230,7 +230,11 @@ function ConfirmQueue() {
   );
 }
 
-function CountDialog({ handover, onClose, onDone }: { handover: HandoverDto | null; onClose: () => void; onDone: () => void }) {
+/**
+ * Counting a handover (R193): the counted field and the confirm, shared by the dialog here and the
+ * Approvals sheet. A 409 (counted meanwhile) settles too, so the caller moves on.
+ */
+export function useHandoverCount(onDone: () => void, autoFocus = false) {
   const [counted, setCounted] = useState('');
   const confirm = useMutation({
     mutationFn: (h: HandoverDto) =>
@@ -239,18 +243,28 @@ function CountDialog({ handover, onClose, onDone }: { handover: HandoverDto | nu
       toast.success((h.shortfallAmount ?? 0) > 0 ? `Counted ${formatRupees(h.countedAmount ?? 0)}: short ${formatRupees(h.shortfallAmount ?? 0)}. The principals are told.` : 'Counted.');
       setCounted('');
       onDone();
-      onClose();
     },
     onError: (e) => {
       toastApiError(e);
-      if (e instanceof ApiError && e.status === 409) {
-        onDone();
-        onClose();
-      }
+      if (e instanceof ApiError && e.status === 409) onDone();
     },
   });
+  const field = (
+    <div className="grid gap-1.5">
+      <Label htmlFor="count-amount">Counted (Rs)</Label>
+      <Input id="count-amount" inputMode="numeric" maxLength={8} value={counted} onChange={(e) => setCounted(digitsOnly(e.target.value))} autoFocus={autoFocus} />
+    </div>
+  );
+  return { field, ready: counted !== '', pending: confirm.isPending, confirm: (h: HandoverDto) => confirm.mutate(h) };
+}
+
+function CountDialog({ handover, onClose, onDone }: { handover: HandoverDto | null; onClose: () => void; onDone: () => void }) {
+  const count = useHandoverCount(() => {
+    onDone();
+    onClose();
+  }, true);
   return (
-    <Dialog open={handover !== null} onOpenChange={(open) => !open && !confirm.isPending && onClose()}>
+    <Dialog open={handover !== null} onOpenChange={(open) => !open && !count.pending && onClose()}>
       <DialogContent>
         {handover && (
           <form
@@ -258,7 +272,7 @@ function CountDialog({ handover, onClose, onDone }: { handover: HandoverDto | nu
             className="grid gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              if (counted !== '') confirm.mutate(handover);
+              if (count.ready) count.confirm(handover);
             }}
           >
             <DialogHeader>
@@ -268,16 +282,13 @@ function CountDialog({ handover, onClose, onDone }: { handover: HandoverDto | nu
                 difference is recorded as a shortfall or a surplus.
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-1.5">
-              <Label htmlFor="count-amount">Counted (Rs)</Label>
-              <Input id="count-amount" inputMode="numeric" maxLength={8} value={counted} onChange={(e) => setCounted(digitsOnly(e.target.value))} autoFocus />
-            </div>
+            {count.field}
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={confirm.isPending} onClick={onClose}>
+              <Button type="button" variant="outline" disabled={count.pending} onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={counted === '' || confirm.isPending}>
-                {confirm.isPending ? 'Saving…' : 'Confirm count'}
+              <Button type="submit" disabled={!count.ready || count.pending}>
+                {count.pending ? 'Saving…' : 'Confirm count'}
               </Button>
             </DialogFooter>
           </form>

@@ -90,7 +90,6 @@ export function ExpenseList() {
   const [category, setCategory] = useState<ExpenseCategory | ''>('');
   const [editing, setEditing] = useState<ExpenseDto | 'new' | null>(null);
   const [approving, setApproving] = useState<ExpenseDto | null>(null);
-  const [rejecting, setRejecting] = useState<ExpenseDto | null>(null);
   const [voiding, setVoiding] = useState<ExpenseDto | null>(null);
   const [attaching, setAttaching] = useState<ExpenseDto | null>(null);
   // Slice 38 (contracts/slice-38.md §3.4): tag a live expense to a published event.
@@ -115,29 +114,8 @@ export function ExpenseList() {
   };
   const path = (e: ExpenseDto) => ({ params: { path: { id: e.id } } });
 
-  const approve = useMutation({
-    mutationFn: (e: ExpenseDto) => // The version shown: an edit since then is refused (409 CONCURRENT_UPDATE) and the list reloads.
-      unwrap(expensesApi.POST('/api/v1/expenses/{id}/approve', { ...path(e), body: { expectedUpdatedAt: e.updatedAt } })),
-    onSuccess: (e) => {
-      done(`Expense ${e.expenseNo} approved.`);
-      setApproving(null);
-    },
-    onError: failed(() => setApproving(null)),
-  });
-  const reject = useMutation({
-    mutationFn: ({ e, reason }: { e: ExpenseDto; reason: string }) =>
-      unwrap(
-        expensesApi.POST('/api/v1/expenses/{id}/reject', {
-          ...path(e),
-          body: { reason, expectedUpdatedAt: e.updatedAt },
-        }),
-      ),
-    onSuccess: (e) => {
-      done(`Expense ${e.expenseNo} rejected.`);
-      setRejecting(null);
-    },
-    onError: failed(() => setRejecting(null)),
-  });
+  const decisions = useExpenseDecisions(() => setApproving(null));
+  const startReject = decisions.startReject;
   const voidExpense = useMutation({
     mutationFn: ({ e, reason }: { e: ExpenseDto; reason: string }) =>
       unwrap(expensesApi.POST('/api/v1/expenses/{id}/void', { ...path(e), body: { reason } })),
@@ -158,7 +136,7 @@ export function ExpenseList() {
       if (mine(e) && canRecord && isOpen(e)) actions.push({ label: 'Edit', onSelect: () => setEditing(e), ...inertRowAction(blocked('expense.payee_change')) });
       if (canApprove && e.status === 'pending_approval' && !mine(e)) {
         actions.push({ label: 'Approve', onSelect: () => setApproving(e), ...inertRowAction(blocked('expense.approve')) });
-        actions.push({ label: 'Reject', onSelect: () => setRejecting(e), destructive: true });
+        actions.push({ label: 'Reject', onSelect: () => startReject(e), destructive: true });
       }
       const voidable =
         (isOpen(e) && mine(e) && canRecord) ||
@@ -204,7 +182,7 @@ export function ExpenseList() {
         cell: (info) => <RowActions label={`expense ${info.row.original.expenseNo}`} actions={actionsFor(info.row.original)} />,
       }),
     ];
-  }, [me, canRecord, canApprove, isPrincipal, blocked]);
+  }, [me, canRecord, canApprove, isPrincipal, blocked, startReject]);
 
   return (
     <>
@@ -253,7 +231,7 @@ export function ExpenseList() {
           {editing !== null && <ExpenseForm expense={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
-      <Dialog open={approving !== null} onOpenChange={(open) => !open && !approve.isPending && setApproving(null)}>
+      <Dialog open={approving !== null} onOpenChange={(open) => !open && !decisions.approving && setApproving(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Approve expense {approving?.expenseNo}</DialogTitle>
@@ -262,27 +240,16 @@ export function ExpenseList() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" disabled={approve.isPending} onClick={() => setApproving(null)}>
+            <Button variant="outline" disabled={decisions.approving} onClick={() => setApproving(null)}>
               Cancel
             </Button>
-            <Button disabled={approve.isPending} onClick={() => approving && approve.mutate(approving)}>
-              {approve.isPending ? 'Approving…' : 'Approve'}
+            <Button disabled={decisions.approving} onClick={() => approving && decisions.approve(approving)}>
+              {decisions.approving ? 'Approving…' : 'Approve'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <ConfirmWithReasonDialog
-        open={rejecting !== null}
-        onOpenChange={(open) => !open && setRejecting(null)}
-        title={`Reject expense ${rejecting?.expenseNo ?? ''}`}
-        description="The recorder is told it was rejected. A rejected expense cannot be changed."
-        confirmLabel="Reject"
-        minLength={3}
-        maxLength={500}
-        destructive
-        pending={reject.isPending}
-        onConfirm={(reason) => rejecting && reject.mutate({ e: rejecting, reason })}
-      />
+      {decisions.rejectDialog}
       <ConfirmWithReasonDialog
         open={voiding !== null}
         onOpenChange={(open) => !open && setVoiding(null)}
@@ -323,6 +290,60 @@ export function ExpenseList() {
       </Dialog>
     </>
   );
+}
+
+/**
+ * Approving and rejecting a pending expense (R206, R244), shared by this list and the Approvals
+ * sheet. Each sends the version shown: an edit since then is refused (409 CONCURRENT_UPDATE) and
+ * the lists reload. `onSettled` runs after either outcome (the list closes its dialog).
+ */
+export function useExpenseDecisions(onSettled: () => void = () => undefined) {
+  const queryClient = useQueryClient();
+  const [rejecting, setRejecting] = useState<ExpenseDto | null>(null);
+  const settle = () => {
+    void queryClient.invalidateQueries({ queryKey: expensesKey });
+    void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
+    onSettled();
+  };
+  const path = (e: ExpenseDto) => ({ params: { path: { id: e.id } } });
+  const approve = useMutation({
+    mutationFn: (e: ExpenseDto) =>
+      unwrap(expensesApi.POST('/api/v1/expenses/{id}/approve', { ...path(e), body: { expectedUpdatedAt: e.updatedAt } })),
+    onSuccess: (e) => toast.success(`Expense ${e.expenseNo} approved.`),
+    onError: toastApiError,
+    onSettled: settle,
+  });
+  const reject = useMutation({
+    mutationFn: ({ e, reason }: { e: ExpenseDto; reason: string }) =>
+      unwrap(expensesApi.POST('/api/v1/expenses/{id}/reject', { ...path(e), body: { reason, expectedUpdatedAt: e.updatedAt } })),
+    onSuccess: (e) => toast.success(`Expense ${e.expenseNo} rejected.`),
+    onError: toastApiError,
+    onSettled: () => {
+      setRejecting(null);
+      settle();
+    },
+  });
+  const rejectDialog = (
+    <ConfirmWithReasonDialog
+      open={rejecting !== null}
+      onOpenChange={(open) => !open && setRejecting(null)}
+      title={`Reject expense ${rejecting?.expenseNo ?? ''}`}
+      description="The recorder is told it was rejected. A rejected expense cannot be changed."
+      confirmLabel="Reject"
+      minLength={3}
+      maxLength={500}
+      destructive
+      pending={reject.isPending}
+      onConfirm={(reason) => rejecting && reject.mutate({ e: rejecting, reason })}
+    />
+  );
+  return {
+    approve: (e: ExpenseDto) => approve.mutate(e),
+    approving: approve.isPending,
+    startReject: setRejecting,
+    rejecting: rejecting !== null,
+    rejectDialog,
+  };
 }
 
 /** GET /expenses/:id/receipt, streamed by the API, saved under its own name. */

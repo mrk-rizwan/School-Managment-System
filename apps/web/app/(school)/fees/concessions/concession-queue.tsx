@@ -52,7 +52,6 @@ export function ConcessionQueue() {
   const [status, setStatus] = useState<ConcessionStatus | ''>('requested');
   const [page, setPage] = useListPage([status]);
   const [approving, setApproving] = useState<ConcessionDto | null>(null);
-  const [rejecting, setRejecting] = useState<ConcessionDto | null>(null);
   const [ending, setEnding] = useState<ConcessionDto | null>(null);
 
   const query: ConcessionListQuery = { page, limit: LIMIT, sort: status === 'requested' ? 'requestedAt' : '-requestedAt', ...(status && { status }) };
@@ -74,12 +73,8 @@ export function ConcessionQueue() {
       close();
     }
   };
-  const reject = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      unwrap(chargesApi.POST('/api/v1/concessions/{id}/reject', { params: { path: { id } }, body: { reason } })),
-    onSuccess: (c) => done(`Concession for ${c.studentName} rejected.`, () => setRejecting(null)),
-    onError: (error) => failed(error, () => setRejecting(null)),
-  });
+  const rejection = useConcessionReject();
+  const startReject = rejection.start;
   const end = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       unwrap(chargesApi.POST('/api/v1/concessions/{id}/end', { params: { path: { id } }, body: { reason } })),
@@ -137,14 +132,14 @@ export function ConcessionQueue() {
           const actions: RowAction[] = [];
           if (decide && c.status === 'requested') {
             actions.push({ label: 'Approve…', onSelect: () => setApproving(c) });
-            actions.push({ label: 'Reject', onSelect: () => setRejecting(c), destructive: true });
+            actions.push({ label: 'Reject', onSelect: () => startReject(c), destructive: true });
           }
           if (decide && c.status === 'approved') actions.push({ label: 'End', onSelect: () => setEnding(c), destructive: true });
           return <RowActions label={c.studentName} actions={actions} />;
         },
       }),
     ];
-  }, [decide]);
+  }, [decide, startReject]);
 
   return (
     <>
@@ -164,16 +159,7 @@ export function ConcessionQueue() {
         emptyDescription="The office requests a concession from a student’s Fees tab; a principal decides it here."
       />
       <ApproveDialog concession={approving} onClose={() => setApproving(null)} />
-      <ConfirmWithReasonDialog
-        open={rejecting !== null}
-        onOpenChange={(open) => !open && setRejecting(null)}
-        title={`Reject concession: ${rejecting?.studentName ?? ''}`}
-        confirmLabel="Reject"
-        minLength={3}
-        destructive
-        pending={reject.isPending}
-        onConfirm={(reason) => rejecting && reject.mutate({ id: rejecting.id, reason })}
-      />
+      {rejection.dialog}
       <ConfirmWithReasonDialog
         open={ending !== null}
         onOpenChange={(open) => !open && setEnding(null)}
@@ -189,8 +175,61 @@ export function ConcessionQueue() {
   );
 }
 
-function ApproveDialog({ concession, onClose }: { concession: ConcessionDto | null; onClose: () => void }) {
+/** The concession's decisions refresh the fee lists and the Approvals inbox. */
+function useSettleConcession() {
   const queryClient = useQueryClient();
+  return (all: boolean) => {
+    void queryClient.invalidateQueries({ queryKey: all ? feesKeys.all : feesKeys.concessions });
+    void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
+  };
+}
+
+/**
+ * Rejecting a requested concession (R183) with a reason, shared by this queue and the Approvals
+ * sheet: `start` opens the reason step, `dialog` is placed once.
+ */
+export function useConcessionReject(onSettled: () => void = () => undefined) {
+  const settle = useSettleConcession();
+  const [rejecting, setRejecting] = useState<ConcessionDto | null>(null);
+  const reject = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      unwrap(chargesApi.POST('/api/v1/concessions/{id}/reject', { params: { path: { id } }, body: { reason } })),
+    onSuccess: (c) => {
+      toast.success(`Concession for ${c.studentName} rejected.`);
+      settle(true);
+      setRejecting(null);
+      onSettled();
+    },
+    onError: (error) => {
+      toastApiError(error);
+      if (error instanceof ApiError && error.status === 409) {
+        settle(false);
+        setRejecting(null);
+        onSettled();
+      }
+    },
+  });
+  const dialog = (
+    <ConfirmWithReasonDialog
+      open={rejecting !== null}
+      onOpenChange={(open) => !open && setRejecting(null)}
+      title={`Reject concession: ${rejecting?.studentName ?? ''}`}
+      confirmLabel="Reject"
+      minLength={3}
+      destructive
+      pending={reject.isPending}
+      onConfirm={(reason) => rejecting && reject.mutate({ id: rejecting.id, reason })}
+    />
+  );
+  return { start: setRejecting, open: rejecting !== null, dialog };
+}
+
+/**
+ * Approving a requested concession (R183, A6): the "apply to open charges" choice (on by default)
+ * and the approve, shared by the dialog here and the Approvals sheet. A 409 settles too.
+ */
+export function useConcessionApproval(onDone: () => void) {
+  const settle = useSettleConcession();
   const [apply, setApply] = useState(true);
   const approve = useMutation({
     mutationFn: (c: ConcessionDto) =>
@@ -206,19 +245,33 @@ function ApproveDialog({ concession, onClose }: { concession: ConcessionDto | nu
             ? 'Approved. There was no open charge to reduce; anything already paid is unchanged.'
             : 'Approved. It applies to charges raised from now on.',
       );
-      void queryClient.invalidateQueries({ queryKey: feesKeys.all });
-      onClose();
+      settle(true);
+      onDone();
     },
     onError: (error) => {
       toastApiError(error);
       if (error instanceof ApiError && error.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: feesKeys.concessions });
-        onClose();
+        settle(false);
+        onDone();
       }
     },
   });
+  const field = (from: string) => (
+    <Label className="flex items-start gap-2 font-normal">
+      <input type="checkbox" className="mt-1" checked={apply} onChange={(e) => setApply(e.target.checked)} />
+      <span>
+        Apply to open charges already raised from {formatMonth(from)}
+        <span className="block text-xs text-muted-foreground">Each gets a credit line; nothing already paid changes.</span>
+      </span>
+    </Label>
+  );
+  return { field, pending: approve.isPending, approve: (c: ConcessionDto) => approve.mutate(c) };
+}
+
+function ApproveDialog({ concession, onClose }: { concession: ConcessionDto | null; onClose: () => void }) {
+  const approval = useConcessionApproval(onClose);
   return (
-    <Dialog open={concession !== null} onOpenChange={(open) => !open && !approve.isPending && onClose()}>
+    <Dialog open={concession !== null} onOpenChange={(open) => !open && !approval.pending && onClose()}>
       <DialogContent>
         {concession && (
           <>
@@ -229,19 +282,13 @@ function ApproveDialog({ concession, onClose }: { concession: ConcessionDto | nu
                 {formatMonth(concession.effectiveFrom)}. {concession.reason}
               </DialogDescription>
             </DialogHeader>
-            <Label className="flex items-start gap-2 font-normal">
-              <input type="checkbox" className="mt-1" checked={apply} onChange={(e) => setApply(e.target.checked)} />
-              <span>
-                Apply to open charges already raised from {formatMonth(concession.effectiveFrom)}
-                <span className="block text-xs text-muted-foreground">Each gets a credit line; nothing already paid changes.</span>
-              </span>
-            </Label>
+            {approval.field(concession.effectiveFrom)}
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={approve.isPending} onClick={onClose}>
+              <Button type="button" variant="outline" disabled={approval.pending} onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="button" disabled={approve.isPending} onClick={() => approve.mutate(concession)}>
-                {approve.isPending ? 'Approving…' : 'Approve'}
+              <Button type="button" disabled={approval.pending} onClick={() => approval.approve(concession)}>
+                {approval.pending ? 'Approving…' : 'Approve'}
               </Button>
             </DialogFooter>
           </>

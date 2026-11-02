@@ -103,7 +103,7 @@ test('settings: the device token is created once and shown once; afterwards only
       return settingsHandler(() => settings({ deviceTokenRotatedAt: rotatedAt }))(call);
     },
   });
-  await open(page, '/settings');
+  await open(page, '/settings/device');
   const card = page.getByTestId('device-token-card');
   await expect(card.getByTestId('device-token-status')).toHaveText('No token yet: the device cannot send punches.');
   await card.getByRole('button', { name: 'Create token' }).click();
@@ -130,7 +130,7 @@ test('settings: "Turn off device" removes the token after a confirmation; it is 
       return settingsHandler(() => settings({ deviceTokenRotatedAt: rotatedAt }))(call);
     },
   });
-  await open(page, '/settings');
+  await open(page, '/settings/device');
   const card = page.getByTestId('device-token-card');
   await expect(card.getByTestId('device-token-status')).toContainText('A token is set, made');
   await card.getByRole('button', { name: 'Turn off device' }).click();
@@ -151,13 +151,15 @@ test('settings: rotation is greyed on a default password; staff late after is sa
     handler: settingsHandler(() => settings({ staffLateAfter: '08:30', deviceTokenRotatedAt: '2026-10-06T05:00:00.000Z' })),
     replies: { 'PATCH /school/settings': { status: 200, body: settings({ staffLateAfter: null }) } },
   });
-  await open(page, '/settings');
+  // The device token is its own settings section; staff late after is in School settings.
+  await open(page, '/settings/device');
   await expect(page.getByTestId('device-token-card').getByRole('button', { name: 'Replace token' })).toBeDisabled();
   await expect(page.getByTestId('device-token-card').getByRole('button', { name: 'Turn off device' })).toBeDisabled();
+  await open(page, '/settings');
   const lateAfter = page.getByLabel('Staff late after (biometric device)');
   await expect(lateAfter).toHaveValue('08:30');
   await lateAfter.fill('');
-  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByTestId('save-bar').getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Settings saved.')).toBeVisible();
   expect(calls(requests, 'PATCH', '/school/settings')[0].postDataJSON()).toEqual({ staffLateAfter: null });
 });
@@ -482,18 +484,28 @@ test('my attendance: dispute a marked day with a key and a reason; withdraw a pe
 
 // --------------------------------------------------------------------------------- Approvals
 
-test('approvals: the disputes section for attendance.staff.manage holders, one\'s own flagged', async ({ page }) => {
-  await mockSchoolApi(page, {
+test('approvals: the disputes tab for attendance.staff.manage holders; one\'s own flagged, the others approved with a note', async ({ page }) => {
+  const items = [
+    { ...dispute('d1'), mine: false, waitingSince: STAMP },
+    { ...dispute('d3', { staffId: 'st-o', staffName: 'Bilal Office' }), mine: true, waitingSince: STAMP },
+  ];
+  const { requests } = await mockSchoolApi(page, {
     me: OFFICE_DECIDER,
-    handler: ({ path }) =>
-      path === '/me/approvals'
-        ? { status: 200, body: { disputes: { count: 2, items: [dispute('d1'), dispute('d3', { staffId: 'st-o', staffName: 'Bilal Office' })] } } }
-        : undefined,
+    handler: ({ method, path }) => {
+      if (path === '/me/approvals') return { status: 200, body: { disputes: { count: 2, items } } };
+      if (method === 'POST' && path === '/staff-attendance-disputes/d1/approve') return { status: 200, body: { ...dispute('d1'), status: 'approved' } };
+      return undefined;
+    },
   });
   await open(page, '/approvals');
-  const section = page.getByTestId('approvals.disputes');
-  await expect(section.getByTestId('approvals.disputes.count')).toHaveText('2');
-  await expect(section).toContainText('Absent → Present');
-  await expect(section).toContainText('your own');
-  await expect(section.getByRole('link', { name: 'Open queue' })).toHaveAttribute('href', '/staff-attendance/disputes');
+  await expect(page.getByTestId('approvals.tab.disputes.count')).toHaveText('2');
+  await expect(page.getByTestId('approvals.row.disputes.d1')).toContainText('Absent → Present');
+  await expect(page.getByTestId('approvals.row.disputes.d3')).toContainText('Your own');
+
+  await page.getByTestId('approvals.row.disputes.d1').click();
+  const sheet = page.getByTestId('approvals.sheet');
+  await sheet.getByLabel('Note (optional)').fill('Seen on the timetable');
+  await sheet.getByTestId('approvals.approve').click();
+  await expect(page.getByText('Dispute of Ayesha Malik approved.')).toBeVisible();
+  expect(calls(requests, 'POST', '/staff-attendance-disputes/d1/approve')[0]?.postDataJSON()).toEqual({ reason: 'Seen on the timetable' });
 });

@@ -252,8 +252,9 @@ test.describe('Staff contracts', () => {
     expect(new URL(calls(requests, 'GET', '/staff-contracts')[0]!.url()).searchParams.get('endsBy')).toBe('2026-11-05');
     await expectNoSidewaysScroll(page);
 
-    await open(page, '/approvals');
-    const tile = page.getByTestId('approvals.tile.contracts');
+    // The tile moved from Approvals to Home (mockups/approvals.html).
+    await open(page, '/');
+    const tile = page.getByTestId('home.watch.contracts');
     await expect(tile).toContainText('2');
     await expect(tile).toHaveAttribute('href', '/staff/contracts');
 

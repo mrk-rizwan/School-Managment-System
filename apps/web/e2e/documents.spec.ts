@@ -187,16 +187,30 @@ test('student page: the checklist above the documents, verify from the row; a te
   await expect(page.getByRole('link', { name: 'Documents' })).toHaveCount(0);
 });
 
-test('approvals: the office sees the Documents section with its count, linking to the queue', async ({ page }) => {
-  await mockSchoolApi(page, {
+test('approvals: the office sees the Documents tab with its count; its own upload is flagged and not decided', async ({ page }) => {
+  const items = QUEUE.map((d) => ({ ...d, mine: d.ownUpload, waitingSince: d.createdAt }));
+  const { requests } = await mockSchoolApi(page, {
     me: OFFICE_ME,
-    handler: ({ method, path }) =>
-      method === 'GET' && path === '/me/approvals' ? { status: 200, body: { documents: { count: 2, items: QUEUE } } } : undefined,
+    handler: ({ method, path }) => {
+      if (method === 'GET' && path === '/me/approvals') return { status: 200, body: { documents: { count: 2, items } } };
+      if (method === 'POST' && path === '/documents/d1/verify') return { status: 200, body: { ...QUEUE[0], status: 'verified' } };
+      return undefined;
+    },
   });
   await open(page, '/approvals');
-  const section = page.getByTestId('approvals.documents');
-  await expect(section.getByTestId('approvals.documents.count')).toHaveText('2');
-  await expect(section.getByText('Ali Khan · Photo')).toBeVisible();
-  await expect(section.getByText('your upload')).toBeVisible();
-  await expect(section.getByRole('link', { name: 'Open queue' })).toHaveAttribute('href', '/documents');
+  await expect(page.getByTestId('approvals.tab.documents.count')).toHaveText('2');
+  const own = page.getByTestId('approvals.row.documents.d2');
+  await expect(own).toContainText('Ali Khan · Class 5 A');
+  await expect(own).toContainText('Your upload');
+  await own.click();
+  const sheet = page.getByTestId('approvals.sheet');
+  await expect(sheet.getByTestId('approvals.mine')).toContainText('You uploaded this');
+  await expect(sheet.getByTestId('approvals.approve')).toHaveCount(0);
+
+  // Another's upload: the queue's own Verify.
+  await sheet.getByRole('button', { name: 'Previous request (K)' }).click();
+  await expect(sheet).toContainText('B-Form');
+  await sheet.getByTestId('approvals.approve').click();
+  await expect(page.getByText('B-Form verified.')).toBeVisible();
+  expect(calls(requests, 'POST', '/documents/d1/verify')).toHaveLength(1);
 });

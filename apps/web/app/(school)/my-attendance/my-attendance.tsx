@@ -124,22 +124,28 @@ function RaiseDisputeDialog({ day, onClose }: { day: MyStaffAttendanceDayDto; on
   );
 }
 
-function MyDisputes() {
+/** Withdrawing one's own pending dispute (R346), shared by My attendance and the Approvals sheet. */
+export function useWithdrawDispute() {
   const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(staffAttendanceApi.POST('/api/v1/me/staff/attendance-disputes/{id}/withdraw', { params: { path: { id } } })),
+    onSuccess: () => toast.success('Dispute withdrawn.'),
+    onError: (error) => toast.error(refusalMessage(error, REFUSALS)),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: attendanceKeys.mine });
+      void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
+    },
+  });
+}
+
+function MyDisputes() {
   const query = { page: 1, limit: 10 } as const;
   const disputes = useQuery({
     queryKey: [...myDisputesKey, query],
     queryFn: () => unwrap(staffAttendanceApi.GET('/api/v1/me/staff/attendance-disputes', { params: { query } })),
   });
-  const withdraw = useMutation({
-    mutationFn: (id: string) =>
-      unwrap(staffAttendanceApi.POST('/api/v1/me/staff/attendance-disputes/{id}/withdraw', { params: { path: { id } } })),
-    onSuccess: () => {
-      toast.success('Dispute withdrawn.');
-      void queryClient.invalidateQueries({ queryKey: attendanceKeys.mine });
-    },
-    onError: (error) => toast.error(refusalMessage(error, REFUSALS)),
-  });
+  const withdraw = useWithdrawDispute();
   return (
     <Card className="mt-6" data-testid="my-disputes">
       <CardHeader>

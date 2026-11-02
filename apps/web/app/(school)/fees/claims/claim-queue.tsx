@@ -229,7 +229,7 @@ function ClaimReview({ claimId, onDecided }: { claimId: string; onDecided: () =>
 }
 
 /** The slip: a thumbnail loaded on tap (never in a list), the image in a new tab (served inline), a PDF downloaded. */
-function Slip({ claim }: { claim: ClaimDto }) {
+export function Slip({ claim }: { claim: ClaimDto }) {
   const [shown, setShown] = useState(false);
   if (!claim.hasImage) {
     return (
@@ -266,7 +266,7 @@ function Slip({ claim }: { claim: ClaimDto }) {
 }
 
 /** The family's dues at the counter's view (payment.record or fee.statement.view). */
-function FamilyDues({ guardianId }: { guardianId: string }) {
+export function FamilyDues({ guardianId }: { guardianId: string }) {
   const { can } = useCapabilities();
   const allowed = can(Capability.PAYMENT_RECORD) || can(Capability.FEE_STATEMENT_VIEW);
   const dues = useQuery({
@@ -314,7 +314,7 @@ function FamilyDues({ guardianId }: { guardianId: string }) {
   );
 }
 
-function Decide({ claim, onDone }: { claim: ClaimDto; onDone: () => void }) {
+export function Decide({ claim, onDone }: { claim: ClaimDto; onDone: () => void }) {
   const [amount, setAmount] = useState(String(claim.claimedAmount));
   const [paidOn, setPaidOn] = useState(claim.paidOn);
   const [reason, setReason] = useState('');

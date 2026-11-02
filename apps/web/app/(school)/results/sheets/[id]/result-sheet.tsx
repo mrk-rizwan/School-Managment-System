@@ -71,7 +71,6 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
   // Slice 32 (R283): the stored rows print as report cards for a marks.view_all holder.
   const mayPrint = can(Capability.MARKS_VIEW_ALL) && data.source === 'stored';
   const [remarks, setRemarks] = useState<ReadonlyMap<string, string>>(new Map());
-  const [returning, setReturning] = useState(false);
   const refresh = (next: ResultSheetDetailDto) => {
     queryClient.setQueryData(resultKeys.detail(data.id), next);
     // The answer is the sheet now; the lists (and the inbox) read again.
@@ -114,32 +113,13 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
     onSuccess: done('Sheet submitted for approval.'),
     onError,
   });
-  const approve = useMutation({
-    mutationFn: () => unwrap(resultsApi.POST('/api/v1/result-sheets/{id}/approve', path)),
-    onSuccess: done('Sheet approved.'),
-    onError,
-  });
+  const decisions = useSheetDecisions(data.id, (next) => queryClient.setQueryData(resultKeys.detail(data.id), next));
   const publish = useMutation({
     mutationFn: () => unwrap(resultsApi.POST('/api/v1/result-sheets/{id}/publish', path)),
     onSuccess: done('Results published. Families are being told.'),
     onError,
   });
-  const returnSheet = useMutation({
-    mutationFn: (reason: string) =>
-      unwrap(resultsApi.POST('/api/v1/result-sheets/{id}/return', { ...path, body: { reason } })),
-    onSuccess: (next) => {
-      setReturning(false);
-      refresh(next);
-      toast.success('Sheet returned to the class teacher.');
-    },
-    onError,
-  });
-  const busy =
-    save.isPending ||
-    submit.isPending ||
-    approve.isPending ||
-    publish.isPending ||
-    returnSheet.isPending;
+  const busy = save.isPending || submit.isPending || decisions.pending || publish.isPending;
   // Remarks follow canRemark (the final sheet's too); Submit follows canSubmit (term sheets).
   const editing = data.canRemark;
 
@@ -169,12 +149,12 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
               </Button>
             )}
             {data.canDecide && (data.status === 'submitted' || data.status === 'approved') && (
-              <Button variant="outline" disabled={busy} onClick={() => setReturning(true)}>
+              <Button variant="outline" disabled={busy} onClick={decisions.startReturn}>
                 Return
               </Button>
             )}
             {data.canDecide && data.status !== 'approved' && (
-              <Button disabled={busy} onClick={() => approve.mutate()}>
+              <Button disabled={busy} onClick={decisions.approve}>
                 Approve
               </Button>
             )}
@@ -330,18 +310,62 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
           </Table>
         </div>
       )}
-      <ConfirmWithReasonDialog
-        open={returning}
-        onOpenChange={setReturning}
-        title="Return the sheet"
-        description="The class teacher sees your reason; the section's tests unlock for changes."
-        confirmLabel="Return sheet"
-        minLength={3}
-        pending={returnSheet.isPending}
-        onConfirm={(reason) => returnSheet.mutate(reason)}
-      />
+      {decisions.returnDialog}
     </>
   );
+}
+
+/**
+ * Approving or returning a submitted sheet (R277, R278), shared by this screen and the Approvals
+ * sheet. Approval publishes when the approver also holds result.publish. Each answer is the sheet
+ * now (`onDecided`); the result lists and the inbox read again.
+ */
+export function useSheetDecisions(id: string, onDecided: (next: ResultSheetDetailDto) => void = () => undefined) {
+  const queryClient = useQueryClient();
+  const [returning, setReturning] = useState(false);
+  const path = { params: { path: { id } } };
+  const settled = (message: string) => (next: ResultSheetDetailDto) => {
+    void queryClient.invalidateQueries({ queryKey: [...resultKeys.all, 'list'] });
+    void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
+    toast.success(message);
+    onDecided(next);
+  };
+  const onError = (error: unknown) => {
+    toast.error(resultErrorMessage(error));
+    void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
+  };
+  const approve = useMutation({
+    mutationFn: () => unwrap(resultsApi.POST('/api/v1/result-sheets/{id}/approve', path)),
+    onSuccess: settled('Sheet approved.'),
+    onError,
+  });
+  const returnSheet = useMutation({
+    mutationFn: (reason: string) => unwrap(resultsApi.POST('/api/v1/result-sheets/{id}/return', { ...path, body: { reason } })),
+    onSuccess: (next) => {
+      setReturning(false);
+      settled('Sheet returned to the class teacher.')(next);
+    },
+    onError,
+  });
+  const returnDialog = (
+    <ConfirmWithReasonDialog
+      open={returning}
+      onOpenChange={setReturning}
+      title="Return the sheet"
+      description="The class teacher sees your reason; the section's tests unlock for changes."
+      confirmLabel="Return sheet"
+      minLength={3}
+      pending={returnSheet.isPending}
+      onConfirm={(reason) => returnSheet.mutate(reason)}
+    />
+  );
+  return {
+    approve: () => approve.mutate(),
+    startReturn: () => setReturning(true),
+    returning,
+    pending: approve.isPending || returnSheet.isPending,
+    returnDialog,
+  };
 }
 
 function Flags({ data }: { data: ResultSheetDetailDto }) {

@@ -84,7 +84,6 @@ function LeaveRequestsSection() {
   const [status, setStatus] = useState<LeaveStatus | ''>('pending');
   const [page, setPage] = useListPage([status]);
   const [approving, setApproving] = useState<LeaveRequestDto | null>(null);
-  const [rejecting, setRejecting] = useState<LeaveRequestDto | null>(null);
   const [ending, setEnding] = useState<LeaveRequestDto | null>(null);
   const [recording, setRecording] = useState(false);
   const [endedOn, setEndedOn] = useState('');
@@ -111,15 +110,8 @@ function LeaveRequestsSection() {
     if (error instanceof ApiError && error.status === 409) void queryClient.invalidateQueries({ queryKey: leaveKeys.requests });
   };
 
-  const reject = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      unwrap(leaveApi.POST('/api/v1/leave-requests/{id}/reject', { params: { path: { id } }, body: { reason } })),
-    onSuccess: () => {
-      setRejecting(null);
-      done('Leave rejected.');
-    },
-    onError: failed,
-  });
+  const rejection = useLeaveReject();
+  const startReject = rejection.start;
   const endEarly = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       unwrap(
@@ -182,7 +174,7 @@ function LeaveRequestsSection() {
             row.status === 'pending'
               ? [
                   { label: 'Approve', onSelect: () => setApproving(row) },
-                  { label: 'Reject', onSelect: () => setRejecting(row), destructive: true },
+                  { label: 'Reject', onSelect: () => startReject(row), destructive: true },
                 ]
               : row.status === 'approved'
                 ? [
@@ -199,7 +191,7 @@ function LeaveRequestsSection() {
         },
       }),
     ];
-  }, []);
+  }, [startReject]);
 
   return (
     <section className="mb-10 grid gap-4" aria-label="Leave requests">
@@ -224,19 +216,9 @@ function LeaveRequestsSection() {
         emptyTitle={status === 'pending' ? 'Nothing waiting' : 'No requests'}
         emptyDescription="Leave requests from staff appear here."
       />
-      {approving && <ApproveDialog request={approving} onClose={() => setApproving(null)} onDone={done} onError={failed} />}
+      {approving && <ApproveDialog request={approving} onClose={() => setApproving(null)} />}
       {recording && <RecordLeaveDialog onClose={() => setRecording(false)} onDone={done} />}
-      <ConfirmWithReasonDialog
-        open={rejecting !== null}
-        onOpenChange={(open) => !open && setRejecting(null)}
-        title={`Reject leave: ${rejecting?.staffName ?? ''}`}
-        description="The staff member is told. The reason is recorded."
-        confirmLabel="Reject"
-        minLength={3}
-        destructive
-        pending={reject.isPending}
-        onConfirm={(reason) => rejecting && reject.mutate({ id: rejecting.id, reason })}
-      />
+      {rejection.dialog}
       <ConfirmWithReasonDialog
         open={ending !== null}
         onOpenChange={(open) => !open && setEnding(null)}
@@ -280,17 +262,62 @@ function useStaffOptions(role?: 'teacher') {
   });
 }
 
-function ApproveDialog({
-  request,
-  onClose,
-  onDone,
-  onError,
-}: {
-  request: LeaveRequestDto;
-  onClose: () => void;
-  onDone: (message: string) => void;
-  onError: (error: unknown) => void;
-}) {
+/** A leave decision's messages and refresh: the leave lists and the Approvals inbox read again. */
+function useLeaveSettle() {
+  const queryClient = useQueryClient();
+  const done = (message: string) => {
+    toast.success(message);
+    void queryClient.invalidateQueries({ queryKey: leaveKeys.all });
+    void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
+  };
+  const failed = (error: unknown) => {
+    toast.error(refusalMessage(error, LEAVE_REFUSALS));
+    if (error instanceof ApiError && error.status === 409) {
+      void queryClient.invalidateQueries({ queryKey: leaveKeys.requests });
+      void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
+    }
+  };
+  return { done, failed };
+}
+
+/**
+ * Rejecting a pending leave request (R210) with a reason, shared by this queue and the Approvals
+ * sheet: `start` opens the reason step, `dialog` is placed once.
+ */
+export function useLeaveReject() {
+  const { done, failed } = useLeaveSettle();
+  const [rejecting, setRejecting] = useState<LeaveRequestDto | null>(null);
+  const reject = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      unwrap(leaveApi.POST('/api/v1/leave-requests/{id}/reject', { params: { path: { id } }, body: { reason } })),
+    onSuccess: () => {
+      setRejecting(null);
+      done('Leave rejected.');
+    },
+    onError: failed,
+  });
+  const dialog = (
+    <ConfirmWithReasonDialog
+      open={rejecting !== null}
+      onOpenChange={(open) => !open && setRejecting(null)}
+      title={`Reject leave: ${rejecting?.staffName ?? ''}`}
+      description="The staff member is told. The reason is recorded."
+      confirmLabel="Reject"
+      minLength={3}
+      destructive
+      pending={reject.isPending}
+      onConfirm={(reason) => rejecting && reject.mutate({ id: rejecting.id, reason })}
+    />
+  );
+  return { start: setRejecting, open: rejecting !== null, dialog };
+}
+
+/**
+ * Approving a pending leave request (R210, R211): the cover picker (class.manage), the optional
+ * reason and the approve, shared by the dialog here and the Approvals sheet.
+ */
+export function useLeaveApproval(request: LeaveRequestDto, onApproved: () => void = () => undefined) {
+  const { done, failed } = useLeaveSettle();
   const { can } = useCapabilities();
   // A cover is a teacher assignment: the API refuses it without class.manage.
   const canCover = can(Capability.CLASS_MANAGE);
@@ -313,29 +340,14 @@ function ApproveDialog({
         }),
       ),
     onSuccess: () => {
-      onClose();
-      onDone(wantsCover ? 'Leave approved and cover assigned.' : 'Leave approved.');
+      onApproved();
+      done(wantsCover ? 'Leave approved and cover assigned.' : 'Leave approved.');
     },
-    onError,
+    onError: failed,
   });
 
-  return (
-    <Dialog open onOpenChange={(open) => !open && !approve.isPending && onClose()}>
-      <DialogContent>
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (ok) approve.mutate();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Approve leave: {request.staffName}</DialogTitle>
-            <DialogDescription>
-              {request.leaveType.name}, {leavePeriod(request)} ({workingDaysLabel(request.workingDays)}). The staff member is
-              told.
-            </DialogDescription>
-          </DialogHeader>
+  const fields = (
+    <>
           {needing.length > 0 && (
             <div className="grid gap-3 rounded-md border p-3">
               <p className="text-sm">
@@ -374,12 +386,37 @@ function ApproveDialog({
             </p>
           )}
           <OptionalReasonField value={reasonText} onChange={setReasonText} disabled={approve.isPending} />
+    </>
+  );
+  return { fields, ok, pending: approve.isPending, approve: () => approve.mutate() };
+}
+
+function ApproveDialog({ request, onClose }: { request: LeaveRequestDto; onClose: () => void }) {
+  const approval = useLeaveApproval(request, onClose);
+  return (
+    <Dialog open onOpenChange={(open) => !open && !approval.pending && onClose()}>
+      <DialogContent>
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (approval.ok) approval.approve();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Approve leave: {request.staffName}</DialogTitle>
+            <DialogDescription>
+              {request.leaveType.name}, {leavePeriod(request)} ({workingDaysLabel(request.workingDays)}). The staff member is
+              told.
+            </DialogDescription>
+          </DialogHeader>
+          {approval.fields}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={approve.isPending} onClick={onClose}>
+            <Button type="button" variant="outline" disabled={approval.pending} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!ok || approve.isPending}>
-              {approve.isPending ? 'Working…' : 'Approve'}
+            <Button type="submit" disabled={!approval.ok || approval.pending}>
+              {approval.pending ? 'Working…' : 'Approve'}
             </Button>
           </DialogFooter>
         </form>

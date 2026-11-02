@@ -92,15 +92,23 @@ export function CorrectionsScreen() {
   );
 }
 
-function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
+/**
+ * Approving, rejecting (with a reason) and withdrawing a pending correction (R280, R281), shared
+ * by this table and the Approvals sheet. The dialogs are placed once (`dialogs`).
+ */
+export function useCorrectionDecisions() {
   const queryClient = useQueryClient();
   const { can } = useCapabilities();
-  const mayDecide = can(Capability.RESULT_APPROVE);
   const [rejecting, setRejecting] = useState<MarkCorrectionDto | null>(null);
   const [withdrawing, setWithdrawing] = useState<MarkCorrectionDto | null>(null);
   const settled = () => {
     void queryClient.invalidateQueries({ queryKey: correctionKeys.all });
     void queryClient.invalidateQueries({ queryKey: resultKeys.all });
+    void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
+  };
+  const failed = (error: unknown) => {
+    toast.error(correctionErrorMessage(error));
+    void queryClient.invalidateQueries({ queryKey: ['school', 'approvals'] });
   };
   const approve = useMutation({
     mutationFn: (id: string) =>
@@ -118,7 +126,7 @@ function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
         },
       );
     },
-    onError: (error) => toast.error(correctionErrorMessage(error)),
+    onError: failed,
   });
   const reject = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
@@ -133,7 +141,7 @@ function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
       settled();
       toast.success('Correction rejected. The mark stays as it was.');
     },
-    onError: (error) => toast.error(correctionErrorMessage(error)),
+    onError: failed,
   });
   const withdraw = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
@@ -148,9 +156,46 @@ function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
       settled();
       toast.success('Correction withdrawn. The mark stays as it was.');
     },
-    onError: (error) => toast.error(correctionErrorMessage(error)),
+    onError: failed,
   });
-  const busy = approve.isPending || reject.isPending || withdraw.isPending;
+  const dialogs = (
+    <>
+      <ConfirmWithReasonDialog
+        open={rejecting !== null}
+        onOpenChange={(open) => !open && setRejecting(null)}
+        title={`Reject the correction for ${rejecting?.studentName ?? ''}`}
+        description="The teacher sees your reason; the mark stays as it was."
+        confirmLabel="Reject correction"
+        minLength={3}
+        pending={reject.isPending}
+        onConfirm={(reason) => rejecting && reject.mutate({ id: rejecting.id, reason })}
+      />
+      <ConfirmWithReasonDialog
+        open={withdrawing !== null}
+        onOpenChange={(open) => !open && setWithdrawing(null)}
+        title={`Withdraw your correction for ${withdrawing?.studentName ?? ''}`}
+        description="The correction is closed undecided and the mark stays as it was."
+        confirmLabel="Withdraw correction"
+        minLength={3}
+        pending={withdraw.isPending}
+        onConfirm={(reason) => withdrawing && withdraw.mutate({ id: withdrawing.id, reason })}
+      />
+    </>
+  );
+  return {
+    approve: (id: string) => approve.mutate(id),
+    startReject: setRejecting,
+    startWithdraw: setWithdrawing,
+    open: rejecting !== null || withdrawing !== null,
+    busy: approve.isPending || reject.isPending || withdraw.isPending,
+    dialogs,
+  };
+}
+
+function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
+  const { can } = useCapabilities();
+  const mayDecide = can(Capability.RESULT_APPROVE);
+  const { approve, startReject, startWithdraw, busy, dialogs } = useCorrectionDecisions();
   return (
     <div className="overflow-x-auto rounded-xl bg-card shadow-card">
       <Table>
@@ -197,7 +242,7 @@ function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
               </TableCell>
               <TableCell className="px-2 whitespace-nowrap">
                 {c.status === 'pending' && c.requestedByMe && can(Capability.MARKS_ENTER) && (
-                  <Button size="sm" variant="outline" disabled={busy} onClick={() => setWithdrawing(c)}>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => startWithdraw(c)}>
                     Withdraw
                   </Button>
                 )}
@@ -207,11 +252,11 @@ function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
                       size="sm"
                       // The requester is refused by the API unless they are the sole principal (R281).
                       disabled={busy}
-                      onClick={() => approve.mutate(c.id)}
+                      onClick={() => approve(c.id)}
                     >
                       Approve
                     </Button>
-                    <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(c)}>
+                    <Button size="sm" variant="outline" disabled={busy} onClick={() => startReject(c)}>
                       Reject
                     </Button>
                   </div>
@@ -221,26 +266,7 @@ function CorrectionsTable({ rows }: { rows: MarkCorrectionDto[] }) {
           ))}
         </TableBody>
       </Table>
-      <ConfirmWithReasonDialog
-        open={rejecting !== null}
-        onOpenChange={(open) => !open && setRejecting(null)}
-        title={`Reject the correction for ${rejecting?.studentName ?? ''}`}
-        description="The teacher sees your reason; the mark stays as it was."
-        confirmLabel="Reject correction"
-        minLength={3}
-        pending={reject.isPending}
-        onConfirm={(reason) => rejecting && reject.mutate({ id: rejecting.id, reason })}
-      />
-      <ConfirmWithReasonDialog
-        open={withdrawing !== null}
-        onOpenChange={(open) => !open && setWithdrawing(null)}
-        title={`Withdraw your correction for ${withdrawing?.studentName ?? ''}`}
-        description="The correction is closed undecided and the mark stays as it was."
-        confirmLabel="Withdraw correction"
-        minLength={3}
-        pending={withdraw.isPending}
-        onConfirm={(reason) => withdrawing && withdraw.mutate({ id: withdrawing.id, reason })}
-      />
+      {dialogs}
     </div>
   );
 }

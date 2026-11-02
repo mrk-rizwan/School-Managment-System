@@ -4,6 +4,7 @@ import { Capability, dayInSchool, formatRupees, monthLabel, PAYMENT_METHOD_LABEL
 import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
+  BadgePercentIcon,
   CalendarIcon,
   CircleCheckIcon,
   ClipboardCheckIcon,
@@ -11,6 +12,7 @@ import {
   FileUpIcon,
   GraduationCapIcon,
   HandCoinsIcon,
+  PencilLineIcon,
   PlaneIcon,
   ReceiptIcon,
   ReceiptTextIcon,
@@ -38,6 +40,7 @@ import {
   useRecentPayments,
   useTodayAttendance,
 } from './home-data';
+import { PrincipalWatch } from './principal-watch';
 
 /** The keys that open a decision queue on GET /me/approvals (the Approvals entry's list). */
 const DECISION_KEYS = [
@@ -48,6 +51,7 @@ const DECISION_KEYS = [
   Capability.DOCUMENT_VERIFY,
   Capability.ATTENDANCE_STAFF_MANAGE,
   Capability.RESULT_APPROVE,
+  Capability.CONCESSION_GRANT,
 ] as const;
 
 /**
@@ -81,6 +85,7 @@ function StaffHome() {
       <FilterChips present={attendance.data} />
       <Metrics present={attendance.data} />
       <ToDos approvals={approvals.data} attendance={attendance.data} loading={approvals.isPending && approvals.fetchStatus !== 'idle'} />
+      <PrincipalWatch />
       <RecentActivity approvals={approvals.data} />
     </div>
   );
@@ -289,6 +294,8 @@ function ToDos({
   add(approvals?.documents?.count, { key: 'documents', href: '/documents', icon: FileCheckIcon, one: 'document to verify', many: 'documents to verify' });
   add(approvals?.results?.count, { key: 'results', href: '/results/sheets', icon: GraduationCapIcon, one: 'result sheet to approve', many: 'result sheets to approve' });
   add(approvals?.handovers?.count, { key: 'handovers', href: '/fees/handovers', icon: HandCoinsIcon, one: 'cash handover', many: 'cash handovers' });
+  add(approvals?.concessions?.count, { key: 'concessions', href: '/fees/concessions', icon: BadgePercentIcon, one: 'concession to decide', many: 'concessions to decide' });
+  add(approvals?.corrections?.count, { key: 'corrections', href: '/results/corrections', icon: PencilLineIcon, one: 'mark correction', many: 'mark corrections' });
   add(approvals?.disputes?.count, { key: 'disputes', href: '/staff-attendance/disputes', icon: UserCheckIcon, one: 'attendance dispute', many: 'attendance disputes' });
 
   if (items.length === 0) {

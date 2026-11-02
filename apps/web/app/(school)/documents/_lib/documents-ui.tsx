@@ -100,6 +100,7 @@ export function useDocumentDecisions() {
   return {
     verify: (doc: Decidable) => verify.mutate(doc),
     startReject: setRejecting,
+    rejecting: rejecting !== null,
     pendingId: verify.isPending ? verify.variables?.id : reject.isPending ? reject.variables?.doc.id : undefined,
     rejectDialog,
   };

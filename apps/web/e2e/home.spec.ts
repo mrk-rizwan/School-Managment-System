@@ -35,6 +35,27 @@ test('the principal: today’s figures with the month’s chart, the queue and t
   await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
 });
 
+test('the principal’s watch figures, moved here from Approvals: charges voided this week, self-approved expenses', async ({ page }) => {
+  const base = homeHandler();
+  const { requests } = await mockSchoolApi(page, {
+    me: PRINCIPAL_ME,
+    handler: (call) => {
+      if (call.method === 'GET' && call.path === '/charges') return { status: 200, body: { data: [], page: 1, limit: 1, total: 3 } };
+      if (call.method === 'GET' && call.path === '/expenses') return { status: 200, body: { data: [], page: 1, limit: 1, total: 2 } };
+      return base(call);
+    },
+  });
+  await open(page, '/');
+  await expect(page.getByTestId('home.watch.voided')).toContainText('3');
+  await expect(page.getByTestId('home.watch.voided')).toHaveAttribute('href', '/fees/charges');
+  await expect(page.getByTestId('home.watch.selfApproved')).toContainText('2');
+  const voided = new URL(calls(requests, 'GET', '/charges')[0]!.url()).searchParams;
+  expect([voided.get('status'), voided.get('voidedFrom')]).toEqual(['voided', '2026-09-30']);
+  const self = new URL(calls(requests, 'GET', '/expenses')[0]!.url()).searchParams;
+  // By the decision day and with no status filter: a self-approved expense voided since still counts.
+  expect([self.get('selfApproved'), self.get('decidedFrom'), self.get('status')]).toEqual(['true', '2026-10-01', null]);
+});
+
 test('nothing waiting: "All caught up"', async ({ page }) => {
   await mockSchoolApi(page, { me: PRINCIPAL_ME, handler: homeHandler({ approvals: {}, registered: true }) });
   await open(page, '/');

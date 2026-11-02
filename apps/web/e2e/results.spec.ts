@@ -340,7 +340,7 @@ test('an approved sheet waits for publication, then is published', async ({ page
   expect(calls(requests, 'POST', '/result-sheets/rs1/publish')).toHaveLength(1);
 });
 
-test('Approvals shows the result sheets waiting, flagged, linking to the sheet', async ({
+test('Approvals shows the result sheets waiting, flagged; its sheet links to the full sheet', async ({
   page,
 }) => {
   const body: ApprovalsDto = {
@@ -350,6 +350,8 @@ test('Approvals shows the result sheets waiting, flagged, linking to the sheet',
         {
           ...SUBMITTED,
           ownChildFlags: [{ userId: 'u9', role: 'mark_author', userName: 'Kamran Parent' }],
+          mine: false,
+          waitingSince: SUBMITTED.submittedAt ?? SUBMITTED.updatedAt,
         },
       ],
     },
@@ -359,10 +361,13 @@ test('Approvals shows the result sheets waiting, flagged, linking to the sheet',
     replies: { 'GET /me/approvals': { status: 200, body } },
   });
   await open(page, '/approvals');
-  const queue = page.getByTestId('approvals.results');
-  await expect(queue.getByTestId('approvals.results.count')).toHaveText('1');
-  await expect(queue).toContainText('Class 5 A · Mid-term');
-  await expect(queue).toContainText('own child');
-  await queue.getByRole('link', { name: /Class 5 A/ }).click();
+  await expect(page.getByTestId('approvals.tab.results.count')).toHaveText('1');
+  const row = page.getByTestId('approvals.row.results.rs1');
+  await expect(row).toContainText('Class 5 A · Mid-term');
+  await expect(row).toContainText('Own child');
+  await row.click();
+  const sheet = page.getByTestId('approvals.sheet');
+  await expect(sheet).toContainText('Kamran Parent');
+  await sheet.getByRole('link', { name: 'Open the full sheet' }).click();
   await expect(page).toHaveURL(/\/results\/sheets\/rs1$/);
 });

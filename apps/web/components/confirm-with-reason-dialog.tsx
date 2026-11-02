@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -36,12 +36,31 @@ type ConfirmWithReasonDialogProps = {
   onConfirm: (reason: string) => void;
 };
 
+/**
+ * Inside a sheet (the Approvals inbox), the same reason step shows in place, as a panel where the
+ * dialog's trigger sits, instead of a dialog over the page. The rules (length, copy, pending) are
+ * the same component's.
+ */
+const InlineReasonContext = createContext(false);
+
+export function InlineReasons({ children }: { children: React.ReactNode }) {
+  return <InlineReasonContext.Provider value>{children}</InlineReasonContext.Provider>;
+}
+
 export function ConfirmWithReasonDialog({
   open,
   onOpenChange,
   pending = false,
   ...props
 }: ConfirmWithReasonDialogProps) {
+  const inline = useContext(InlineReasonContext);
+  if (inline) {
+    return open ? (
+      <div className="rounded-lg bg-surface-secondary p-3" data-slot="reason-panel">
+        <ReasonForm inline pending={pending} onCancel={() => onOpenChange(false)} {...props} />
+      </div>
+    ) : null;
+  }
   return (
     <Dialog open={open} onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}>
       <DialogContent showCloseButton={!pending}>
@@ -53,6 +72,7 @@ export function ConfirmWithReasonDialog({
 }
 
 function ReasonForm({
+  inline = false,
   title,
   description,
   confirmLabel = 'Confirm',
@@ -65,6 +85,7 @@ function ReasonForm({
   onConfirm,
   onCancel,
 }: Omit<ConfirmWithReasonDialogProps, 'open' | 'onOpenChange'> & {
+  inline?: boolean;
   pending: boolean;
   onCancel: () => void;
 }) {
@@ -81,10 +102,17 @@ function ReasonForm({
         if (!tooShort && !pending && !confirmDisabled) onConfirm(trimmed);
       }}
     >
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        {description && <DialogDescription>{description}</DialogDescription>}
-      </DialogHeader>
+      {inline ? (
+        <div className="grid gap-1">
+          <p className="text-sm font-semibold">{title}</p>
+          {description && <p className="text-sm text-text-secondary">{description}</p>}
+        </div>
+      ) : (
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
+      )}
       {children}
       <div className="grid gap-1.5">
         <Label htmlFor={id}>Reason</Label>
@@ -103,18 +131,23 @@ function ReasonForm({
             : `${trimmed.length} of ${maxLength} characters.`}
         </p>
       </div>
-      <DialogFooter>
-        <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          variant={destructive ? 'destructive' : 'default'}
-          disabled={tooShort || pending || confirmDisabled}
-        >
-          {pending ? 'Working…' : confirmLabel}
-        </Button>
-      </DialogFooter>
+      {(() => {
+        const buttons = (
+          <>
+            <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant={destructive ? 'destructive' : 'default'}
+              disabled={tooShort || pending || confirmDisabled}
+            >
+              {pending ? 'Working…' : confirmLabel}
+            </Button>
+          </>
+        );
+        return inline ? <div className="flex justify-end gap-2">{buttons}</div> : <DialogFooter>{buttons}</DialogFooter>;
+      })()}
     </form>
   );
 }

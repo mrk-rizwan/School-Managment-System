@@ -37,7 +37,7 @@ const claim: ClaimDto = {
 };
 
 export const APPROVALS: ApprovalsDto = {
-  claims: { count: 2, items: [claim] },
+  claims: { count: 2, items: [{ ...claim, mine: false, waitingSince: claim.createdAt }] },
   leave: { count: 1, items: [] },
   expenses: { count: 1, items: [] },
   documents: { count: 3, items: [] },
