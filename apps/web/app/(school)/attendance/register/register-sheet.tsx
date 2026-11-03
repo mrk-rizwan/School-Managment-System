@@ -23,7 +23,7 @@ import {
   type SubmitMarkBody,
 } from '@/lib/api/school-attendance-contract';
 import { formatDate, formatDay, formatTime, todayInSchool } from '@/lib/format';
-import { useSaveBar } from '@/components/save-bar';
+import { UnsavedDot, useSaveBar } from '@/components/save-bar';
 import { cn } from '@/lib/utils';
 import {
   AlertCell,
@@ -267,11 +267,7 @@ export function RegisterSheet({ view }: { view: RegisterViewDto }) {
                   <TableCell className="text-text-secondary tabular-nums">{row.rollNo ?? '—'}</TableCell>
                   <TableCell>
                     <span className="font-semibold">{row.studentFullName}</span>
-                    {dirty && (
-                      <span className="ml-1.5 inline-block size-1.5 rounded-full bg-text-link align-middle" title="Not saved yet">
-                        <span className="sr-only">, not saved yet</span>
-                      </span>
-                    )}
+                    {dirty && <UnsavedDot />}
                     {!row.onRoster && (
                       <Badge variant="outline" className="ml-2" title="Marked here before moving or leaving">
                         No longer in this section

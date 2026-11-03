@@ -197,7 +197,8 @@ test('the grid saves only changed rows, each with its key and the mark it was ba
   });
   await open(page, '/marks/as1');
   await expect(page.getByTestId('marks-count')).toHaveText('2 of 3 marked');
-  await expect(page.getByRole('button', { name: 'Save marks' })).toBeDisabled();
+  // Nothing unsaved: no save bar, so nothing to save.
+  await expect(page.getByTestId('save-bar')).toHaveCount(0);
 
   // Keyboard: type a mark and Enter moves to the next row.
   await page.getByLabel('Mark of Zara Khan').fill('18');

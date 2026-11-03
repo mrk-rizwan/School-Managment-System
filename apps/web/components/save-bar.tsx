@@ -113,6 +113,15 @@ export function useSaveBar(options: SaveBarOptions | null): void {
   }, [active]);
 }
 
+/** The dot beside a row (or cell) that holds an unsaved edit (attendance.png). */
+export function UnsavedDot() {
+  return (
+    <span className="ml-1.5 inline-block size-1.5 rounded-full bg-text-link align-middle" title="Not saved yet">
+      <span className="sr-only">, not saved yet</span>
+    </span>
+  );
+}
+
 /** The bar itself, drawn by the shell in the top bar's centre column. */
 export function SaveBar({ bar, held }: { bar: Registered; held: boolean }) {
   return (

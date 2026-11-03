@@ -5,11 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
+import { FilterTabs } from '@/components/area-tabs';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { BackLink, EmptyState, QueryStates } from '@/components/page-states';
+import { UnsavedDot, useSaveBar } from '@/components/save-bar';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -51,6 +54,15 @@ const sameDraft = (a: Draft, b: Draft) =>
   a.absent === b.absent && (a.absent || a.obtained.trim() === b.obtained.trim());
 const signature = (d: Draft) => (d.absent ? 'absent' : d.obtained.trim());
 
+// The views along the top of the grid (attendance.png's pattern).
+type View = 'all' | 'missing' | 'absent' | 'changed';
+const VIEW_TABS: { value: View; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'missing', label: 'Not marked' },
+  { value: 'absent', label: 'Absent' },
+  { value: 'changed', label: 'Changed' },
+];
+
 export function MarksGridScreen({ id }: { id: string }) {
   const grid = useQuery({
     queryKey: marksKeys.grid(id),
@@ -84,6 +96,7 @@ function MarksGrid({ data }: { data: AssessmentMarksDto }) {
   const [keys, setKeys] = useState<ReadonlyMap<string, { sig: string; key: string }>>(new Map());
   const [conflicts, setConflicts] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [show, setShow] = useState<View>('all');
   const [excusing, setExcusing] = useState<AssessmentMarkRowDto | null>(null);
   const [withdrawing, setWithdrawing] = useState<AssessmentMarkRowDto | null>(null);
   // Slice 32: a correction of a locked mark on a published result, keyed once per opened dialog.
@@ -216,15 +229,73 @@ function MarksGrid({ data }: { data: AssessmentMarksDto }) {
   // A locked mark is changed only by a correction once the result is published (the API checks).
   const mayCorrect = can(Capability.MARKS_ENTER) && assessment.locked && !assessment.voidedAt;
 
+  // Unsaved marks replace the top bar with "Unsaved changes · Discard · Save marks (n)".
+  useSaveBar(
+    editable && changed.length > 0
+      ? {
+          detail: `${changed.length} ${changed.length === 1 ? 'mark' : 'marks'} changed`,
+          saveLabel: `Save marks (${changed.length})`,
+          saving: save.isPending,
+          saveDisabled: invalid.length > 0,
+          onSave: submit,
+          onDiscard: () => {
+            setDrafts(new Map());
+            setError(null);
+          },
+        }
+      : null,
+  );
+
+  // The summary strip reads the grid as it stands, unsaved marks included.
+  const scores: number[] = [];
+  let absent = 0;
+  for (const row of rows) {
+    const d = draftOf(row);
+    if (d.absent) absent += 1;
+    else if (d.obtained.trim() !== '' && markDraftProblem(d.obtained, assessment.maxMarks) === null) {
+      scores.push(Number(d.obtained));
+    }
+  }
+  const summary = [
+    { label: 'Absent', value: String(absent) },
+    {
+      label: 'Average',
+      value: scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '—',
+    },
+    { label: 'Highest', value: scores.length ? String(Math.max(...scores)) : '—' },
+    { label: 'Lowest', value: scores.length ? String(Math.min(...scores)) : '—' },
+  ];
+  const shown = rows.filter((row) => {
+    const d = draftOf(row);
+    if (show === 'missing') return !d.absent && d.obtained.trim() === '';
+    if (show === 'absent') return d.absent;
+    if (show === 'changed') return changed.includes(row);
+    return true;
+  });
+
   return (
     <div className="grid gap-4">
       <PageHeader
         title={assessment.name}
         description={`${kindLabel(assessment)} · ${assessment.className} ${assessment.sectionName} · ${assessment.subjectName} · ${formatDay(assessment.heldOn)} · out of ${assessment.maxMarks}`}
       />
-      <p className="text-sm" data-testid="marks-count">
-        {marked} of {rows.length} marked{changed.length > 0 && ` · ${changed.length} unsaved`}
-      </p>
+      {rows.length > 0 && (
+        <Card className="gap-0 py-0">
+          <dl className="grid grid-cols-2 sm:grid-cols-4" data-testid="marks-summary">
+            {summary.map((item) => (
+              <div key={item.label} className="border-border-secondary px-4 py-3 not-first:border-l max-sm:nth-3:border-l-0">
+                <dt className="text-xs text-text-secondary">{item.label}</dt>
+                <dd className="mt-0.5 text-base font-semibold tabular-nums">
+                  {item.value}
+                  {item.label !== 'Absent' && item.value !== '—' && (
+                    <span className="font-normal text-text-secondary"> of {assessment.maxMarks}</span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
       {!editable && (
         <Alert data-testid="marks-read-only">
           <AlertTitle>Read only</AlertTitle>
@@ -247,35 +318,51 @@ function MarksGrid({ data }: { data: AssessmentMarksDto }) {
         </Alert>
       )}
       {error && (
-        <Alert variant="destructive" role="alert">
+        <Alert variant="critical" role="alert">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
+      {editable && invalid.length > 0 && (
+        <p className="text-sm text-destructive" role="alert">
+          Enter a whole number from 0 to {assessment.maxMarks} for {invalid[0]!.student.fullName}.
+        </p>
+      )}
       {rows.length === 0 ? (
-        <div className="rounded-xl bg-card shadow-card">
+        <Card className="py-0">
           <EmptyState
             title="No students"
             description="Nobody was on roll in this section on the test's date."
           />
-        </div>
+        </Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl bg-card shadow-card">
-          <Table>
+        <Card className="gap-0 overflow-x-auto py-0">
+          <div className="flex min-h-11 flex-wrap items-center gap-2 border-b border-border-secondary px-2 py-1.5">
+            <FilterTabs label="Show" tabs={VIEW_TABS} value={show} onChange={setShow} />
+            <div className="ml-auto flex items-center gap-3 px-2">
+              {editable && (
+                <p className="hidden text-xs text-text-secondary lg:block" id="marks-keys">
+                  Enter or ↓ moves to the next student, ↑ to the previous one.
+                </p>
+              )}
+              <p className="text-sm text-text-secondary tabular-nums" data-testid="marks-count">
+                {marked} of {rows.length} marked{changed.length > 0 && ` · ${changed.length} unsaved`}
+              </p>
+            </div>
+          </div>
+          <Table aria-describedby={editable ? 'marks-keys' : undefined}>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-14 px-4 text-muted-foreground">Roll</TableHead>
-                <TableHead className="px-4 text-muted-foreground">Name</TableHead>
-                <TableHead className="px-4 text-muted-foreground">
-                  Mark (out of {assessment.maxMarks})
-                </TableHead>
-                <TableHead className="px-4 text-muted-foreground">Absent</TableHead>
+                <TableHead className="w-14">Roll</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead>Mark (out of {assessment.maxMarks})</TableHead>
+                <TableHead>Absent</TableHead>
                 <TableHead className="w-24 px-2">
                   <span className="sr-only">Actions</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row, index) => {
+              {shown.map((row, index) => {
                 const d = draftOf(row);
                 const dirty = changed.includes(row);
                 const bad = invalid.includes(row);
@@ -283,13 +370,14 @@ function MarksGrid({ data }: { data: AssessmentMarksDto }) {
                   <TableRow
                     key={row.enrolmentId}
                     data-enrolment={row.enrolmentId}
-                    className={cn(dirty && 'bg-primary/5')}
+                    className={cn(bad && 'bg-critical-surface')}
                   >
-                    <TableCell className="px-4 tabular-nums text-muted-foreground">
+                    <TableCell className="text-text-secondary tabular-nums">
                       {row.student.rollNo ?? '—'}
                     </TableCell>
-                    <TableCell className="px-4">
-                      <span className="font-medium">{row.student.fullName}</span>
+                    <TableCell>
+                      <span className="font-semibold">{row.student.fullName}</span>
+                      {dirty && <UnsavedDot />}
                       {row.excused && (
                         <Badge variant="outline" className="ml-2">
                           Excused
@@ -306,12 +394,12 @@ function MarksGrid({ data }: { data: AssessmentMarksDto }) {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="px-4">
+                    <TableCell>
                       <Input
                         data-mark-input={index}
                         aria-label={`Mark of ${row.student.fullName}`}
                         inputMode="numeric"
-                        className="h-8 w-24 tabular-nums"
+                        className="h-7 w-24 text-sm tabular-nums"
                         value={d.absent ? '' : d.obtained}
                         disabled={!editable || d.absent}
                         aria-invalid={bad ? true : undefined}
@@ -327,7 +415,7 @@ function MarksGrid({ data }: { data: AssessmentMarksDto }) {
                         }}
                       />
                     </TableCell>
-                    <TableCell className="px-4">
+                    <TableCell>
                       <input
                         type="checkbox"
                         className="size-4"
@@ -363,27 +451,16 @@ function MarksGrid({ data }: { data: AssessmentMarksDto }) {
                   </TableRow>
                 );
               })}
+              {shown.length === 0 && (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={5} className="py-6 text-center text-text-secondary">
+                    Nobody in this view.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
-        </div>
-      )}
-      {editable && rows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {invalid.length > 0 && (
-            <p className="mr-auto text-sm text-destructive">
-              Enter a whole number from 0 to {assessment.maxMarks} for{' '}
-              {invalid[0]!.student.fullName}.
-            </p>
-          )}
-          <Button
-            onClick={submit}
-            disabled={save.isPending || changed.length === 0 || invalid.length > 0}
-          >
-            {save.isPending
-              ? 'Saving…'
-              : `Save marks${changed.length ? ` (${changed.length})` : ''}`}
-          </Button>
-        </div>
+        </Card>
       )}
       <ConfirmWithReasonDialog
         open={excusing !== null}
