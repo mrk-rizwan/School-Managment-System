@@ -164,6 +164,27 @@ done before slice 0 are not counted.
 
 ---
 
+## 2026-11-03 — G1 and G2 built and verified (Opus 5.5)
+
+- **Built since the last entry (all committed, none pushed):** G2 platform console (`42d2a6e`,
+  `844b397`, `e6b6084`); the approvals inbox — API `3d153e2` (`GET /me/approvals` takes `kind`,
+  `page`, `limit`; concessions and corrections sections; `mine`, `waitingSince` on every item)
+  and web `9232098` (the "All" tab merges in the browser, 50 per kind); Settings `b3ab87c`; the
+  Approvals nav entry also for `result.approve` and `concession.grant` (`392af23`); the save bar
+  on marks, timetable, staff attendance and promotion (`435ee7f`, `fa25dc7`, `c53717a`,
+  `c9bfe98`); record pages in the detail look (`a41d5fd`, `956960e`, `f2a26cf`).
+- **Verified:** mocked web e2e run serially, 518 passed, 0 failed, 12 skipped (24 failures in a
+  parallel run were all timeouts under load). API e2e, full suite: 3135 passed, 3 failed — the
+  three §7.2 timing budgets (reports-perf, approve-perf, commit-perf); each passes rerun alone
+  (collections worst 434 ms of 500), no finance change since `8cc75bd`. The machine was just
+  restarted and the suite ran 1.8 h on two workers. Approvals e2e 23/23.
+- **Security review of `3d153e2`: PASS**, no critical, high or medium. Low (performance only):
+  `ownFamilyClaimIds` (`claims.service.ts:564`) makes up to two queries per claim when the
+  caller is also a guardian; batch them if measurement shows it.
+- **Left in G1:** the result-sheet remarks still have their own Save button (not the save bar).
+  **G3 (Android restyle)** not started; awaits the owner's go.
+- Docker Desktop failed with WSL `CreateVm/ERROR_TIMEOUT` on 2026-11-02; a Windows restart fixed it.
+
 ## 2026-11-02 — G1 index lists done; mockups approved (Opus 5.5)
 
 - **G1 index lists:** `IndexToolbar` (components/list-filters.tsx) and 22 lists converted
