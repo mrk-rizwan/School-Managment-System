@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { DataTable, type DataTableFeatures, type RowAction, RowActions } from '@/components/data-table';
-import { BackLink, QueryStates } from '@/components/page-states';
+import { QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -45,12 +45,9 @@ export function RunDetail({ id }: { id: string }) {
     queryFn: () => unwrap(payrollApi.GET('/api/v1/payroll-runs/{id}', { params: { path: { id } } })),
   });
   return (
-    <>
-      <BackLink href="/payroll">Payroll</BackLink>
-      <QueryStates query={run} notFound={{ title: 'Payroll run not found', description: 'Find it in the payroll list.' }}>
-        {(data) => <Run run={data} />}
-      </QueryStates>
-    </>
+    <QueryStates query={run} notFound={{ title: 'Payroll run not found', description: 'Find it in the payroll list.' }}>
+      {(data) => <Run run={data} />}
+    </QueryStates>
   );
 }
 
@@ -173,26 +170,26 @@ function Run({ run }: { run: PayrollRunDto }) {
   return (
     <>
       <PageHeader
+        back={{ href: '/payroll', label: 'Payroll' }}
         title={`Payroll, ${monthLabel(run.yearMonth)}`}
+        badges={<RunStatusBadge status={run.status} />}
         description={`${run.workingDays} working days · ${run.staffCount} payslips · total net ${formatRupees(run.totalNet)}`}
         actions={
-          <>
-            <RunStatusBadge status={run.status} />
-            {mayRun && draft && (
-              <>
-                <Button variant="outline" disabled={recompute.isPending} onClick={() => recompute.mutate()}>
-                  {recompute.isPending ? 'Recomputing…' : 'Recompute'}
-                </Button>
-                <Button
-                  disabled={finaliseBlocked}
-                  title={finaliseBlocked ? DEFAULT_PASSWORD_HINT : undefined}
-                  onClick={() => setFinalising(true)}
-                >
-                  Finalise
-                </Button>
-              </>
-            )}
-          </>
+          mayRun &&
+          draft && (
+            <>
+              <Button variant="outline" disabled={recompute.isPending} onClick={() => recompute.mutate()}>
+                {recompute.isPending ? 'Recomputing…' : 'Recompute'}
+              </Button>
+              <Button
+                disabled={finaliseBlocked}
+                title={finaliseBlocked ? DEFAULT_PASSWORD_HINT : undefined}
+                onClick={() => setFinalising(true)}
+              >
+                Finalise
+              </Button>
+            </>
+          )
         }
       />
       {draft && (

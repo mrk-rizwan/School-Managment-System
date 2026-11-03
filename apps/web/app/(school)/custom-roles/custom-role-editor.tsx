@@ -103,16 +103,13 @@ export function CustomRoleEditor({ id }: { id?: string }) {
   // The checklist reads the caller's capabilities, so wait for /me as well.
   if (me.isPending) return framed(<LoadingState rows={6} />);
   return (
-    <>
-      {backLink}
-      <QueryStates
-        query={role}
-        loadingRows={6}
-        notFound={{ title: 'Custom role not found', description: 'Find it in the custom roles list.' }}
-      >
-        {(data) => <RoleView role={data} />}
-      </QueryStates>
-    </>
+    <QueryStates
+      query={role}
+      loadingRows={6}
+      notFound={{ title: 'Custom role not found', description: 'Find it in the custom roles list.' }}
+    >
+      {(data) => <RoleView role={data} />}
+    </QueryStates>
   );
 }
 function RoleView({ role }: { role: CustomRoleDto }) {
@@ -124,21 +121,21 @@ function RoleView({ role }: { role: CustomRoleDto }) {
   return (
     <>
       <PageHeader
+        back={{ href: '/custom-roles', label: 'Custom roles' }}
         title={role.name}
+        badges={<CustomRoleStatusBadge status={role.status} />}
         description={`Key ${role.key} · held by ${role.holderCount === 1 ? '1 person' : `${role.holderCount} people`} · last changed ${formatDateTime(role.updatedAt)}`}
         actions={
-          <>
-            <CustomRoleStatusBadge status={role.status} />
-            {canWrite && !archived && (
-              <Button variant="outline" onClick={() => setArchiveOpen(true)}>
-                Archive
-              </Button>
-            )}
-          </>
+          canWrite &&
+          !archived && (
+            <Button variant="outline" onClick={() => setArchiveOpen(true)}>
+              Archive
+            </Button>
+          )
         }
       />
       {archived && (
-        <Alert className="mb-6">
+        <Alert className="mb-4">
           <AlertDescription>
             This role is archived. It gives nothing to anyone and cannot be changed or given again.
           </AlertDescription>

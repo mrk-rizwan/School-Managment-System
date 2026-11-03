@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
-import { BackLink, EmptyState, QueryStates } from '@/components/page-states';
+import { EmptyState, QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,19 +49,16 @@ export function ResultSheetScreen({ id }: { id: string }) {
       unwrap(resultsApi.GET('/api/v1/result-sheets/{id}', { params: { path: { id } } })),
   });
   return (
-    <>
-      <BackLink href="/results/sheets">Result sheets</BackLink>
-      <QueryStates
-        query={sheet}
-        loadingRows={8}
-        notFound={{
-          title: 'Not one of your sheets',
-          description: 'This sheet is not in your sections, or it does not exist.',
-        }}
-      >
-        {(data) => <ResultSheet key={data.updatedAt} data={data} />}
-      </QueryStates>
-    </>
+    <QueryStates
+      query={sheet}
+      loadingRows={8}
+      notFound={{
+        title: 'Not one of your sheets',
+        description: 'This sheet is not in your sections, or it does not exist.',
+      }}
+    >
+      {(data) => <ResultSheet key={data.updatedAt} data={data} />}
+    </QueryStates>
   );
 }
 
@@ -126,14 +123,23 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
   return (
     <>
       <PageHeader
+        back={{ href: '/results/sheets', label: 'Result sheets' }}
         title={`${data.className} ${data.sectionName} · ${resultTermLabel(data)}`}
+        badges={
+          <>
+            <Badge variant={sheetStatusVariant(data.status)} data-testid="sheet.status">
+              {SHEET_STATUS_LABELS[data.status]}
+            </Badge>
+            {data.version > 1 && <Badge variant="outline">Version {data.version}</Badge>}
+          </>
+        }
         description={
           data.source === 'preview'
             ? 'A preview from the marks entered so far. Nothing is stored until the sheet is approved.'
             : 'The results stored at approval: what the report card prints.'
         }
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             {editing && (
               <Button
                 variant="outline"
@@ -168,14 +174,10 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
                 Publish
               </Button>
             )}
-          </div>
+          </>
         }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        <Badge variant={sheetStatusVariant(data.status)} data-testid="sheet.status">
-          {SHEET_STATUS_LABELS[data.status]}
-        </Badge>
-        {data.version > 1 && <Badge variant="outline">Version {data.version}</Badge>}
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm empty:hidden">
         {data.submittedAt && (
           <span className="text-muted-foreground">
             Submitted {formatDateTime(data.submittedAt)} by {data.submittedByName}

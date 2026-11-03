@@ -17,7 +17,8 @@ import {
   SortHeader,
 } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { BackLink, QueryStates } from '@/components/page-states';
+import { PageHeader } from '@/components/app-shell';
+import { QueryStates } from '@/components/page-states';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -62,20 +63,13 @@ export function ClassDetail({ id }: { id: string }) {
   });
 
   return (
-    <>
-      <BackLink
-        href={klass.data ? `/academics/classes?year=${klass.data.academicYearId}` : '/academics/classes'}
-      >
-        Classes
-      </BackLink>
-      <QueryStates
-        query={klass}
-        loadingRows={4}
-        notFound={{ title: 'Class not found', description: 'Find it in the classes list.' }}
-      >
-        {(data) => <Sections klass={data} />}
-      </QueryStates>
-    </>
+    <QueryStates
+      query={klass}
+      loadingRows={4}
+      notFound={{ title: 'Class not found', description: 'Find it in the classes list.' }}
+    >
+      {(data) => <Sections klass={data} />}
+    </QueryStates>
   );
 }
 
@@ -157,33 +151,36 @@ function Sections({ klass }: { klass: ClassDto }) {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            {klass.name}
-            {klass.status === 'archived' && <ArchivedBadge />}
-          </h2>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <PageHeader
+        back={{ href: `/academics/classes?year=${klass.academicYearId}`, label: 'Classes' }}
+        title={klass.name}
+        badges={klass.status === 'archived' && <ArchivedBadge />}
+        description={
+          <span className="inline-flex flex-wrap items-center gap-2">
             <span>{klass.academicYearName}</span>
             {year && <YearStatusBadge status={year.status} />}
             <span aria-hidden="true">·</span>
             <span>Attendance {ATTENDANCE_MODE_LABELS[klass.attendanceMode].toLowerCase()}</span>
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canCopy && (
-            <Button variant="outline" onClick={() => setCopying(true)}>
-              Copy sections from…
-            </Button>
-          )}
-          {canManage && (
-            <Button onClick={() => setEditing('new')}>
-              <PlusIcon />
-              Add section
-            </Button>
-          )}
-        </div>
-      </div>
+          </span>
+        }
+        actions={
+          (canCopy || canManage) && (
+            <>
+              {canCopy && (
+                <Button variant="outline" onClick={() => setCopying(true)}>
+                  Copy sections from…
+                </Button>
+              )}
+              {canManage && (
+                <Button onClick={() => setEditing('new')}>
+                  <PlusIcon />
+                  Add section
+                </Button>
+              )}
+            </>
+          )
+        }
+      />
       {!writable && year && (
         <p className="mb-4 text-sm text-muted-foreground">
           {klass.status === 'archived'
