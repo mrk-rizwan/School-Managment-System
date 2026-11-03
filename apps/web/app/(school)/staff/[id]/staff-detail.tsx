@@ -10,8 +10,9 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
-import { BackLink, QueryStates } from '@/components/page-states';
+import { QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -24,10 +25,13 @@ import {
   type StaffStatus,
   type UpdateStaffBody,
 } from '@/lib/api/school-staff-contract';
+import { formatDate } from '@/lib/format';
 import { useCapabilities, useSchoolMe } from '@/lib/school-session';
 import { tabClass } from '@/components/area-tabs';
+import { cn } from '@/lib/utils';
 import { blankToNull, formatIdentityInput } from '@/lib/validation';
 import {
+  ROLE_LABELS,
   STAFF_STATUS_LABELS,
   StaffMoreFields,
   StaffStatusBadge,
@@ -62,7 +66,6 @@ export function StaffDetail({ id, initialTab }: { id: string; initialTab?: strin
 
   return (
     <>
-      <BackLink href="/staff">Staff</BackLink>
       <QueryStates
         query={staff}
         notFound={{
@@ -92,82 +95,93 @@ export function StaffDetail({ id, initialTab }: { id: string; initialTab?: strin
           ];
           // A `?tab=` this caller cannot see falls back to Details.
           const active: Tab = tabs.some((t) => t.id === tab) ? tab : 'details';
+          const canChangeStatus = can(Capability.STAFF_STATUS_CHANGE) && !isSelf;
 
           return (
             <>
               <PageHeader
+                back={{ href: '/staff', label: 'Staff' }}
                 title={data.fullName}
+                badges={<StaffStatusBadge status={data.status} />}
                 description={data.designation ?? 'Staff member'}
-                actions={
-                  <>
-                    <StaffStatusBadge status={data.status} />
-                    {can(Capability.STAFF_STATUS_CHANGE) && !isSelf && (
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setStatusPreset('');
+              />
+              {/* The detail look (student.png): tabs in the main column, the record's facts at the side.
+                  Permissions keeps the full width for its three columns. */}
+              <div
+                className={cn(
+                  'grid items-start gap-4',
+                  active !== 'permissions' && 'lg:grid-cols-[minmax(0,1fr)_20rem]',
+                )}
+              >
+                <div className="min-w-0">
+                  {isSelf && (
+                    <Alert className="mb-4">
+                      <AlertDescription>
+                        This is your own record. Another member of staff changes your status and roles.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  <div role="tablist" aria-label="Staff member" className="mb-4 flex gap-0.5 overflow-x-auto">
+                    {tabs.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        id={`staff-tab-${t.id}`}
+                        aria-selected={active === t.id}
+                        aria-controls={`staff-panel-${t.id}`}
+                        onClick={() => setTab(t.id)}
+                        className={tabClass(active === t.id)}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div role="tabpanel" id={`staff-panel-${active}`} aria-labelledby={`staff-tab-${active}`}>
+                    {/* Keyed by the last update so the form restarts from the saved values. */}
+                    {active === 'details' && (
+                      <>
+                        <EditStaffForm key={data.updatedAt} staff={data} />
+                        {/* Phase 5 slice 44: the biometric device user id (attendance.staff.manage). */}
+                        <DeviceUserCard
+                          key={`device-${data.updatedAt}`}
+                          staff={data}
+                          isSelf={isSelf || (me.data?.staffId ?? null) === data.id}
+                        />
+                      </>
+                    )}
+                    {active === 'roles' && <LoginAndRolesTab staff={data} isSelf={isSelf} />}
+                    {active === 'assignments' && <AssignmentsTab staff={data} />}
+                    {active === 'attendance' && (
+                      <StaffAttendanceMonth source={{ kind: 'staff', staffId: data.id, name: data.fullName }} />
+                    )}
+                    {active === 'salary' && <SalaryTab staff={data} />}
+                    {active === 'contracts' && (
+                      <ContractsTab
+                        staff={data}
+                        canEndEmployment={canChangeStatus}
+                        onEndEmployment={() => {
+                          setStatusPreset('left');
                           setStatusOpen(true);
                         }}
-                      >
-                        Change status
-                      </Button>
+                      />
                     )}
-                  </>
-                }
-              />
-              {isSelf && (
-                <Alert className="mb-6">
-                  <AlertDescription>
-                    This is your own record. Another member of staff changes your status and roles.
-                  </AlertDescription>
-                </Alert>
-              )}
-              <div role="tablist" aria-label="Staff member" className="mb-4 flex gap-0.5 overflow-x-auto">
-                {tabs.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    id={`staff-tab-${t.id}`}
-                    aria-selected={active === t.id}
-                    aria-controls={`staff-panel-${t.id}`}
-                    onClick={() => setTab(t.id)}
-                    className={tabClass(active === t.id)}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-              <div role="tabpanel" id={`staff-panel-${active}`} aria-labelledby={`staff-tab-${active}`}>
-                {/* Keyed by the last update so the form restarts from the saved values. */}
-                {active === 'details' && (
-                  <>
-                    <EditStaffForm key={data.updatedAt} staff={data} />
-                    {/* Phase 5 slice 44: the biometric device user id (attendance.staff.manage). */}
-                    <DeviceUserCard
-                      key={`device-${data.updatedAt}`}
-                      staff={data}
-                      isSelf={isSelf || (me.data?.staffId ?? null) === data.id}
-                    />
-                  </>
+                    {active === 'permissions' && data.userId && <PermissionsTab staff={data} userId={data.userId} />}
+                  </div>
+                </div>
+                {active !== 'permissions' && (
+                <StaffSide
+                  staff={data}
+                  onChangeStatus={
+                    canChangeStatus
+                      ? () => {
+                          setStatusPreset('');
+                          setStatusOpen(true);
+                        }
+                      : undefined
+                  }
+                />
                 )}
-                {active === 'roles' && <LoginAndRolesTab staff={data} isSelf={isSelf} />}
-                {active === 'assignments' && <AssignmentsTab staff={data} />}
-                {active === 'attendance' && (
-                  <StaffAttendanceMonth source={{ kind: 'staff', staffId: data.id, name: data.fullName }} />
-                )}
-                {active === 'salary' && <SalaryTab staff={data} />}
-                {active === 'contracts' && (
-                  <ContractsTab
-                    staff={data}
-                    canEndEmployment={can(Capability.STAFF_STATUS_CHANGE) && !isSelf}
-                    onEndEmployment={() => {
-                      setStatusPreset('left');
-                      setStatusOpen(true);
-                    }}
-                  />
-                )}
-                {active === 'permissions' && data.userId && <PermissionsTab staff={data} userId={data.userId} />}
               </div>
               <ChangeStatusDialog
                 key={`${statusPreset}-${statusOpen}`}
@@ -181,6 +195,69 @@ export function StaffDetail({ id, initialTab }: { id: string; initialTab?: strin
         }}
       </QueryStates>
     </>
+  );
+}
+
+// ---- Side cards (screens-web.md §4: contact, roles and status) ----
+
+/** From the record this page already holds (student.png's side cards); status changes here, like the student record. */
+function StaffSide({ staff, onChangeStatus }: { staff: StaffDto; onChangeStatus?: () => void }) {
+  const roles = [...staff.systemRoles.map((r) => ROLE_LABELS[r]), ...staff.customRoleNames];
+  return (
+    <div className="grid gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Contact</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-2 text-sm">
+            <div>
+              <dt className="text-text-secondary">Phone</dt>
+              <dd className="tabular-nums">{staff.phone}</dd>
+            </div>
+            <div>
+              <dt className="text-text-secondary">Designation</dt>
+              <dd>{staff.designation ?? '—'}</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Roles</CardTitle>
+          {(staff.userId === null || roles.length === 0) && (
+            <CardDescription>{staff.userId === null ? 'No login.' : 'No role in force.'}</CardDescription>
+          )}
+        </CardHeader>
+        {roles.length > 0 && (
+          <CardContent>
+            <ul className="flex flex-wrap gap-1" aria-label="Roles in force">
+              {roles.map((role) => (
+                <li key={role}>
+                  <Badge variant="outline">{role}</Badge>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        )}
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Status</CardTitle>
+          <CardDescription>
+            {STAFF_STATUS_LABELS[staff.status]}
+            {staff.joinedOn && ` · joined ${formatDate(staff.joinedOn)}`}
+          </CardDescription>
+        </CardHeader>
+        {onChangeStatus && (
+          <CardContent>
+            <Button variant="outline" onClick={onChangeStatus}>
+              Change status
+            </Button>
+          </CardContent>
+        )}
+      </Card>
+    </div>
   );
 }
 

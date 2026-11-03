@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
-import { BackLink, QueryStates } from '@/components/page-states';
+import { QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -72,12 +72,9 @@ export function PromotionSheet({ id }: { id: string }) {
     queryFn: () => unwrap(promotionApi.GET('/api/v1/promotion-sheets/{id}', { params: { path: { id } } })),
   });
   return (
-    <>
-      <BackLink href="/promotion">Promotion</BackLink>
-      <QueryStates query={sheet} loadingRows={8}>
-        {(data) => <SheetBody key={data.updatedAt + data.decisions.map((d) => d.decision).join()} sheet={data} />}
-      </QueryStates>
-    </>
+    <QueryStates query={sheet} loadingRows={8}>
+      {(data) => <SheetBody key={data.updatedAt + data.decisions.map((d) => d.decision).join()} sheet={data} />}
+    </QueryStates>
   );
 }
 
@@ -188,6 +185,7 @@ function SheetBody({ sheet }: { sheet: PromotionSheetDetailDto }) {
   return (
     <>
       <PageHeader
+        back={{ href: '/promotion', label: 'Promotion' }}
         title={`Promotion · ${sheet.className} ${sheet.sectionName}`}
         description={`${sheet.academicYearName} into ${sheet.targetYearName} · opened by ${sheet.openedByName} ${formatDateTime(sheet.openedAt)}`}
         actions={
