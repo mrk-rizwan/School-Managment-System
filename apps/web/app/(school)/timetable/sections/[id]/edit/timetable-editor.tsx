@@ -15,7 +15,8 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { BackLink, NoPermissionState, QueryStates, StateCard } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { UnsavedDot, useSaveBar } from '@/components/save-bar';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -247,37 +248,63 @@ function EditorForm({
     setServerIssues(null);
   };
 
+  const isChanged = (key: string) => {
+    const a = draft[key] ?? EMPTY_CELL;
+    const b = initialDraft[key] ?? EMPTY_CELL;
+    return a.classSubjectId !== b.classSubjectId || a.staffId !== b.staffId || a.room !== b.room;
+  };
+  const changedCount = [...new Set([...Object.keys(draft), ...Object.keys(initialDraft)])].filter(isChanged).length;
+
+  // The editor is a draft of a new version until it is saved, so the save bar stands while it is
+  // open; Discard drops the edits, or leaves for the week when there are none.
+  useSaveBar({
+    detail:
+      changedCount > 0
+        ? `${changedCount} ${changedCount === 1 ? 'period' : 'periods'} changed`
+        : dateValid
+          ? `a new version from ${formatDay(effectiveFrom)}`
+          : 'a new version',
+    saveLabel: 'Save timetable',
+    saving: save.isPending,
+    saveDisabled: problemCount > 0 || submitted.slots.length === 0 || !dateValid,
+    onSave: () => {
+      setRefusal(null);
+      save.mutate();
+    },
+    onDiscard: () => {
+      if (changedCount === 0 && effectiveFrom === initialFrom) {
+        router.push(weekHref(sectionId));
+        return;
+      }
+      setDraft(initialDraft);
+      setEffectiveFrom(initialFrom);
+      setServerIssues(null);
+      setRefusal(null);
+    },
+  });
+
+  const summary = [
+    { label: 'Lessons a week', value: submitted.slots.length },
+    { label: 'Periods a day', value: week.periodsPerDay },
+    { label: 'Changed', value: changedCount },
+    { label: 'Need attention', value: problemCount },
+  ];
+
   const dateId = useId();
   return (
-    <form
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setRefusal(null);
-        save.mutate();
-      }}
-    >
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="grid w-full gap-1.5 sm:w-48">
-          <Label htmlFor={dateId}>Starts on</Label>
-          <Input
-            id={dateId}
-            type="date"
-            min={today}
-            value={effectiveFrom}
-            aria-invalid={!dateValid || undefined}
-            onChange={(e) => {
-              setEffectiveFrom(e.target.value);
-              setServerIssues(null);
-            }}
-          />
-        </div>
-        <p className="text-sm text-muted-foreground sm:pb-1.5">
-          {liveFrom
-            ? `Prefilled from the timetable in use since ${formatDay(liveFrom)}; it ends the day before the new one starts.`
-            : 'This section has no timetable in use today.'}
-        </p>
-      </div>
+    <div className="grid gap-4">
+      <Card className="gap-0 py-0">
+        <dl className="grid grid-cols-2 sm:grid-cols-4" data-testid="editor.summary">
+          {summary.map((item) => (
+            <div key={item.label} className="border-border-secondary px-4 py-3 not-first:border-l max-sm:nth-3:border-l-0">
+              <dt className="text-xs text-text-secondary">{item.label}</dt>
+              <dd className={cn('mt-0.5 text-base font-semibold tabular-nums', item.label === 'Need attention' && item.value > 0 && 'text-critical-text')}>
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
       {!dateValid && <p className="text-sm text-destructive">The start date must be today or later.</p>}
       {others.error && (
         <Alert>
@@ -286,11 +313,47 @@ function EditorForm({
           </AlertDescription>
         </Alert>
       )}
-      <div className="overflow-x-auto rounded-lg border">
+      {refusal && (
+        <Alert variant="critical">
+          <AlertDescription data-testid="editor.refusal">{refusal}</AlertDescription>
+        </Alert>
+      )}
+      <Card className="gap-0 overflow-x-auto py-0">
+        <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border-secondary px-3 py-1.5">
+          <div className="flex items-center gap-2">
+            <Label htmlFor={dateId} className="text-text-secondary">
+              Starts on
+            </Label>
+            <Input
+              id={dateId}
+              type="date"
+              className="h-7 w-40 text-sm"
+              min={today}
+              value={effectiveFrom}
+              aria-invalid={!dateValid || undefined}
+              onChange={(e) => {
+                setEffectiveFrom(e.target.value);
+                setServerIssues(null);
+              }}
+            />
+          </div>
+          <p className="text-xs text-text-secondary">
+            {liveFrom
+              ? `Prefilled from the timetable in use since ${formatDay(liveFrom)}; it ends the day before the new one starts.`
+              : 'This section has no timetable in use today.'}
+          </p>
+          <span className="ml-auto text-sm text-text-secondary" aria-live="polite">
+            {others.isFetching
+              ? 'Checking the other sections…'
+              : problemCount > 0
+                ? `${problemCount} ${problemCount === 1 ? 'period needs' : 'periods need'} attention.`
+                : `${submitted.slots.length} ${submitted.slots.length === 1 ? 'lesson' : 'lessons'} a week.`}
+          </span>
+        </div>
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-16 px-4">Period</TableHead>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-16">Period</TableHead>
               {days.map((w) => (
                 <TableHead key={w} className="min-w-44">
                   {WEEKDAY_LABELS[w]}
@@ -300,16 +363,17 @@ function EditorForm({
           </TableHeader>
           <TableBody>
             {periodsOf(week.periodsPerDay).map((period) => (
-              <TableRow key={period}>
-                <TableCell className="px-4 align-top font-medium">{period}</TableCell>
+              <TableRow key={period} className="hover:bg-transparent">
+                <TableCell className="align-top font-semibold tabular-nums">{period}</TableCell>
                 {days.map((w) => {
                   const key = cellKey(w, period);
                   return (
-                    <TableCell key={w} className="align-top">
+                    <TableCell key={w} className="p-1.5 align-top">
                       <EditorCell
                         weekday={w}
                         period={period}
                         cell={draft[key] ?? EMPTY_CELL}
+                        changed={isChanged(key)}
                         problems={[...(problems[key] ?? []), ...(serverIssues?.[key] ?? [])]}
                         subjects={subjects}
                         staff={staff}
@@ -322,25 +386,8 @@ function EditorForm({
             ))}
           </TableBody>
         </Table>
-      </div>
-      {refusal && (
-        <Alert variant="destructive">
-          <AlertDescription data-testid="editor.refusal">{refusal}</AlertDescription>
-        </Alert>
-      )}
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <span className="text-sm text-muted-foreground" aria-live="polite">
-          {others.isFetching
-            ? 'Checking the other sections…'
-            : problemCount > 0
-              ? `${problemCount} ${problemCount === 1 ? 'period needs' : 'periods need'} attention.`
-              : `${submitted.slots.length} ${submitted.slots.length === 1 ? 'lesson' : 'lessons'} a week.`}
-        </span>
-        <Button type="submit" disabled={save.isPending || problemCount > 0 || submitted.slots.length === 0 || !dateValid}>
-          {save.isPending ? 'Saving…' : 'Save timetable'}
-        </Button>
-      </div>
-    </form>
+      </Card>
+    </div>
   );
 }
 
@@ -348,6 +395,7 @@ function EditorCell({
   weekday,
   period,
   cell,
+  changed,
   problems,
   subjects,
   staff,
@@ -356,6 +404,7 @@ function EditorCell({
   weekday: number;
   period: number;
   cell: CellDraft;
+  changed: boolean;
   problems: string[];
   subjects: ClassSubjectDto[];
   staff: StaffOption[];
@@ -368,8 +417,17 @@ function EditorCell({
     <div
       data-testid={`editor.cell.${weekday}.${period}`}
       data-problem={flagged ? 'true' : undefined}
-      className={cn('grid gap-1 rounded-md p-1', flagged && 'bg-destructive/10 ring-1 ring-destructive')}
+      data-changed={changed ? 'true' : undefined}
+      className={cn(
+        'relative grid gap-1 rounded-lg border border-border-secondary bg-surface p-1.5',
+        flagged && 'border-critical-fill bg-critical-surface',
+      )}
     >
+      {changed && (
+        <span className="absolute -top-1 -right-0.5 leading-none">
+          <UnsavedDot />
+        </span>
+      )}
       <NativeSelect
         aria-label={`Subject, ${where}`}
         value={cell.classSubjectId}
