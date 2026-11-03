@@ -17,6 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { UnsavedDot, useSaveBar } from '@/components/save-bar';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -152,6 +154,37 @@ function SheetBody({ sheet }: { sheet: PromotionSheetDetailDto }) {
     },
   });
 
+  // Unsaved decisions replace the top bar with "Unsaved changes · Discard · Save changes (n)".
+  useSaveBar(
+    open && pending.length > 0
+      ? {
+          detail: `${pending.length} ${pending.length === 1 ? 'decision' : 'decisions'} changed`,
+          saveLabel: `Save changes (${pending.length})`,
+          saving: save.isPending,
+          onSave: () => save.mutate(),
+          onDiscard: () => {
+            setEdits({});
+            save.reset();
+          },
+        }
+      : null,
+  );
+
+  // The summary strip counts the decisions as they stand, unsaved ones included.
+  const tally = { promote: 0, detain: 0, complete: 0, not_continuing: 0, undecided: 0 };
+  for (const r of sheet.decisions) {
+    const d = edit(r).decision;
+    if (d) tally[d] += 1;
+    else if (r.enrolmentStatus === 'active') tally.undecided += 1;
+  }
+  const summary = [
+    { label: 'Promoted', value: tally.promote },
+    { label: 'Detained', value: tally.detain },
+    ...(sheet.classIsFinal ? [{ label: 'Completing', value: tally.complete }] : []),
+    { label: 'Leaving', value: tally.not_continuing },
+    { label: 'Undecided', value: tally.undecided },
+  ];
+
   return (
     <>
       <PageHeader
@@ -172,9 +205,6 @@ function SheetBody({ sheet }: { sheet: PromotionSheetDetailDto }) {
                   Cancel sheet…
                 </Button>
               )}
-              <Button variant="outline" disabled={pending.length === 0 || save.isPending} onClick={() => save.mutate()}>
-                {save.isPending ? 'Saving…' : `Save changes${pending.length > 0 ? ` (${pending.length})` : ''}`}
-              </Button>
               <Button
                 disabled={pending.length > 0 || sheet.undecided > 0}
                 onClick={() => {
@@ -213,16 +243,31 @@ function SheetBody({ sheet }: { sheet: PromotionSheetDetailDto }) {
           </AlertDescription>
         </Alert>
       )}
+      <Card className="mb-4 gap-0 py-0">
+        <dl className="grid grid-cols-2 sm:grid-flow-col sm:grid-cols-none" data-testid="promotion-summary">
+          {summary.map((item) => (
+            <div key={item.label} className="border-border-secondary px-4 py-3 not-first:border-l max-sm:odd:border-l-0">
+              <dt className="text-xs text-text-secondary">{item.label}</dt>
+              <dd className="mt-0.5 text-base font-semibold tabular-nums">
+                {item.value}
+                {item.label === 'Promoted' && (
+                  <span className="font-normal text-text-secondary"> of {sheet.decisions.length}</span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
       {save.error && (
-        <Alert variant="destructive" className="mb-4">
+        <Alert variant="critical" className="mb-4">
           <AlertDescription>{promotionErrorMessage(save.error)}</AlertDescription>
         </Alert>
       )}
-      <div className="overflow-x-auto rounded-lg border">
+      <Card className="gap-0 overflow-x-auto py-0">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="px-4">Student</TableHead>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Student</TableHead>
               <TableHead>Result</TableHead>
               <TableHead>Proposed</TableHead>
               <TableHead>Decision</TableHead>
@@ -237,11 +282,15 @@ function SheetBody({ sheet }: { sheet: PromotionSheetDetailDto }) {
               const klass = (targets.data ?? []).find((c) => c.id === e.targetClassId);
               const needsReason = e.decision !== '' && e.decision !== (r.proposed ?? '');
               const rowOpen = open && r.enrolmentStatus === 'active';
+              const dirty = pending.includes(r);
               return (
                 <TableRow key={r.id}>
-                  <TableCell className="px-4">
-                    <div className="font-medium">{r.studentName}</div>
-                    <div className="text-xs text-muted-foreground">
+                  <TableCell>
+                    <div>
+                      <span className="font-semibold">{r.studentName}</span>
+                      {dirty && <UnsavedDot />}
+                    </div>
+                    <div className="text-xs text-text-secondary">
                       {r.admissionNo}
                       {r.rollNo !== null && ` · Roll ${r.rollNo}`}
                     </div>
@@ -348,7 +397,7 @@ function SheetBody({ sheet }: { sheet: PromotionSheetDetailDto }) {
             })}
           </TableBody>
         </Table>
-      </div>
+      </Card>
       <Dialog open={cancelling} onOpenChange={(next) => (next || cancel.isPending ? undefined : setCancelling(false))}>
         <DialogContent>
           <DialogHeader>
