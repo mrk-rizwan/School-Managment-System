@@ -13,7 +13,7 @@ import { PageHeader } from '@/components/app-shell';
 import { DataTable, type DataTableFeatures } from '@/components/data-table';
 import { FormField, FormRootError, applyApiError } from '@/components/form-field';
 import { IssueLoginDialog } from '@/components/issue-login-dialog';
-import { BackLink, QueryStates } from '@/components/page-states';
+import { QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,7 @@ import {
 } from '@/lib/api/school-guardians-contract';
 import { useCapabilities } from '@/lib/school-session';
 import { blankToNull, formatIdentityInput, nameSchema, optionalCnicSchema } from '@/lib/validation';
-import { ContactFields, contactFieldsSchema, guardiansKeys } from '../_lib/guardians-ui';
+import { CONTACT_CAPABILITY_LABELS, ContactFields, contactFieldsSchema, guardiansKeys } from '../_lib/guardians-ui';
 
 /** contracts/slice-5.md §3.2, §3.3, §3.5, §3.7 and §6. */
 export function GuardianDetail({ id }: { id: string }) {
@@ -41,7 +41,6 @@ export function GuardianDetail({ id }: { id: string }) {
 
   return (
     <>
-      <BackLink href="/guardians">Guardians</BackLink>
       <QueryStates
         query={guardian}
         notFound={{
@@ -54,12 +53,13 @@ export function GuardianDetail({ id }: { id: string }) {
           return (
             <>
               <PageHeader
+                back={{ href: '/guardians', label: 'Guardians' }}
                 title={data.fullName}
+                badges={merged && <Badge variant="outline">Merged</Badge>}
                 description={merged ? 'Merged record' : 'Guardian'}
-                actions={merged && <Badge variant="outline">Merged</Badge>}
               />
               {merged && (
-                <Alert className="mb-6">
+                <Alert className="mb-4">
                   <AlertDescription>
                     This record was merged into another guardian and is kept read-only for history.{' '}
                     {data.mergedIntoId && (
@@ -73,14 +73,20 @@ export function GuardianDetail({ id }: { id: string }) {
                   </AlertDescription>
                 </Alert>
               )}
-              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                {/* Keyed by the last update so the form restarts from the saved values. */}
-                <EditGuardianForm key={data.updatedAt} guardian={data} />
-                <LoginCard guardian={data} />
-              </div>
-              <div className="mt-6">
-                <h2 className="mb-3 text-base font-semibold">Students</h2>
-                <GuardianStudents guardianId={data.id} />
+              {/* The detail look (student.png): the record in the main column, contact and login at the side. */}
+              <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="grid min-w-0 gap-4">
+                  <section className="grid gap-3">
+                    <h2 className="text-sm font-semibold">Students</h2>
+                    <GuardianStudents guardianId={data.id} />
+                  </section>
+                  {/* Keyed by the last update so the form restarts from the saved values. */}
+                  <EditGuardianForm key={data.updatedAt} guardian={data} />
+                </div>
+                <div className="grid gap-4">
+                  <ContactCard guardian={data} />
+                  <LoginCard guardian={data} />
+                </div>
               </div>
             </>
           );
@@ -233,6 +239,31 @@ function EditGuardianForm({ guardian }: { guardian: GuardianDetailDto }) {
             </div>
           )}
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---- Side cards ----
+
+/** How the school reaches this guardian (rule 17), from the record this page already holds. */
+function ContactCard({ guardian }: { guardian: GuardianDetailDto }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Contact</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <dl className="grid gap-2 text-sm">
+          <div>
+            <dt className="text-text-secondary">Phone</dt>
+            <dd className="tabular-nums">{guardian.phone ?? '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-text-secondary">Reached by</dt>
+            <dd>{CONTACT_CAPABILITY_LABELS[guardian.contactCapability]}</dd>
+          </div>
+        </dl>
       </CardContent>
     </Card>
   );

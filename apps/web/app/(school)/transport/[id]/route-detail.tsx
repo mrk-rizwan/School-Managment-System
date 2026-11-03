@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
-import { BackLink, EmptyState, ErrorState, LoadingState, QueryStates } from '@/components/page-states';
+import { EmptyState, ErrorState, LoadingState, QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -58,40 +58,39 @@ export function RouteDetail({ id }: { id: string }) {
 
   return (
     <>
-      <BackLink href="/transport">Transport</BackLink>
       <QueryStates query={route} notFound={{ title: 'Route not found', description: 'Find it in the routes list.' }}>
         {(data) => {
           const active = data.status === 'active';
           return (
             <>
               <PageHeader
+                back={{ href: '/transport', label: 'Transport' }}
                 title={data.name}
+                badges={!active && <Badge variant="ghost">Archived</Badge>}
                 description={
                   data.vehicle
                     ? `${data.vehicle.registration} · ${data.vehicle.capacity} seats · ${data.vehicle.driverName ?? 'no driver'}`
                     : 'No vehicle yet'
                 }
                 actions={
-                  active ? (
+                  active && (
                     <Button variant="outline" onClick={() => setArchiving(true)}>
                       Archive route
                     </Button>
-                  ) : (
-                    <Badge variant="ghost">Archived</Badge>
                   )
                 }
               />
               {!active && data.archiveReason && (
-                <Alert className="mb-6">
+                <Alert className="mb-4">
                   <AlertDescription>Archived: {data.archiveReason}. An archived route is read-only.</AlertDescription>
                 </Alert>
               )}
-              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                <div className="grid gap-6">
+              <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="grid min-w-0 gap-4">
                   <RidersCard route={data} onChanged={refresh} />
                   <StopsCard key={data.stops.map((s) => `${s.id}:${s.sortOrder}:${s.name}:${s.pickupTime}`).join('|')} route={data} onSaved={refresh} />
                 </div>
-                <div className="grid gap-6">
+                <div className="grid gap-4">
                   <DetailsCard key={`${data.name}|${data.vehicle?.id ?? ''}`} route={data} onSaved={refresh} />
                   <AmountsCard route={data} onChanged={refresh} />
                 </div>

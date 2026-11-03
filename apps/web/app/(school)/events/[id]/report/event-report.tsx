@@ -4,7 +4,7 @@ import { Capability, formatRupees } from '@asms/shared';
 import { useQuery } from '@tanstack/react-query';
 import { PageHeader } from '@/components/app-shell';
 import { DownloadCsvButton } from '@/components/download-csv-button';
-import { BackLink, EmptyState, NoPermissionState, QueryStates, StateCard } from '@/components/page-states';
+import { EmptyState, NoPermissionState, QueryStates, StateCard } from '@/components/page-states';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { unwrap } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
@@ -30,8 +30,7 @@ export function EventReport({ id }: { id: string }) {
   if (me.data && !allowed) {
     return (
       <>
-        <BackLink href={eventHref(id)}>Event</BackLink>
-        <PageHeader title="Event report" />
+        <PageHeader back={{ href: eventHref(id), label: 'Event' }} title="Event report" />
         <StateCard>
           <NoPermissionState description="The event report is for the principal and staff who read the finance reports." />
         </StateCard>
@@ -42,8 +41,7 @@ export function EventReport({ id }: { id: string }) {
   if (report.error instanceof ApiError && report.error.status === 409) {
     return (
       <>
-        <BackLink href={eventHref(id)}>Event</BackLink>
-        <PageHeader title="Event report" />
+        <PageHeader back={{ href: eventHref(id), label: 'Event' }} title="Event report" />
         <StateCard>
           <EmptyState title="No report yet" description="The report is ready once the event is published." />
         </StateCard>
@@ -52,18 +50,16 @@ export function EventReport({ id }: { id: string }) {
   }
   return (
     <>
-      <BackLink href={eventHref(id)}>Event</BackLink>
       <QueryStates query={report} notFound={{ title: 'Event not found', description: 'It may have been removed.' }}>
         {(r) => (
           <>
             <PageHeader
+              back={{ href: eventHref(id), label: 'Event' }}
               title={`Report · ${r.title}`}
+              badges={<EventStatusBadge status={r.status} />}
               description="Live figures: they change as payments, participation and expenses are recorded."
               actions={<DownloadCsvButton path={`/api/v1/events/${encodeURIComponent(id)}/report`} disabled={report.isFetching} />}
             />
-            <div className="mb-4">
-              <EventStatusBadge status={r.status} />
-            </div>
             <div className="grid gap-4 md:grid-cols-3">
               <Section title="Participants">
                 <Row label="On the roster" value={String(r.participants.roster)} />

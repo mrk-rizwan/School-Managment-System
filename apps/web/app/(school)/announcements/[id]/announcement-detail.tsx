@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
-import { BackLink, QueryStates } from '@/components/page-states';
+import { QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -56,16 +56,13 @@ export function AnnouncementDetail({ id }: { id: string }) {
     refetchInterval: (query) => (query.state.data?.status === 'sending' ? SENDING_POLL_MS : false),
   });
   return (
-    <>
-      <BackLink href="/announcements">Announcements</BackLink>
-      <QueryStates
-        query={announcement}
-        notFound={{ title: 'Announcement not found', description: 'It may have been written by someone else. Find yours in the list.' }}
-        noPermission="Announcements are sent by the principal, the office and teachers for their own classes."
-      >
-        {(a) => <Detail announcement={a} />}
-      </QueryStates>
-    </>
+    <QueryStates
+      query={announcement}
+      notFound={{ title: 'Announcement not found', description: 'It may have been written by someone else. Find yours in the list.' }}
+      noPermission="Announcements are sent by the principal, the office and teachers for their own classes."
+    >
+      {(a) => <Detail announcement={a} />}
+    </QueryStates>
   );
 }
 
@@ -152,7 +149,16 @@ function Detail({ announcement: a }: { announcement: AnnouncementDto }) {
   return (
     <>
       <PageHeader
+        back={{ href: '/announcements', label: 'Announcements' }}
         title={a.title}
+        badges={
+          <>
+            <AnnouncementStatusBadge status={a.status} />
+            <PriorityBadge priority={a.priority} />
+            {a.holidayId && <Badge variant="outline">Holiday notice</Badge>}
+            {expired && <Badge variant="ghost">Expired</Badge>}
+          </>
+        }
         description={`${ANNOUNCEMENT_CATEGORY_LABELS[a.category]} · written by ${byMe ? 'you' : a.createdByName}, ${formatDateTime(a.createdAt)}`}
         actions={
           editable && (
@@ -171,32 +177,58 @@ function Detail({ announcement: a }: { announcement: AnnouncementDto }) {
           )
         }
       />
-      <div className="grid gap-6">
-        {refusal && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{refusal}</AlertDescription>
-          </Alert>
-        )}
-        {a.sendFailedAt && (
-          <Alert variant="destructive" data-testid="send-failed">
-            <AlertDescription>
-              Sending failed on {formatDateTime(a.sendFailedAt)} after several tries, so nobody was sent it. It is a
-              draft again: check it and send it again, or cancel it.
-            </AlertDescription>
-          </Alert>
-        )}
+      {refusal && (
+        <Alert variant="destructive" role="alert" className="mb-4">
+          <AlertDescription>{refusal}</AlertDescription>
+        </Alert>
+      )}
+      {a.sendFailedAt && (
+        <Alert variant="destructive" data-testid="send-failed" className="mb-4">
+          <AlertDescription>
+            Sending failed on {formatDateTime(a.sendFailedAt)} after several tries, so nobody was sent it. It is a
+            draft again: check it and send it again, or cancel it.
+          </AlertDescription>
+        </Alert>
+      )}
+      {/* The detail look (student.png): the message in the main column, its audience and timing at the side. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid min-w-0 gap-4">
+          <Card>
+            <CardContent className="grid gap-4">
+              <p className="whitespace-pre-wrap text-sm" data-testid="announcement-body">
+                {a.body}
+              </p>
+              {a.hasAttachment && (
+                <div className="grid gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="text-muted-foreground">
+                      Attachment: {a.attachmentMime === 'application/pdf' ? 'PDF' : 'picture'}
+                      {a.attachmentSizeBytes !== null && ` (${formatBytes(a.attachmentSizeBytes)})`}
+                    </span>
+                    {isImage && !showPicture && (
+                      <Button variant="ghost" size="sm" onClick={() => setShowPicture(true)}>
+                        <ImageIcon />
+                        Show picture
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="sm" onClick={() => void downloadAnnouncementAttachment(a.id).catch(toastApiError)}>
+                      <DownloadIcon />
+                      Download
+                    </Button>
+                  </div>
+                  {isImage && showPicture && (
+                    // eslint-disable-next-line @next/next/no-img-element -- cookie-authenticated stream, loaded on tap only
+                    <img src={announcementThumbnailUrl(a.id)} alt="Attachment to this announcement" className="max-h-64 w-auto rounded-lg border" />
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          {a.status === 'sent' && <DeliverySummary id={a.id} />}
+        </div>
         <Card>
-          <CardContent className="grid gap-4">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <AnnouncementStatusBadge status={a.status} />
-              <PriorityBadge priority={a.priority} />
-              {a.holidayId && <Badge variant="outline">Holiday notice</Badge>}
-              {expired && <Badge variant="ghost">Expired</Badge>}
-            </div>
-            <p className="whitespace-pre-wrap text-sm" data-testid="announcement-body">
-              {a.body}
-            </p>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <CardContent>
+            <dl className="grid gap-3 text-sm">
               <Field label="Audience">
                 <ul className="grid gap-0.5">
                   {a.audiences.map((x) => (
@@ -218,33 +250,8 @@ function Detail({ announcement: a }: { announcement: AnnouncementDto }) {
               <Field label="Expires">{a.expiresOn ? formatDay(a.expiresOn) : 'Never'}</Field>
               <Field label="By SMS">{a.smsSegments === null ? 'Not sent by SMS' : `${a.smsSegments} ${a.smsSegments === 1 ? 'segment' : 'segments'} each`}</Field>
             </dl>
-            {a.hasAttachment && (
-              <div className="grid gap-2">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">
-                    Attachment: {a.attachmentMime === 'application/pdf' ? 'PDF' : 'picture'}
-                    {a.attachmentSizeBytes !== null && ` (${formatBytes(a.attachmentSizeBytes)})`}
-                  </span>
-                  {isImage && !showPicture && (
-                    <Button variant="ghost" size="sm" onClick={() => setShowPicture(true)}>
-                      <ImageIcon />
-                      Show picture
-                    </Button>
-                  )}
-                  <Button variant="ghost" size="sm" onClick={() => void downloadAnnouncementAttachment(a.id).catch(toastApiError)}>
-                    <DownloadIcon />
-                    Download
-                  </Button>
-                </div>
-                {isImage && showPicture && (
-                  // eslint-disable-next-line @next/next/no-img-element -- cookie-authenticated stream, loaded on tap only
-                  <img src={announcementThumbnailUrl(a.id)} alt="Attachment to this announcement" className="max-h-64 w-auto rounded-lg border" />
-                )}
-              </div>
-            )}
           </CardContent>
         </Card>
-        {a.status === 'sent' && <DeliverySummary id={a.id} />}
       </div>
 
       <SendConfirmDialog

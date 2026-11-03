@@ -8,10 +8,10 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
-import { BackLink, QueryStates } from '@/components/page-states';
+import { QueryStates } from '@/components/page-states';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { unwrap } from '@/lib/api/client';
 import { eventsApi, type EventDto } from '@/lib/api/school-events-contract';
@@ -43,12 +43,9 @@ export function EventDetail({ id }: { id: string }) {
     queryFn: () => unwrap(eventsApi.GET('/api/v1/events/{id}', { params: { path: { id } } })),
   });
   return (
-    <>
-      <BackLink href="/events">Events</BackLink>
-      <QueryStates query={event} notFound={{ title: 'Event not found', description: 'It may have been removed, or it is a draft you cannot see.' }}>
-        {(e) => <Detail event={e} />}
-      </QueryStates>
-    </>
+    <QueryStates query={event} notFound={{ title: 'Event not found', description: 'It may have been removed, or it is a draft you cannot see.' }}>
+      {(e) => <Detail event={e} />}
+    </QueryStates>
   );
 }
 
@@ -106,7 +103,9 @@ function Detail({ event: e }: { event: EventDto }) {
   return (
     <>
       <PageHeader
+        back={{ href: '/events', label: 'Events' }}
         title={e.title}
+        badges={<EventStatusBadge status={e.status} />}
         description={`${EVENT_TYPE_LABELS[e.type]} · ${eventSpan(e)}`}
         actions={
           <>
@@ -132,19 +131,32 @@ function Detail({ event: e }: { event: EventDto }) {
           </>
         }
       />
-      <div className="grid gap-6">
-        {refusal && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{refusal}</AlertDescription>
-          </Alert>
-        )}
+      {refusal && (
+        <Alert variant="destructive" role="alert" className="mb-4">
+          <AlertDescription>{refusal}</AlertDescription>
+        </Alert>
+      )}
+      {/* The detail look (student.png): the work of the event in the main column, its facts at the side. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid min-w-0 gap-4">
+          {e.details && (
+            <Card>
+              <CardContent>
+                <p className="whitespace-pre-wrap text-sm">{e.details}</p>
+              </CardContent>
+            </Card>
+          )}
+          {(canManage || e.duties.length > 0) && <EventDuties event={e} canManage={canManage} />}
+          {live && <EventParticipation event={e} />}
+          {live && e.campaignId !== null && canCollect && <EventPayments event={e} />}
+        </div>
         <Card>
-          <CardContent className="grid gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <EventStatusBadge status={e.status} />
-              <span className="text-sm text-muted-foreground">{e.academicYearName}</span>
-            </div>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <CardHeader>
+            <CardTitle>Summary</CardTitle>
+            <CardDescription>{e.academicYearName}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid gap-3 text-sm">
               <Field label="Venue">{e.venue}</Field>
               <Field label="When">{eventSpan(e)}</Field>
               <Field label="Sections">{sectionsLabel(e)}</Field>
@@ -172,12 +184,8 @@ function Detail({ event: e }: { event: EventDto }) {
                 </Field>
               )}
             </dl>
-            {e.details && <p className="whitespace-pre-wrap text-sm">{e.details}</p>}
           </CardContent>
         </Card>
-        {(canManage || e.duties.length > 0) && <EventDuties event={e} canManage={canManage} />}
-        {live && <EventParticipation event={e} />}
-        {live && e.campaignId !== null && canCollect && <EventPayments event={e} />}
       </div>
 
       <Dialog open={confirming !== null} onOpenChange={(open) => !open && !transition.isPending && setConfirming(null)}>
