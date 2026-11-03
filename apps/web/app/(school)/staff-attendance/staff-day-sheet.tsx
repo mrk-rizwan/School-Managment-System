@@ -11,8 +11,10 @@ import { RowActions, TablePagination } from '@/components/data-table';
 import { FilterSelect, SearchField } from '@/components/list-filters';
 import { EmptyState, ErrorState, LoadingState, NoPermissionState, isPermissionDenied } from '@/components/page-states';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { UnsavedDot, useSaveBar } from '@/components/save-bar';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -168,6 +170,22 @@ function StaffDaySheet({ date }: { date: string }) {
   const setRow = (row: StaffDayDto, patch: Partial<MarkDraft>) => sheet.update(row.staffId, row.fullName, row.mark, patch);
   const touchedCount = sheet.changed.length;
 
+  // Unsaved marks replace the top bar with "Unsaved changes · Discard · Save (n)" (attendance.png).
+  useSaveBar(
+    editable && touchedCount > 0
+      ? {
+          detail: `${touchedCount} ${touchedCount === 1 ? 'mark' : 'marks'} changed`,
+          saveLabel: `Save (${touchedCount})`,
+          saving: sheet.pending,
+          onSave: sheet.save,
+          onDiscard: () => {
+            sheet.clear();
+            sheet.reset();
+          },
+        }
+      : null,
+  );
+
   return (
     <div className="grid gap-4">
       {weeklyOff && (
@@ -209,12 +227,12 @@ function StaffDaySheet({ date }: { date: string }) {
       </div>
 
       {sheet.error && (
-        <Alert variant="destructive" role="alert">
+        <Alert variant="critical" role="alert">
           <AlertDescription>{attendanceErrorMessage(sheet.error)}</AlertDescription>
         </Alert>
       )}
 
-      <div className="overflow-x-auto rounded-xl bg-card shadow-card">
+      <Card className="gap-0 overflow-x-auto py-0">
         {list.error ? (
           isPermissionDenied(list.error) ? (
             <NoPermissionState />
@@ -229,10 +247,10 @@ function StaffDaySheet({ date }: { date: string }) {
           <Table aria-busy={list.isPlaceholderData} aria-describedby="staff-keys">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="px-4 text-muted-foreground">Name</TableHead>
-                <TableHead className="px-4 text-muted-foreground">Mark</TableHead>
-                <TableHead className="px-4 text-muted-foreground">Note</TableHead>
-                <TableHead className="px-4 text-muted-foreground">Recorded</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Mark</TableHead>
+                <TableHead>Note</TableHead>
+                <TableHead>Recorded</TableHead>
                 <TableHead className="w-10 px-2">
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -251,14 +269,16 @@ function StaffDaySheet({ date }: { date: string }) {
                     data-staff={row.staffId}
                     aria-label={`${row.fullName}, ${value ? STATUS_LABELS[value] : 'not recorded'}${own ? ', your own row' : ''}`}
                     className={cn(
-                      'focus-visible:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
-                      sheet.isChanged(row.staffId) && 'bg-primary/5',
-                      own && 'bg-muted/40',
+                      'focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus',
+                      own && 'bg-surface-secondary',
                     )}
                   >
-                    <TableCell className="px-4">
-                      <div className="font-medium">{row.fullName}</div>
-                      <div className="text-xs text-muted-foreground">
+                    <TableCell>
+                      <div>
+                        <span className="font-semibold">{row.fullName}</span>
+                        {sheet.isChanged(row.staffId) && <UnsavedDot />}
+                      </div>
+                      <div className="text-xs text-text-secondary">
                         {row.designation ?? 'Staff'}
                         {row.staffStatus !== 'active' && ` · ${STAFF_STATUS_LABELS[row.staffStatus]}`}
                       </div>
@@ -274,7 +294,7 @@ function StaffDaySheet({ date }: { date: string }) {
                         </p>
                       )}
                     </TableCell>
-                    <TableCell className="px-4">
+                    <TableCell>
                       <StatusButtons
                         value={value}
                         label={row.fullName}
@@ -283,17 +303,17 @@ function StaffDaySheet({ date }: { date: string }) {
                         onChange={(next) => setRow(row, { status: next })}
                       />
                     </TableCell>
-                    <TableCell className="px-4">
+                    <TableCell>
                       <Input
                         aria-label={`Note for ${row.fullName}`}
-                        className="h-8 min-w-32"
+                        className="h-7 min-w-36 text-sm"
                         maxLength={200}
                         disabled={!rowEditable || value === null}
                         value={draft.note}
                         onChange={(event) => setRow(row, { note: event.target.value })}
                       />
                     </TableCell>
-                    <TableCell className="px-4 text-xs text-muted-foreground">
+                    <TableCell className="text-xs text-text-secondary">
                       {row.mark ? (
                         <>
                           {row.mark.source === 'device' ? 'Biometric device' : (row.mark.markedByName ?? 'Unknown')},{' '}
@@ -348,18 +368,11 @@ function StaffDaySheet({ date }: { date: string }) {
             onPageChange={setPage}
           />
         )}
-      </div>
+      </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p id="staff-keys" className="hidden text-xs text-muted-foreground sm:block">
-          Keyboard: ↑ ↓ move between people; P, A, L or O marks and moves on.
-        </p>
-        {editable && (
-          <Button onClick={sheet.save} disabled={sheet.pending || touchedCount === 0}>
-            {sheet.pending ? 'Saving…' : `Save${touchedCount ? ` (${touchedCount})` : ''}`}
-          </Button>
-        )}
-      </div>
+      <p id="staff-keys" className="hidden text-xs text-text-secondary sm:block">
+        Keyboard: ↑ ↓ move between people; P, A, L or O marks and moves on.
+      </p>
 
       <AmendmentsDialog
         dialog={sheet.dialog}
