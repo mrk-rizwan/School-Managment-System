@@ -12,7 +12,7 @@ import { Screen } from '../ui/Screen';
 import { SegmentedPicker } from '../ui/SegmentedPicker';
 import { attachmentWord } from '../ui/Attachment';
 import { AsOf, cachedOfflineBanner, EmptyState, NoDataState } from '../ui/states';
-import { colors, fontSize, radius, space, statusColors, TAP_TARGET } from '../ui/theme';
+import { colors, fontSize, radius, space, TAP_TARGET, tones } from '../ui/theme';
 import { CATEGORY_CHIPS, INBOX_LIMIT, sentLabel, viaLabel } from './inbox-model';
 
 // Inbox — /inbox (slice-16 §7.3, slice-14 §7.3): every message the school sent this person,
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     borderLeftColor: 'transparent',
   },
   // Concept slide 05: an urgent item carries the red edge (and the word, never colour alone).
-  urgent: { borderLeftColor: statusColors.absent },
+  urgent: { borderLeftColor: colors.destructive },
   titleLine: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   title: { flex: 1, fontSize: fontSize.body, fontWeight: '600', color: colors.foreground },
   caption: { fontSize: fontSize.small, color: colors.mutedForeground },
@@ -157,8 +157,8 @@ const styles = StyleSheet.create({
   },
   badge: {
     fontSize: fontSize.caption,
-    color: statusColors.onStatus,
-    backgroundColor: statusColors.absent,
+    color: tones.critical.foreground,
+    backgroundColor: tones.critical.background,
     borderRadius: radius,
     paddingHorizontal: space.sm,
     paddingVertical: 2,

@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dashed: { borderWidth: 2, borderStyle: 'dashed', borderColor: statusColors.onStatus },
+  dashed: { borderWidth: 2, borderStyle: 'dashed', borderColor: statusColors.partialText },
   hollow: { borderWidth: 1, borderColor: statusColors.unrecordedText },
   letter: { fontSize: 18, fontWeight: '700' },
 });

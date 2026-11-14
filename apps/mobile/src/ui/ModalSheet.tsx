@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, radius, space, TAP_TARGET } from './theme';
+import { cardRadius, colors, fontSize, space, TAP_TARGET } from './theme';
 
 /*
  * Sheets are drawn inside the screen's own view tree, never in a React Native <Modal>: a Modal is
@@ -126,8 +126,8 @@ const styles = StyleSheet.create({
   sheet: {
     maxHeight: '90%',
     backgroundColor: colors.background,
-    borderTopLeftRadius: radius,
-    borderTopRightRadius: radius,
+    borderTopLeftRadius: cardRadius,
+    borderTopRightRadius: cardRadius,
   },
   header: {
     flexDirection: 'row',
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: fontSize.title, fontWeight: '600', color: colors.foreground, flexShrink: 1 },
   close: { minHeight: TAP_TARGET, justifyContent: 'center', paddingHorizontal: space.sm },
-  closeText: { fontSize: fontSize.small, color: colors.primary, fontWeight: '600' },
+  closeText: { fontSize: fontSize.small, color: colors.link, fontWeight: '600' },
   content: { padding: space.lg, gap: space.md },
   footer: {
     paddingHorizontal: space.lg,

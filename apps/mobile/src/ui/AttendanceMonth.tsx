@@ -5,7 +5,7 @@ import type { MyStaffAttendanceDto, StudentAttendanceDto } from '../api/contract
 import { weekday } from '../platform/dates';
 import { ModalSheet } from './ModalSheet';
 import { StatusChip } from './StatusChip';
-import { colors, fontSize, radius, space, statusTone, TAP_TARGET, type ChipStatus } from './theme';
+import { colors, fontSize, radius, space, statusColors, statusTone, TAP_TARGET, type ChipStatus } from './theme';
 
 // One month of attendance (slice-16 §5.2, §6): a child's, a student's own, or a staff member's.
 // A 7-column grid, Sunday first; each cell is the day's chip and number; a legend; the summary
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   dot: { width: 14, height: 14, borderRadius: 7 },
   mini: { width: 24, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   miniLetter: { fontSize: fontSize.caption, fontWeight: '700' },
-  dashed: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.background },
+  dashed: { borderWidth: 1, borderStyle: 'dashed', borderColor: statusColors.partialText },
   hollow: { borderWidth: 1, borderColor: colors.mutedForeground },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

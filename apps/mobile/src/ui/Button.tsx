@@ -35,7 +35,7 @@ export function Button({
     >
       {busy ? (
         <ActivityIndicator
-          color={variant === 'primary' ? colors.primaryForeground : colors.primary}
+          color={variant === 'primary' ? colors.primaryForeground : colors.foreground}
         />
       ) : (
         <Text style={[styles.label, labelStyles[variant]]}>{label}</Text>
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   },
   link: { backgroundColor: 'transparent', paddingHorizontal: space.sm },
   inactive: { opacity: 0.5 },
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: 0.9 },
   label: { fontSize: fontSize.body, fontWeight: '600' },
 });
 
@@ -69,5 +69,5 @@ const labelStyles = StyleSheet.create({
   primary: { color: colors.primaryForeground },
   secondary: { color: colors.foreground },
   destructive: { color: colors.destructive },
-  link: { color: colors.primary },
+  link: { color: colors.link },
 });

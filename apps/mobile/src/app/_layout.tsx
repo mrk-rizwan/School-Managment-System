@@ -52,7 +52,7 @@ function Gate() {
   if (status === 'starting') return <LoadingState label="Starting" />;
   return (
     <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
     >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />

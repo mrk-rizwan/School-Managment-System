@@ -97,7 +97,7 @@ export function Screen({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.canvas },
   header: {
     paddingHorizontal: space.lg,
     paddingTop: space.md,

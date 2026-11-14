@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
   banners: { gap: space.sm },
   title: { fontSize: fontSize.title, fontWeight: '600', color: colors.foreground },
   dateButton: { minHeight: TAP_TARGET, justifyContent: 'center' },
-  link: { fontSize: fontSize.body, color: colors.primary, fontWeight: '600' },
+  link: { fontSize: fontSize.body, color: colors.link, fontWeight: '600' },
   caption: { fontSize: fontSize.small, color: colors.mutedForeground },
   body: { fontSize: fontSize.body, color: colors.foreground },
   error: { fontSize: fontSize.small, color: colors.destructive },

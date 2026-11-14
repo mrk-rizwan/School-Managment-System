@@ -5,9 +5,9 @@ export default function AccountLayout() {
   return (
     <Stack
       screenOptions={{
-        headerTintColor: colors.primary,
+        headerTintColor: colors.foreground,
         headerTitleStyle: { color: colors.foreground },
-        contentStyle: { backgroundColor: colors.background },
+        contentStyle: { backgroundColor: colors.canvas },
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />

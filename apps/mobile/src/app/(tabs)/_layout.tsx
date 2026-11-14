@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { TAB_TITLES, useShellTabs } from '../../auth/shell';
+import { TabIcon } from '../../ui/TabIcon';
 import { colors, fontSize, TAP_TARGET } from '../../ui/theme';
 
 // The role-aware shell (R156, slice-15 §5): composeTabs(me) intersected with the screens this
@@ -28,11 +29,14 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
-        tabBarIconStyle: { display: 'none' },
-        tabBarLabelStyle: { fontSize: fontSize.small },
-        tabBarStyle: { minHeight: TAP_TARGET + 8, borderTopColor: colors.border },
+        tabBarActiveTintColor: colors.tabActive,
+        tabBarInactiveTintColor: colors.tabInactive,
+        tabBarLabelStyle: { fontSize: fontSize.small, fontWeight: '600' },
+        tabBarStyle: {
+          minHeight: TAP_TARGET + 16,
+          borderTopColor: colors.border,
+          backgroundColor: colors.background,
+        },
         animation: 'none',
       }}
     >
@@ -44,6 +48,7 @@ export default function TabsLayout() {
             title: TAB_TITLES[route],
             href: inBar.has(route) ? undefined : null,
             tabBarButtonTestID: `tabs.${route}`,
+            tabBarIcon: ({ color, focused }) => <TabIcon tab={route} color={color} focused={focused} />,
           }}
         />
       ))}

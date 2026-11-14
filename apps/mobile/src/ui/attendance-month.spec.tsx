@@ -15,14 +15,15 @@ test('every day status and "not recorded" has its word and its letter; colour is
     expect(tone.word).toMatch(/^(Present|Absent|Late|On leave|Partly absent|Not recorded)$/);
     if (status !== null && status !== 'partial') expect(tone.letter).toMatch(/^[PALO]$/);
   }
-  expect(statusTone('present').background).toBe('#15803D');
-  expect(statusTone('absent').background).toBe('#B91C1C');
-  expect(statusTone('late').background).toBe('#B45309');
-  expect(statusTone('on_leave').background).toBe('#475569');
+  // Polaris badges: a light fill with dark text (asms-polaris-ui references/tokens.md).
+  expect(statusTone('present')).toMatchObject({ background: '#AFFEBF', foreground: '#014B40' });
+  expect(statusTone('absent')).toMatchObject({ background: '#FED1D7', foreground: '#8E0B21' });
+  expect(statusTone('late')).toMatchObject({ background: '#FFD6A4', foreground: '#5E4200' });
+  expect(statusTone('on_leave')).toMatchObject({ background: '#E3E3E3', foreground: '#303030' });
   expect(statusTone('partial').border).toBe('dashed');
   expect(statusTone(null)).toMatchObject({
-    background: '#F5F5F5',
-    foreground: '#737373',
+    background: '#F7F7F7',
+    foreground: '#616161',
     border: 'hollow',
   });
 });
