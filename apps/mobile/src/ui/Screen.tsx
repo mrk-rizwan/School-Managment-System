@@ -8,6 +8,8 @@ import { colors, fontSize, space } from './theme';
 
 type Props = {
   title?: string;
+  /** In place of the title: Home's school header. */
+  header?: ReactNode;
   /** Right of the title: the sync chip, say. */
   accessory?: ReactNode;
   /** Above the content, full width: the offline notice or a banner. */
@@ -42,6 +44,7 @@ function useSecureWindow(secure: boolean): void {
 
 export function Screen({
   title,
+  header,
   accessory,
   banner,
   children,
@@ -58,9 +61,11 @@ export function Screen({
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']} testID={testID}>
       <SheetHost>
-        {title !== undefined || accessory !== undefined ? (
+        {title !== undefined || header !== undefined || accessory !== undefined ? (
           <View style={styles.header}>
-            {title !== undefined ? (
+            {header !== undefined ? (
+              header
+            ) : title !== undefined ? (
               <Text accessibilityRole="header" style={styles.title}>
                 {title}
               </Text>

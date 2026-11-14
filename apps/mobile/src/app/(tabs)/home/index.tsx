@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../../../auth/session';
 import { ExpensesCard } from '../../../expenses/ExpensesCard';
 import { MyAttendanceCard } from '../../../family/MyAttendance';
+import { initials, ParentHome } from '../../../family/ParentHome';
 import { MyLeaveCard } from '../../../leave/MyLeave';
 import { MyPayslipsCard } from '../../../payslips/MyPayslips';
 import { MyRoutesCard } from '../../../transport/TransportScreens';
@@ -48,17 +49,36 @@ export default function HomeScreen() {
     </View>
   );
 
-  return (
-    <Screen title="Home" accessory={<SyncChip />} banner={banners} testID="home.screen">
-      <View style={styles.card}>
-        <Text style={styles.name} testID="home.fullName">
-          {me.body.fullName}
-        </Text>
-        <Text style={styles.school} testID="home.schoolName">
+  const children = me.body.capacities.includes('guardian') ? me.body.children : [];
+  // The app header (parent-app.png): the school's initials, its name, and who is signed in.
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.tile}>
+        <Text style={styles.tileText}>{initials(me.body.school.name)}</Text>
+      </View>
+      <View style={styles.who}>
+        <Text accessibilityRole="header" style={styles.school} numberOfLines={1} testID="home.schoolName">
           {me.body.school.name}
         </Text>
-        <AsOf serverTime={me.serverTime} isDevice={me.serverTimeIsDevice} />
+        <Text style={styles.name} numberOfLines={1} testID="home.fullName">
+          {me.body.fullName}
+          {children.length > 0 ? ` · parent of ${children.length}` : ''}
+        </Text>
       </View>
+    </View>
+  );
+
+  return (
+    <Screen
+      // A child's name and the fees owed show on a guardian's Home (FLAG_SECURE).
+      secure={children.length > 0}
+      header={header}
+      accessory={<SyncChip />}
+      banner={banners}
+      testID="home.screen"
+    >
+      <AsOf serverTime={me.serverTime} isDevice={me.serverTimeIsDevice} />
+      {children.length > 0 ? <ParentHome linked={children} /> : null}
       {me.body.capacities.includes('staff') ? <MyAttendanceCard /> : null}
       {me.body.capacities.includes('staff') ? <MyLeaveCard /> : null}
       {me.body.capacities.includes('staff') ? <MyPayslipsCard /> : null}
@@ -71,7 +91,17 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   banners: { gap: space.sm },
-  card: { gap: space.xs },
-  name: { fontSize: fontSize.title, fontWeight: '600', color: colors.foreground },
-  school: { fontSize: fontSize.body, color: colors.mutedForeground },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexShrink: 1 },
+  tile: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileText: { fontSize: fontSize.small, fontWeight: '700', color: colors.primaryForeground },
+  who: { flexShrink: 1, gap: 2 },
+  school: { fontSize: fontSize.body, fontWeight: '600', color: colors.foreground },
+  name: { fontSize: fontSize.small, color: colors.mutedForeground },
 });

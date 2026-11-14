@@ -73,7 +73,8 @@ const SECURE: Record<string, boolean> = {
   'approvals/index.tsx': true,
   'approvals/sheet/[id].tsx': true,
   // Not secure: the user's own data, no child's name
-  'home/index.tsx': false,
+  // G3: a guardian's Home shows each child's card (secure only when it names a child)
+  'home/index.tsx': true,
   'home/my-attendance.tsx': false,
   // Phase 3 slice 24: the staff member's own leave, no child's name
   'home/my-leave.tsx': false,
