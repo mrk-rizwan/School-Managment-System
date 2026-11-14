@@ -208,11 +208,15 @@ test('the class teacher opens a sheet, sees the gap, saves only changed remarks 
   await expect(page.getByTestId('sheet.row.e2')).toContainText('1 missing');
   await expect(page.getByTestId('sheet.row.e2')).toContainText('Fail');
 
+  await expect(page.getByTestId('save-bar')).toHaveCount(0);
   await page.getByLabel('Remark for Ali Raza').fill('Must revise English.');
   await page.getByLabel('Remark for Zara Khan').fill('');
+  await expect(page.getByTestId('save-bar')).toContainText('Unsaved changes · 2 remarks changed');
+  await expect(page.getByTitle('Not saved yet')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Submit for approval' })).toBeDisabled();
   await page.getByRole('button', { name: 'Save remarks (2)' }).click();
   await expect(page.getByText('Remarks saved.')).toBeVisible();
+  await expect(page.getByTestId('save-bar')).toHaveCount(0);
   expect(calls(requests, 'PATCH', '/result-sheets/rs1')[0]!.postDataJSON()).toEqual({
     remarks: [
       { enrolmentId: 'e2', remark: 'Must revise English.' },

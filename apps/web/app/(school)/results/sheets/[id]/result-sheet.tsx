@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/app-shell';
 import { ConfirmWithReasonDialog } from '@/components/confirm-with-reason-dialog';
 import { EmptyState, QueryStates } from '@/components/page-states';
+import { UnsavedDot, useSaveBar } from '@/components/save-bar';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -120,6 +121,22 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
   // Remarks follow canRemark (the final sheet's too); Submit follows canSubmit (term sheets).
   const editing = data.canRemark;
 
+  // Unsaved remarks replace the top bar with "Unsaved changes · Discard · Save remarks (n)".
+  useSaveBar(
+    editing && changed.length > 0
+      ? {
+          detail: `${changed.length} ${changed.length === 1 ? 'remark' : 'remarks'} changed`,
+          saveLabel: `Save remarks (${changed.length})`,
+          saving: save.isPending,
+          onSave: () => save.mutate(),
+          onDiscard: () => {
+            setRemarks(new Map());
+            save.reset();
+          },
+        }
+      : null,
+  );
+
   return (
     <>
       <PageHeader
@@ -140,15 +157,6 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
         }
         actions={
           <>
-            {editing && (
-              <Button
-                variant="outline"
-                disabled={busy || changed.length === 0}
-                onClick={() => save.mutate()}
-              >
-                Save remarks{changed.length > 0 ? ` (${changed.length})` : ''}
-              </Button>
-            )}
             {data.canSubmit && (
               <Button disabled={busy || changed.length > 0} onClick={() => submit.mutate()}>
                 Submit for approval
@@ -226,6 +234,7 @@ function ResultSheet({ data }: { data: ResultSheetDetailDto }) {
                 <TableRow key={row.enrolmentId} data-testid={`sheet.row.${row.enrolmentId}`}>
                   <TableCell className="px-4">
                     <span className="font-medium">{row.fullName}</span>
+                    {changed.some(([id]) => id === row.enrolmentId) && <UnsavedDot />}
                     <span className="block text-xs text-muted-foreground">
                       {row.rollNo !== null ? `Roll ${row.rollNo} · ` : ''}
                       {row.admissionNo}
