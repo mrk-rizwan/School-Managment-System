@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../../../auth/session';
+import { composeTabs } from '../../../auth/tabs';
+import { ApprovalsTodoCard } from '../../../approvals/ApprovalsTodoCard';
 import { ExpensesCard } from '../../../expenses/ExpensesCard';
 import { MyAttendanceCard } from '../../../family/MyAttendance';
 import { initials, ParentHome } from '../../../family/ParentHome';
@@ -12,6 +14,7 @@ import { Banner } from '../../../ui/Banner';
 import { Screen } from '../../../ui/Screen';
 import { AsOf, LoadingState, OfflineNotice } from '../../../ui/states';
 import { SyncChip } from '../../../ui/SyncChip';
+import { TodayCard } from '../../../today/TodayCard';
 import { colors, fontSize, space } from '../../../ui/theme';
 
 // Home (slice-15 §14 task 15.2): who is signed in, at which school, as of when. Slice 16 adds
@@ -50,6 +53,7 @@ export default function HomeScreen() {
   );
 
   const children = me.body.capacities.includes('guardian') ? me.body.children : [];
+  const tabs = composeTabs(me.body);
   // The app header (parent-app.png): the school's initials, its name, and who is signed in.
   const header = (
     <View style={styles.header}>
@@ -78,6 +82,9 @@ export default function HomeScreen() {
       testID="home.screen"
     >
       <AsOf serverTime={me.serverTime} isDevice={me.serverTimeIsDevice} />
+      {/* The principal's and the office's day first (asms-polaris-ui mobile-app.md). */}
+      {tabs.includes('approvals') ? <ApprovalsTodoCard /> : null}
+      {tabs.includes('today') ? <TodayCard /> : null}
       {children.length > 0 ? <ParentHome linked={children} /> : null}
       {me.body.capacities.includes('staff') ? <MyAttendanceCard /> : null}
       {me.body.capacities.includes('staff') ? <MyLeaveCard /> : null}

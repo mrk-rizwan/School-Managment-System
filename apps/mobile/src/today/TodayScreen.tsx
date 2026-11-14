@@ -26,7 +26,21 @@ import { byClass, notTeachingDay, summaryLine, unrecordedDetail } from './today-
 // online only. No student names: not secure.
 
 const UNRECORDED_LIMIT = 25;
-const SUMMARY_LIMIT = 50;
+export const SUMMARY_LIMIT = 50;
+
+/** The day's summary, one cached read: Today and the Home "Today" card share its key. */
+export function summaryRead(today: string, page: number) {
+  const query = { dateFrom: today, dateTo: today, limit: SUMMARY_LIMIT, page };
+  return {
+    key: queryKeys.dailySummary(today, page),
+    path: '/api/v1/attendance-reports/daily-summary',
+    params: query,
+    fetch: () =>
+      unwrapWithDate<Page<DailySummaryDto>>(
+        api.GET('/api/v1/attendance-reports/daily-summary', { params: { query } }),
+      ),
+  };
+}
 
 type Page<T> = { data: T[]; page: number; limit: number; total: number };
 
@@ -54,19 +68,8 @@ export function TodayScreen() {
     // Live on the server: always refetched on open.
     { staleTime: 0 },
   );
-  const summary = useCachedQuery<Page<DailySummaryDto>>(
-    queryKeys.dailySummary(today, summaryPage),
-    '/api/v1/attendance-reports/daily-summary',
-    { dateFrom: today, dateTo: today, limit: SUMMARY_LIMIT, page: summaryPage },
-    () =>
-      unwrapWithDate(
-        api.GET('/api/v1/attendance-reports/daily-summary', {
-          params: {
-            query: { dateFrom: today, dateTo: today, limit: SUMMARY_LIMIT, page: summaryPage },
-          },
-        }),
-      ),
-  );
+  const read = summaryRead(today, summaryPage);
+  const summary = useCachedQuery(read.key, read.path, read.params, read.fetch);
 
   if (me === null) return null;
   // MeDto.capabilityScopes (slice-14 §8): only a school-wide mark key writes any register.
