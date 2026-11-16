@@ -164,6 +164,28 @@ done before slice 0 are not counted.
 
 ---
 
+## 2026-11-16 — G1 closed; G3 started: theme, tab bar, every role's Home (Opus 5.5)
+
+- **G1 closed:** result-sheet remarks on the save bar (`3252284`), results e2e 5/5.
+- **G3 built (unit-tested, NOT yet seen on a device):** Polaris theme with the token names kept
+  (`4b93d18`), tab bar icon + label with `lucide-react-native` 1.49.0 and `react-native-svg`
+  15.15.4 (native: needs a new dev build), `Sheet` restyled as the one card (`424f4c7`), the
+  app header and the parent's Home (`c06fea8`), the To do and Today cards (`166a657`), the
+  teacher's Your day and the student's My day (`6f35436`). Mobile jest 714/714. Deviations from
+  the mockup: inactive tab `#616161` (the mockup's `#8A8A8A` fails 4.5:1); the fee button says
+  Fees, not Pay; "Children in school" counts present + late (late's weight is a school setting);
+  no period times (the API sends none). The student's Home never reads dues (rule 28).
+- **Local Android build does not work on this Windows machine:** `react-native-worklets` and
+  `react-native-screens` CMake fail with `ninja: manifest 'build.ninja' still dirty after 100
+  tries`, also from a space-free junction path (so not the spaces). Not chased further. The
+  check on a device is CI's mobile job (Maestro) after the owner pushes, or a build on the
+  owner's other machine. Left behind: a junction `C:\asms` (remove with `rmdir C:\asms`; it
+  holds no files) and `%LOCALAPPDATA%\Android\Sdk\ndk\27.1.12297006.partial` (a broken earlier
+  download, safe to delete).
+- **Left in G3:** screenshots against `parent-app.png` and the fixes they show; the Approvals
+  filter chips; the Register's per-row P/A/L/O control (a behaviour change — owner to decide);
+  the Fees screen polish.
+
 ## 2026-11-03 — G1 and G2 built and verified (Opus 5.5)
 
 - **Built since the last entry (all committed, none pushed):** G2 platform console (`42d2a6e`,
