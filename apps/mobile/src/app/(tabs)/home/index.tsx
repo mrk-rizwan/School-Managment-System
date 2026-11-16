@@ -5,7 +5,7 @@ import { composeTabs } from '../../../auth/tabs';
 import { ApprovalsTodoCard } from '../../../approvals/ApprovalsTodoCard';
 import { ExpensesCard } from '../../../expenses/ExpensesCard';
 import { MyAttendanceCard } from '../../../family/MyAttendance';
-import { initials, ParentHome } from '../../../family/ParentHome';
+import { initials, ParentHome, StudentHomeCard } from '../../../family/ParentHome';
 import { MyLeaveCard } from '../../../leave/MyLeave';
 import { MyPayslipsCard } from '../../../payslips/MyPayslips';
 import { MyRoutesCard } from '../../../transport/TransportScreens';
@@ -15,6 +15,7 @@ import { Screen } from '../../../ui/Screen';
 import { AsOf, LoadingState, OfflineNotice } from '../../../ui/states';
 import { SyncChip } from '../../../ui/SyncChip';
 import { TodayCard } from '../../../today/TodayCard';
+import { YourDayCard } from '../../../timetable/YourDayCard';
 import { colors, fontSize, space } from '../../../ui/theme';
 
 // Home (slice-15 §14 task 15.2): who is signed in, at which school, as of when. Slice 16 adds
@@ -53,6 +54,7 @@ export default function HomeScreen() {
   );
 
   const children = me.body.capacities.includes('guardian') ? me.body.children : [];
+  const student = me.body.capacities.includes('student');
   const tabs = composeTabs(me.body);
   // The app header (parent-app.png): the school's initials, its name, and who is signed in.
   const header = (
@@ -74,8 +76,8 @@ export default function HomeScreen() {
 
   return (
     <Screen
-      // A child's name and the fees owed show on a guardian's Home (FLAG_SECURE).
-      secure={children.length > 0}
+      // A child's name shows on a guardian's or a student's Home (FLAG_SECURE).
+      secure={children.length > 0 || student}
       header={header}
       accessory={<SyncChip />}
       banner={banners}
@@ -85,6 +87,8 @@ export default function HomeScreen() {
       {/* The principal's and the office's day first (asms-polaris-ui mobile-app.md). */}
       {tabs.includes('approvals') ? <ApprovalsTodoCard /> : null}
       {tabs.includes('today') ? <TodayCard /> : null}
+      {tabs.includes('classes') ? <YourDayCard /> : null}
+      {student ? <StudentHomeCard /> : null}
       {children.length > 0 ? <ParentHome linked={children} /> : null}
       {me.body.capacities.includes('staff') ? <MyAttendanceCard /> : null}
       {me.body.capacities.includes('staff') ? <MyLeaveCard /> : null}

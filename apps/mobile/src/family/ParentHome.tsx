@@ -10,7 +10,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 import { colors, fontSize, space, tones, type Tone } from '../ui/theme';
-import { familyRead } from './source';
+import { familyRead, type FamilySource } from './source';
 import { todayLine } from './ChildrenScreen';
 
 // The parent's Home (asms-polaris-ui mobile-app.md, mockups/parent-app.png): a card per linked
@@ -36,22 +36,22 @@ export function initials(name: string): string {
   return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : '')).toUpperCase();
 }
 
+/** This month to date and today's status: the month view's cached read (its key). */
+function useTodayAttendance(source: FamilySource) {
+  const today = todayInSchool();
+  const read = familyRead(source, 'attendance', monthToDate(today));
+  const query = useCachedQuery<StudentAttendanceDto>(read.key, read.path, read.params, read.fetch);
+  const month = query.data?.body;
+  const day = month?.days.find((d) => d.date === today);
+  return { today, month, status: day?.teachingDay ? (day.status ?? null) : null };
+}
+
 function ChildHomeCard({ child }: { child: MyChildDto }) {
   const router = useRouter();
-  const today = todayInSchool();
-  const attendance = familyRead({ kind: 'child', studentId: child.studentId }, 'attendance', monthToDate(today));
-  const attendanceQuery = useCachedQuery<StudentAttendanceDto>(
-    attendance.key,
-    attendance.path,
-    attendance.params,
-    attendance.fetch,
-  );
+  const { today, month, status } = useTodayAttendance({ kind: 'child', studentId: child.studentId });
   const dues = duesRead(child.studentId);
   const duesQuery = useCachedQuery(dues.key, dues.path, dues.params, dues.fetch);
-  const month = attendanceQuery.data?.body;
   const owed = duesQuery.data?.body;
-  const day = month?.days.find((d) => d.date === today);
-  const status = day?.teachingDay ? (day.status ?? null) : null;
   const go = (screen: 'attendance' | 'fees') =>
     router.push({ pathname: `/children/[studentId]/${screen}`, params: { studentId: child.studentId } });
 
@@ -108,6 +108,44 @@ function ChildHomeCard({ child }: { child: MyChildDto }) {
             onPress={() => go('fees')}
             testID={`home.child.${child.studentId}.fees`}
           />
+        </View>
+      </View>
+    </Sheet>
+  );
+}
+
+/**
+ * The student's own Home card: today and this month, with Attendance and Timetable. Never a fee
+ * figure: the student's login sees no money (rule 28), so the dues are not even read.
+ */
+export function StudentHomeCard() {
+  const router = useRouter();
+  const { today, month, status } = useTodayAttendance({ kind: 'own' });
+  return (
+    <Sheet title="My day" testID="home.student">
+      {month ? (
+        <View style={styles.badges}>
+          <Badge
+            label={todayLine(month, today)}
+            tone={status ? (TODAY_TONE[status] ?? 'neutral') : 'neutral'}
+            testID="home.student.today"
+          />
+        </View>
+      ) : null}
+      <View style={styles.facts}>
+        <View style={styles.fact}>
+          <Text style={styles.caption}>This month</Text>
+          <Text style={styles.factValue}>
+            {month === undefined ? '—' : month.percentage === null ? 'No days yet' : `${month.percentage}%`}
+          </Text>
+        </View>
+      </View>
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button label="Attendance" variant="secondary" onPress={() => router.push('/student/attendance')} testID="home.student.attendance" />
+        </View>
+        <View style={styles.action}>
+          <Button label="Timetable" variant="secondary" onPress={() => router.push('/student/timetable')} testID="home.student.timetable" />
         </View>
       </View>
     </Sheet>

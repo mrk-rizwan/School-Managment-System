@@ -141,20 +141,25 @@ function WeekFrame<D extends Day>({
   );
 }
 
-/** Classes → Timetable: the teacher's own week, substitutions marked; a tap opens the register. */
-export function StaffTimetableScreen() {
-  const router = useRouter();
+/** The teacher's week, online only: the Timetable screen and Home's "Your day" share its key. */
+export function useStaffWeek(anchor: string) {
   const online = useOnline();
-  const { me } = useSession();
-  const week = useWeek();
-  const query = useQuery({
-    queryKey: queryKeys.staffTimetable(week.anchor),
+  return useQuery({
+    queryKey: queryKeys.staffTimetable(anchor),
     queryFn: (): Promise<MyStaffTimetableDto> =>
-      unwrap(api.GET('/api/v1/me/staff/timetable', { params: { query: { weekOf: week.anchor } } })),
+      unwrap(api.GET('/api/v1/me/staff/timetable', { params: { query: { weekOf: anchor } } })),
     enabled: online,
   });
+}
+
+/**
+ * Whether the teacher may mark, and the register a timetabled period opens: a daily-mode section
+ * keeps one register a day, stored as period 1 (rule 14).
+ */
+export function useOpenRegister() {
+  const router = useRouter();
+  const { me } = useSession();
   const canMark = me !== null && holds(me.body, Capability.ATTENDANCE_STUDENT_MARK);
-  // A daily-mode section keeps one register a day, stored as period 1 (rule 14).
   const daily = new Set(
     (me?.body.assignments ?? [])
       .filter((a) => a.attendanceMode === 'daily' && a.sectionId !== null)
@@ -169,6 +174,14 @@ export function StaffTimetableScreen() {
         period: daily.has(p.sectionId) ? '1' : String(p.period),
       },
     });
+  return { canMark, openRegister };
+}
+
+/** Classes → Timetable: the teacher's own week, substitutions marked; a tap opens the register. */
+export function StaffTimetableScreen() {
+  const week = useWeek();
+  const query = useStaffWeek(week.anchor);
+  const { canMark, openRegister } = useOpenRegister();
 
   return (
     <WeekFrame

@@ -5,7 +5,7 @@ import { queryClient } from '../api/query-client';
 import { resetDevice } from '../test/fake-api';
 import { guardianMe, studentAttendance, TODAY } from '../test/fixtures';
 import { eventually, renderSignedIn, setOnline } from '../test/screen';
-import { initials, isOverdue, ParentHome } from './ParentHome';
+import { initials, isOverdue, ParentHome, StudentHomeCard } from './ParentHome';
 
 // G3 (asms-polaris-ui mobile-app.md, parent-app.png): the parent's Home — a card per child with
 // today's attendance, this month and the fees owed, from the same cached reads as the child's screens.
@@ -93,4 +93,17 @@ test('nothing owed: no Overdue badge', async () => {
   });
   await eventually(() => expect(screen.getByTestId('home.child.501.owed')).toHaveTextContent('Rs 0'));
   expect(screen.queryByTestId('home.child.501.overdue')).toBeNull();
+});
+
+test("the student's own card: today and this month; no fee figure and no dues request (rule 28)", async () => {
+  const student = guardianMe({ id: '81', fullName: 'Ali Raza', roles: ['student'], capacities: ['student'], children: [] });
+  const { fake } = await renderSignedIn(<StudentHomeCard />, student, {
+    'GET /api/v1/me/student/attendance': () => ({ status: 200, body: studentAttendance() }),
+  });
+  await eventually(() => expect(screen.getByTestId('home.student.today')).toHaveTextContent('Absent'));
+  expect(screen.getByTestId('home.student')).toHaveTextContent(/66.7%/);
+  expect(screen.getByTestId('home.student')).not.toHaveTextContent(/Rs|Fee|owed/i);
+  expect(fake.calls.some((c) => c.path.includes('dues'))).toBe(false);
+  fireEvent.press(screen.getByTestId('home.student.timetable'));
+  expect(router.push).toHaveBeenCalledWith('/student/timetable');
 });
