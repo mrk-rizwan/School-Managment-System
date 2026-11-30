@@ -1,4 +1,4 @@
-import { formatDay, formatRupees, PAYMENT_METHOD_LABELS } from '@asms/shared';
+import { formatDay, formatRupees, PAYMENT_METHOD_LABELS, todayInSchool } from '@asms/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -26,6 +26,7 @@ import {
   claimsRead,
   duesRead,
   forWhat,
+  isOverdue,
   receiptsRead,
   receiptText,
 } from './fees';
@@ -87,13 +88,20 @@ export function FeesScreen({ studentId, secure }: { studentId: string; secure?: 
       ) : (
         <>
           <AsOf serverTime={cached.serverTime} isDevice={cached.serverTimeIsDevice} />
-          <Sheet testID="fees.dues">
-            <ListRow
-              title="Owed"
-              detail={cached.body.nextDueOn === null ? undefined : `Next due ${formatDay(cached.body.nextDueOn)}`}
-              value={formatRupees(cached.body.outstanding)}
-              testID="fees.outstanding"
-            />
+          {/* The dues card (parent-app.png): the amount owed large, Overdue beside the title. */}
+          <Sheet
+            title="Fees owed"
+            badge={isOverdue(cached.body, todayInSchool()) ? { label: 'Overdue', tone: 'critical' } : undefined}
+            testID="fees.dues"
+          >
+            <View style={styles.owed}>
+              <Text style={styles.amountLarge} testID="fees.outstanding">
+                {formatRupees(cached.body.outstanding)}
+              </Text>
+              {cached.body.nextDueOn !== null ? (
+                <Text style={styles.caption}>{`Next due ${formatDay(cached.body.nextDueOn)}`}</Text>
+              ) : null}
+            </View>
             {cached.body.advance > 0 ? (
               <ListRow title="Paid in advance" value={formatRupees(cached.body.advance)} />
             ) : null}
@@ -284,4 +292,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: space.xs },
   label: { flex: 1, fontSize: fontSize.body, color: colors.foreground },
   amount: { fontSize: fontSize.body, color: colors.foreground, fontVariant: ['tabular-nums'] },
+  owed: { gap: space.xs, paddingBottom: space.sm },
+  amountLarge: { fontSize: fontSize.amount, fontWeight: '700', color: colors.foreground, fontVariant: ['tabular-nums'] },
 });

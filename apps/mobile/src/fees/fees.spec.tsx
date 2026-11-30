@@ -97,6 +97,9 @@ test('the Fees screen: dues, a verified slip with the office reason, a receipt r
   const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
   await renderSignedIn(<FeesScreen studentId="501" secure />, guardianMe(), READS);
   expect(await screen.findByTestId('fees.outstanding')).toHaveTextContent(/Rs 6,000/);
+  // A charge due on 10 September and still open: the dues card says Overdue (G3).
+  expect(screen.getByTestId('fees.dues')).toHaveTextContent(/Fees owed/);
+  expect(screen.getByTestId('fees.dues')).toHaveTextContent(/Overdue/);
   expect(screen.getByTestId('fees.charge.ch1')).toHaveTextContent(/Tuition Sep 2026/);
   expect(preventScreenCaptureAsync).toHaveBeenCalled();
   fireEvent.press(await screen.findByTestId('fees.claim.77'));

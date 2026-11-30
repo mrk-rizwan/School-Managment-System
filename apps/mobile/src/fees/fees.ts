@@ -83,3 +83,8 @@ export function receiptText(receipt: MyReceiptDto, schoolName: string): string {
     ...(receipt.voidedAt !== null ? ['', 'This receipt was voided.'] : []),
   ].join('\n');
 }
+
+/** Overdue: an open charge with something owed whose due date has passed. */
+export function isOverdue(dues: MyDuesDto, today: string): boolean {
+  return dues.charges.some((c) => c.status === 'open' && c.outstanding > 0 && c.dueOn < today);
+}

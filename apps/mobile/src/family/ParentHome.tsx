@@ -1,10 +1,10 @@
 import { formatRupees, todayInSchool } from '@asms/shared';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
-import type { MyChildDto, MyDuesDto, StudentAttendanceDto } from '../api/contracts';
+import type { MyChildDto, StudentAttendanceDto } from '../api/contracts';
 import { sectionTitle } from '../classes/my-classes';
 import { useCachedQuery } from '../db/use-cached-query';
-import { duesRead } from '../fees/fees';
+import { duesRead, isOverdue } from '../fees/fees';
 import { monthToDate } from '../platform/dates';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -25,11 +25,6 @@ const TODAY_TONE: Record<string, Tone> = {
   on_leave: 'neutral',
   partial: 'warning',
 };
-
-/** Overdue: an open charge whose due date has passed. */
-export function isOverdue(dues: MyDuesDto, today: string): boolean {
-  return dues.charges.some((c) => c.status === 'open' && c.outstanding > 0 && c.dueOn < today);
-}
 
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/);

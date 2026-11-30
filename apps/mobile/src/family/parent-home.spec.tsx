@@ -5,7 +5,8 @@ import { queryClient } from '../api/query-client';
 import { resetDevice } from '../test/fake-api';
 import { guardianMe, studentAttendance, TODAY } from '../test/fixtures';
 import { eventually, renderSignedIn, setOnline } from '../test/screen';
-import { initials, isOverdue, ParentHome, StudentHomeCard } from './ParentHome';
+import { isOverdue } from '../fees/fees';
+import { initials, ParentHome, StudentHomeCard } from './ParentHome';
 
 // G3 (asms-polaris-ui mobile-app.md, parent-app.png): the parent's Home — a card per child with
 // today's attendance, this month and the fees owed, from the same cached reads as the child's screens.
