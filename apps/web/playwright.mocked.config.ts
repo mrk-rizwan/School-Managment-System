@@ -4,7 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // no API process is started (the `*-real.spec.ts` files need one and are left out). Its own port,
 // so it never collides with a dev server on 3000. Run with
 // `pnpm exec playwright test -c playwright.mocked.config.ts --workers 1 [spec…]`.
-const port = 3100;
+// E2E_PORT when 3100 is taken by something else on the machine.
+const port = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
   testDir: './e2e',

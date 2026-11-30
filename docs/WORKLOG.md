@@ -188,7 +188,7 @@ done before slice 0 are not counted.
   concessions and corrections) and three low; all fixed in `c456fff`. Mobile jest 718/718.
 - **Left in G3:** see it on a device — CI's mobile job after the owner pushes (the local build is
   blocked, above) — and fix what the screenshots show; the Register's per-row P/A/L/O control
-  (the mockup) instead of tap-to-cycle is a behaviour change, **owner to decide**.
+  (the mockup) instead of tap-to-cycle: **owner, 2026-11-30: keep the tap chip.**
 
 ## 2026-11-03 — G1 and G2 built and verified (Opus 5.5)
 
