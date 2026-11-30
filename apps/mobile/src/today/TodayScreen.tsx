@@ -44,6 +44,25 @@ export function summaryRead(today: string, page: number) {
 
 type Page<T> = { data: T[]; page: number; limit: number; total: number };
 
+/**
+ * Today's registers not yet recorded, one cached read: Today and the Home "Today" card share its
+ * key. Its total is the server's count of every expected register still missing — the summary
+ * cannot give that, as a section has no summary row until its first mark.
+ */
+export function unrecordedRead(today: string, page: number) {
+  return {
+    key: queryKeys.unrecorded(today, page),
+    path: '/api/v1/attendance-registers',
+    params: { date: today, recorded: 'false', limit: UNRECORDED_LIMIT, page },
+    fetch: () =>
+      unwrapWithDate<Page<SectionDayDto>>(
+        api.GET('/api/v1/attendance-registers', {
+          params: { query: { date: today, recorded: false, limit: UNRECORDED_LIMIT, page } },
+        }),
+      ),
+  };
+}
+
 export function TodayScreen() {
   const router = useRouter();
   const online = useOnline();
@@ -55,16 +74,12 @@ export function TodayScreen() {
   const [coverRow, setCoverRow] = useState<SectionDayDto | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const unrecorded = useCachedQuery<Page<SectionDayDto>>(
-    queryKeys.unrecorded(today, page),
-    '/api/v1/attendance-registers',
-    { date: today, recorded: 'false', limit: UNRECORDED_LIMIT, page },
-    () =>
-      unwrapWithDate(
-        api.GET('/api/v1/attendance-registers', {
-          params: { query: { date: today, recorded: false, limit: UNRECORDED_LIMIT, page } },
-        }),
-      ),
+  const unrecordedQuery = unrecordedRead(today, page);
+  const unrecorded = useCachedQuery(
+    unrecordedQuery.key,
+    unrecordedQuery.path,
+    unrecordedQuery.params,
+    unrecordedQuery.fetch,
     // Live on the server: always refetched on open.
     { staleTime: 0 },
   );

@@ -13,12 +13,21 @@ import { APPROVAL_QUEUES, fetchApprovals } from './approvals';
 // principal's Home): each queue that has something waiting, with its count; a tap opens
 // Approvals. The same read as the tab (its key), online only like the tab: nothing is cached.
 
-/** The queues with something waiting, in the Approvals tab's order. */
-export function waitingQueues(data: ApprovalsDto): { title: string; count: number }[] {
-  return APPROVAL_QUEUES.flatMap(({ key, title }) => {
+/** Queues /me/approvals sends that the phone does not decide: counted here, decided on the web. */
+const WEB_QUEUES = [
+  { key: 'concessions', title: 'Concessions' },
+  { key: 'corrections', title: 'Mark corrections' },
+] as const satisfies readonly { key: keyof ApprovalsDto; title: string }[];
+
+export type Waiting = { title: string; count: number; web: boolean };
+
+/** The queues with something waiting: the Approvals tab's, in its order, then the web-only ones. */
+export function waitingQueues(data: ApprovalsDto): Waiting[] {
+  const of = (web: boolean) => ({ key, title }: { key: keyof ApprovalsDto; title: string }) => {
     const count = data[key]?.count ?? 0;
-    return count > 0 ? [{ title, count }] : [];
-  });
+    return count > 0 ? [{ title, count, web }] : [];
+  };
+  return [...APPROVAL_QUEUES.flatMap(of(false)), ...WEB_QUEUES.flatMap(of(true))];
 }
 
 export function ApprovalsTodoCard() {
@@ -46,8 +55,9 @@ export function ApprovalsTodoCard() {
           <ListRow
             key={q.title}
             title={q.title}
+            detail={q.web ? 'Decide on the web console' : null}
             value={String(q.count)}
-            onPress={() => router.push('/approvals')}
+            onPress={q.web ? undefined : () => router.push('/approvals')}
             testID={`home.todo.${q.title}`}
           />
         ))

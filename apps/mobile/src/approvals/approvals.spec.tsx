@@ -359,3 +359,15 @@ test('the chip row: All, then one chip per queue with its count; a chip shows th
   fireEvent.press(screen.getByTestId('approvals.filter.all'));
   expect(screen.getByTestId('approvals.claims')).toBeTruthy();
 });
+
+test('a chosen queue that drops out of the answer falls back to All (audit)', async () => {
+  let body: ApprovalsDto = ALL;
+  await renderSignedIn(<ApprovalsScreen secure />, principal(), { [APPROVALS]: () => ({ status: 200, body }) });
+  fireEvent.press(await screen.findByTestId('approvals.filter.expenses'));
+  expect(screen.queryByTestId('approvals.claims')).toBeNull();
+  // The expense key is revoked meanwhile: the next answer has no expenses section.
+  body = { claims: ALL.claims, handovers: ALL.handovers, leave: ALL.leave };
+  await queryClient.invalidateQueries({ queryKey: ['me', 'approvals'] });
+  await eventually(() => expect(screen.getByTestId('approvals.claims')).toBeTruthy());
+  expect(screen.getByTestId('approvals.filter.all')).toBeSelected();
+});

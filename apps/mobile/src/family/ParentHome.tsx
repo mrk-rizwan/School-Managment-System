@@ -9,6 +9,7 @@ import { monthToDate } from '../platform/dates';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
+import { AsOf } from '../ui/states';
 import { colors, fontSize, space, tones, type Tone } from '../ui/theme';
 import { familyRead, type FamilySource } from './source';
 import { todayLine } from './ChildrenScreen';
@@ -31,7 +32,7 @@ export function initials(name: string): string {
   return ((words[0]?.[0] ?? '') + (words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : '')).toUpperCase();
 }
 
-/** This month to date and today's status: the month view's cached read (its key). */
+/** This month to date and today's status: the Children card's cached read (the same key). */
 function useTodayAttendance(source: FamilySource) {
   const today = todayInSchool();
   const read = familyRead(source, 'attendance', monthToDate(today));
@@ -87,6 +88,8 @@ function ChildHomeCard({ child }: { child: MyChildDto }) {
           </Text>
         </View>
       </View>
+      {/* The fees copy's time: offline, an Overdue may already be paid at the office. */}
+      {duesQuery.data ? <AsOf serverTime={duesQuery.data.serverTime} isDevice={duesQuery.data.serverTimeIsDevice} /> : null}
       <View style={styles.actions}>
         <View style={styles.action}>
           <Button

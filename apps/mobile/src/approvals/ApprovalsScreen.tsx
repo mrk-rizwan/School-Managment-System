@@ -82,9 +82,11 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
   const [message, setMessage] = useState<string | null>(null);
   // The chip row (asms-polaris-ui mobile-app.md): every queue, or one.
   const [only, setOnly] = useState<ApprovalQueue | 'all'>('all');
-  const show = (queue: ApprovalQueue) => only === 'all' || only === queue;
   const router = useRouter();
   const approvals = useQuery({ queryKey: queryKeys.approvals, queryFn: fetchApprovals, enabled: online });
+  // A queue that drops out of the answer (a key revoked meanwhile) falls back to All.
+  const chosen = only !== 'all' && approvals.data?.[only] ? only : 'all';
+  const show = (queue: ApprovalQueue) => chosen === 'all' || chosen === queue;
 
   const refresh = () => void client.invalidateQueries({ queryKey: queryKeys.approvals });
   const settled = (text: string) => {
@@ -132,7 +134,7 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
                 return queue ? [{ key: q.key, label: `${q.title} (${queue.count})` }] : [];
               }),
             ]}
-            selected={only}
+            selected={chosen}
             onSelect={setOnly}
             testID="approvals.filter"
           />
