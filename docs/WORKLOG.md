@@ -182,9 +182,13 @@ done before slice 0 are not counted.
   owner's other machine. Left behind: a junction `C:\asms` (remove with `rmdir C:\asms`; it
   holds no files) and `%LOCALAPPDATA%\Android\Sdk\ndk\27.1.12297006.partial` (a broken earlier
   download, safe to delete).
-- **Left in G3:** screenshots against `parent-app.png` and the fixes they show; the Approvals
-  filter chips; the Register's per-row P/A/L/O control (a behaviour change — owner to decide);
-  the Fees screen polish.
+- **2026-11-30:** Approvals filter chips (`2fc4115`), the Fees dues card (`a750bd4`). A
+  `code-auditor` pass over G3 found one high (the Home Today card summed the summary, which has
+  no row for an unmarked section: "3 of 3" with 17 missing), one medium ("All caught up" ignored
+  concessions and corrections) and three low; all fixed in `c456fff`. Mobile jest 718/718.
+- **Left in G3:** see it on a device — CI's mobile job after the owner pushes (the local build is
+  blocked, above) — and fix what the screenshots show; the Register's per-row P/A/L/O control
+  (the mockup) instead of tap-to-cycle is a behaviour change, **owner to decide**.
 
 ## 2026-11-03 — G1 and G2 built and verified (Opus 5.5)
 
