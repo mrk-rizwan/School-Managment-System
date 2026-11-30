@@ -102,3 +102,16 @@ export const disputeChange = (d: Pick<AttendanceDisputeDto, 'markStatus' | 'requ
   `${ATTENDANCE_STATUS_LABELS[d.markStatus]} → ${ATTENDANCE_STATUS_LABELS[d.requestedStatus]}`;
 export const disputeLine = (d: AttendanceDisputeDto): string =>
   `${disputeChange(d)}${d.markSource === 'device' ? ' · marked by the device' : ''}`;
+
+/** The queues in the Approvals tab's order, with their titles (the tab and Home's To do card). */
+export const APPROVAL_QUEUES = [
+  { key: 'claims', title: 'Deposit slips' },
+  { key: 'handovers', title: 'Cash handovers' },
+  { key: 'expenses', title: 'Expenses' },
+  { key: 'results', title: 'Result sheets' },
+  { key: 'documents', title: 'Documents' },
+  { key: 'disputes', title: 'Attendance disputes' },
+  { key: 'leave', title: 'Staff leave' },
+] as const satisfies readonly { key: keyof ApprovalsDto; title: string }[];
+
+export type ApprovalQueue = (typeof APPROVAL_QUEUES)[number]['key'];

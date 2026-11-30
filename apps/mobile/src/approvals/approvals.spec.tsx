@@ -343,3 +343,19 @@ test('decisionFailure and confirmedMessage', () => {
   expect(confirmedMessage(5000, 5000)).toBe('Handover confirmed.');
   expect(confirmedMessage(5000, 5100)).toBe('Handover confirmed, Rs 100 over.');
 });
+
+test('the chip row: All, then one chip per queue with its count; a chip shows that queue alone', async () => {
+  await renderSignedIn(<ApprovalsScreen secure />, principal(), { [APPROVALS]: () => ({ status: 200, body: ALL }) });
+  expect(await screen.findByTestId('approvals.filter.claims')).toHaveTextContent('Deposit slips (1)');
+  expect(screen.getByTestId('approvals.filter.all')).toBeSelected();
+  expect(screen.getByTestId('approvals.claims')).toBeTruthy();
+  fireEvent.press(screen.getByTestId('approvals.filter.expenses'));
+  expect(screen.getByTestId('approvals.filter.expenses')).toBeSelected();
+  expect(screen.getByTestId('approvals.expenses')).toBeTruthy();
+  expect(screen.queryByTestId('approvals.claims')).toBeNull();
+  expect(screen.queryByTestId('approvals.leave')).toBeNull();
+  // A queue the user does not hold has no chip.
+  expect(screen.queryByTestId('approvals.filter.results')).toBeNull();
+  fireEvent.press(screen.getByTestId('approvals.filter.all'));
+  expect(screen.getByTestId('approvals.claims')).toBeTruthy();
+});

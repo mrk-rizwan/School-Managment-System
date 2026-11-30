@@ -26,10 +26,13 @@ import { ModalSheet } from '../ui/ModalSheet';
 import { ReasonSheet } from '../ui/ReasonSheet';
 import { Screen } from '../ui/Screen';
 import { SegmentedPicker } from '../ui/SegmentedPicker';
+import { FilterChips } from '../ui/FilterChips';
 import { Sheet } from '../ui/Sheet';
 import { EmptyState, ErrorState, LoadingState } from '../ui/states';
 import { colors, fontSize, space } from '../ui/theme';
 import {
+  APPROVAL_QUEUES,
+  type ApprovalQueue,
   claimLine,
   claimTitle,
   confirmedMessage,
@@ -77,6 +80,9 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
   const { me } = useSession();
   const [open, setOpen] = useState<Open | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // The chip row (asms-polaris-ui mobile-app.md): every queue, or one.
+  const [only, setOnly] = useState<ApprovalQueue | 'all'>('all');
+  const show = (queue: ApprovalQueue) => only === 'all' || only === queue;
   const router = useRouter();
   const approvals = useQuery({ queryKey: queryKeys.approvals, queryFn: fetchApprovals, enabled: online });
 
@@ -118,7 +124,19 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
         <EmptyState title="Nothing for you to approve" />
       ) : (
         <>
-          {data.claims ? (
+          <FilterChips
+            chips={[
+              { key: 'all' as const, label: 'All' },
+              ...APPROVAL_QUEUES.flatMap((q) => {
+                const queue = data[q.key];
+                return queue ? [{ key: q.key, label: `${q.title} (${queue.count})` }] : [];
+              }),
+            ]}
+            selected={only}
+            onSelect={setOnly}
+            testID="approvals.filter"
+          />
+          {show('claims') && data.claims ? (
             <Section title="Deposit slips" count={data.claims.count} testID="approvals.claims" empty="No deposit slips are waiting.">
               {data.claims.items.map((c) => (
                 <ListRow
@@ -132,7 +150,7 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
               ))}
             </Section>
           ) : null}
-          {data.handovers ? (
+          {show('handovers') && data.handovers ? (
             <Section title="Cash handovers" count={data.handovers.count} testID="approvals.handovers" empty="No cash is waiting to be counted.">
               {data.handovers.items.map((h) => (
                 <ListRow
@@ -145,7 +163,7 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
               ))}
             </Section>
           ) : null}
-          {data.expenses ? (
+          {show('expenses') && data.expenses ? (
             <Section title="Expenses" count={data.expenses.count} testID="approvals.expenses" empty="No expenses are waiting for approval.">
               {data.expenses.items.map((e) => (
                 <ListRow
@@ -158,7 +176,7 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
               ))}
             </Section>
           ) : null}
-          {data.results ? (
+          {show('results') && data.results ? (
             <Section title="Result sheets" count={data.results.count} testID="approvals.results" empty="No result sheets are waiting.">
               {data.results.items.map((r) => (
                 <ListRow
@@ -172,7 +190,7 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
               ))}
             </Section>
           ) : null}
-          {data.documents ? (
+          {show('documents') && data.documents ? (
             <Section title="Documents" count={data.documents.count} testID="approvals.documents" empty="No documents are waiting to be checked.">
               {data.documents.items.map((d) => (
                 <ListRow
@@ -187,7 +205,7 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
             </Section>
           ) : null}
           {/* Phase 5 slice 44 (R347): staff attendance disputes; one's own is never decided here. */}
-          {data.disputes ? (
+          {show('disputes') && data.disputes ? (
             <Section title="Attendance disputes" count={data.disputes.count} testID="approvals.disputes" empty="No attendance disputes are waiting.">
               {data.disputes.items.map((d) => (
                 <ListRow
@@ -201,7 +219,7 @@ export function ApprovalsScreen({ secure }: { secure: boolean }) {
               ))}
             </Section>
           ) : null}
-          {data.leave ? (
+          {show('leave') && data.leave ? (
             <Section title="Staff leave" count={data.leave.count} testID="approvals.leave" empty="No leave requests are waiting.">
               {data.leave.items.map((l) => (
                 <ListRow

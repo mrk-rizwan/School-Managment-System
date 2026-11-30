@@ -7,25 +7,15 @@ import { useOnline } from '../net/connectivity';
 import { ListRow } from '../ui/ListRow';
 import { Sheet } from '../ui/Sheet';
 import { colors, fontSize } from '../ui/theme';
-import { fetchApprovals } from './approvals';
+import { APPROVAL_QUEUES, fetchApprovals } from './approvals';
 
 // Home's "To do" card for whoever has the Approvals tab (asms-polaris-ui mobile-app.md, the
 // principal's Home): each queue that has something waiting, with its count; a tap opens
 // Approvals. The same read as the tab (its key), online only like the tab: nothing is cached.
 
-const QUEUES: { key: keyof ApprovalsDto; title: string }[] = [
-  { key: 'claims', title: 'Deposit slips' },
-  { key: 'handovers', title: 'Cash handovers' },
-  { key: 'expenses', title: 'Expenses' },
-  { key: 'results', title: 'Result sheets' },
-  { key: 'documents', title: 'Documents' },
-  { key: 'disputes', title: 'Attendance disputes' },
-  { key: 'leave', title: 'Staff leave' },
-];
-
 /** The queues with something waiting, in the Approvals tab's order. */
 export function waitingQueues(data: ApprovalsDto): { title: string; count: number }[] {
-  return QUEUES.flatMap(({ key, title }) => {
+  return APPROVAL_QUEUES.flatMap(({ key, title }) => {
     const count = data[key]?.count ?? 0;
     return count > 0 ? [{ title, count }] : [];
   });
