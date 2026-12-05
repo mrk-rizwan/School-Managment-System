@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Logger,
   Post,
   Query,
   Req,
@@ -13,9 +14,10 @@ import {
 import { ApiBody, ApiConsumes, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import type { Readable } from 'node:stream';
-import { Capability } from '@asms/shared';
+import { Capability, ErrorCode } from '@asms/shared';
 import { RequireCapability } from '../../common/auth/route-access';
 import { CurrentSchoolSession, type SchoolSessionContext } from '../../common/auth/school-session';
+import { failureLog } from '../../common/errors/failure-log';
 import { ApiIdParam, IdParam } from '../../common/ids';
 import { ApiErrors } from '../../common/openapi';
 import { ApiPaginated, type Page } from '../../common/pagination';
@@ -54,7 +56,37 @@ export function sendAttachment(
     length: file.sizeBytes,
     disposition: `${disposition}; filename="${file.filename}"`,
   };
-  return Buffer.isBuffer(body) ? new StreamableFile(body, options) : new StreamableFile(body, options);
+  if (Buffer.isBuffer(body)) return new StreamableFile(body, options);
+  const streamed = new StreamableFile(body, options);
+  streamed.setErrorHandler((err) => onStreamError(err, res));
+  return streamed;
+}
+
+const streamLogger = new Logger('sendAttachment');
+
+/**
+ * A storage error while the body streams. Nest's default ends the response normally once the
+ * headers are out, so the client keeps a short file it takes for whole. Instead: before any
+ * byte, the one error envelope; after, the connection is dropped, which every client reports as
+ * an incomplete download.
+ */
+export function onStreamError(err: Error, res: Response): void {
+  streamLogger.error(failureLog(err), 'stored content failed mid-stream');
+  if (res.destroyed) return;
+  if (res.headersSent) {
+    res.destroy();
+    return;
+  }
+  res.removeHeader('Content-Disposition');
+  res.removeHeader('Content-Length');
+  res.status(500).json({
+    error: {
+      code: ErrorCode.INTERNAL_ERROR,
+      message: 'Something went wrong.',
+      details: null,
+      requestId: typeof res.req.id === 'string' ? res.req.id : '',
+    },
+  });
 }
 
 const attachment = (res: Response, content: DocumentContent): StreamableFile =>

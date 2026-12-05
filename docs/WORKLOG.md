@@ -157,10 +157,49 @@ done before slice 0 are not counted.
    link); a guardian whose children have all left (part of 11); CNIC correction after a login
    exists; numeric reset code vs emailed link; email every principal when the principal role is
    added or removed.
-6. Small leftovers, not defects (also listed under "What Phase 2 inherits"): S3 mid-stream
-   truncation, no bucket reconcile, pg "already executing a query" warnings; and grant-screen guidance on
-   delegating `class.manage` + `staff.create` + `user.account.manage` together is not written yet.
+6. Small leftovers, not defects (also listed under "What Phase 2 inherits"). **Closed 2026-12-05**
+   (entry below): S3 mid-stream truncation fixed; the bucket reconcile is unnecessary by design;
+   the grant-screen guidance is written; the pg "already executing a query" warning is Prisma's own
+   (cause confirmed in the entry; do not move to pg 9 until Prisma fixes it).
 7. Product owner, optional: sample seed data (presentation slide 23).
+
+---
+
+## 2026-12-05 — Leftovers closed; the rest of each role's Home (Opus 5.5)
+
+The owner asked for everything left that does not need them. Owner items unchanged: the push
+(origin/master is still `db73af9`; local was 35 ahead before this commit), G5's accounts, G6's
+decisions (items 4 and 5), the server, domain, Resend and backups.
+- **Maestro flows checked statically against G3:** every testID the 22 flows use exists, and no
+  text they wait for was removed. The device run is still CI's, after the push.
+- **S3 mid-stream truncation (leftover 6):** `sendAttachment` now sets the `StreamableFile` error
+  handler: before any byte the one error envelope (500 `INTERNAL_ERROR`), after it the connection
+  is destroyed, so a client sees an incomplete download instead of a short file that looks
+  whole; the failure is logged (Nest's default logged nothing and ended the response normally).
+  `src/modules/documents/stream-error.spec.ts` fails without the handler.
+- **Bucket reconcile (leftover 6): not built, unnecessary by design.** Since slice 6 the staged
+  row is written before the object, a consumed row is never deleted, and the sweep deletes the
+  object before its row, so every stored object has a `staged_uploads` row (thumbnails derive
+  from their object's key). An object without a row cannot arise through the application.
+- **pg "client already executing a query" (leftover 6): cause confirmed, not ours.**
+  `--trace-deprecation` on `test/events/events.e2e-spec.ts` puts it inside Prisma 7.10's query
+  interpreter: within one interactive transaction it loads a query's relation nodes in parallel
+  (`query-interpreter.ts` `Array.map` → `interpretNode` → `PgTransaction.queryRaw`). No
+  `Promise.all` exists in `src`. pg 8 queues the statements on the one client, so the results are
+  correct; pg 9 removes the queue. `pg` is pinned at 8.23.1: **do not move to pg 9 until Prisma's
+  adapter serialises these** (check the Prisma release notes when upgrading either).
+- **Grant-screen guidance (leftover 6):** the grant dialog explains that "Manage classes"
+  assigns teachers to any section, and warns when a grant completes "Manage classes" + "Add staff"
+  + "Manage user accounts" (whole-school reach). Two mocked e2e tests; permissions spec 26/26
+  serially (parallel runs on this machine time out on first compiles, a different test each run).
+- **G3, the brief's remaining Home cards** (mobile-app.md "Home per role"): **Money** (finance
+  report holders: collected today on the received basis, cash still with collectors; online
+  only, nothing cached; the month's outstanding stays on the web, which chooses the year),
+  **Coming up** (approvals holders: next three published events, soonest first, read-only),
+  **Notices** (everyone: the newest three from the Inbox tab's own cached read, titles only, no
+  "via child" chip), and **Homework** and **Results** buttons on the student's card. Spec
+  `src/inbox/home-cards.spec.tsx`. Not changed: the register footer already shows the counts line
+  above "Save register" (the brief's "· 31 present" label would be a look change; ask first).
 
 ---
 

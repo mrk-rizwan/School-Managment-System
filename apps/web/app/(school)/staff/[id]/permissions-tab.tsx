@@ -338,6 +338,7 @@ function AddDeltaDialog({
   const widensScope =
     effect === 'grant' &&
     effective.some((line) => line.capability === capability && line.scope === 'assigned_sections');
+  const delegation = effect === 'grant' && capability !== '' ? delegationNote(capability, effective) : null;
 
   return (
     <ConfirmWithReasonDialog
@@ -411,6 +412,11 @@ function AddDeltaDialog({
           </AlertDescription>
         </Alert>
       )}
+      {delegation && (
+        <Alert>
+          <AlertDescription>{delegation}</AlertDescription>
+        </Alert>
+      )}
       {shownError && (
         <Alert variant="destructive">
           <AlertDescription>{accessErrorMessage(shownError)}</AlertDescription>
@@ -418,6 +424,26 @@ function AddDeltaDialog({
       )}
     </ConfirmWithReasonDialog>
   );
+}
+
+/** Together these three reach every section: make a staff record, give it a login, assign it. */
+const SECTION_REACH: readonly Capability[] = ['class.manage', 'staff.create', 'user.account.manage'];
+
+/**
+ * Guidance on delegating section reach (Phase 2 security review): row scope comes from
+ * assignments, so whoever may assign teachers decides who sees which section.
+ */
+export function delegationNote(capability: Capability, effective: EffectiveCapabilityDto[]): string | null {
+  if (!SECTION_REACH.includes(capability)) return null;
+  const after = new Set<Capability>([...effective.map((line) => line.capability), capability]);
+  if (SECTION_REACH.every((c) => after.has(c))) {
+    const names = SECTION_REACH.map((c) => `“${CAPABILITY_LABELS[c]}”`).join(', ');
+    return `With this grant they hold ${names} together: they can create a staff record, give it a login and assign it to any section, so they reach every section’s pupils. Grant all three only to someone you would trust with the whole school.`;
+  }
+  if (capability === 'class.manage') {
+    return 'Managing classes includes assigning teachers, to any section and including other holders of this capability. Teachers see the sections they are assigned to.';
+  }
+  return null;
 }
 
 // ---- End a grant or revoke (§4.2) ----

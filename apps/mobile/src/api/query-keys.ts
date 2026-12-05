@@ -61,6 +61,12 @@ export const queryKeys = {
   delivery: (id: string) => ['announcements', 'one', id, 'delivery'] as const,
   classes: (page: number) => ['classes', page] as const,
 
+  /** G3: Home's Money card (online only, never cached on the phone). */
+  moneyCollected: (date: string) => ['finance-reports', 'collections', date] as const,
+  moneyCash: (date: string) => ['finance-reports', 'daily-cash', date] as const,
+  /** G3: Home's Coming up card, the school's next published events (online only). */
+  comingUp: (from: string) => ['events', 'coming-up', from] as const,
+
   // Phase 3 slice 27: the Approvals tab (online only, never cached on the phone).
   approvals: ['me', 'approvals'] as const,
   /** Phase 5 slice 44: the staff member's own attendance disputes (online only, never cached). */

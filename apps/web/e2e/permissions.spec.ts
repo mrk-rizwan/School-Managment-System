@@ -1,4 +1,4 @@
-import { Capability, SYSTEM_ROLE_DEFAULTS } from '@asms/shared';
+import { Capability, SYSTEM_ROLE_DEFAULTS, capabilityGroupOf } from '@asms/shared';
 import { expect as baseExpect, test, type Page, type Request } from '@playwright/test';
 import type { ApiErrorEnvelope } from '../lib/api/errors';
 import type { MeDto } from '../lib/api/school-contract';
@@ -812,6 +812,54 @@ test('permissions: granting a key held for assigned sections warns it becomes sc
   await dialog.getByLabel('Change').selectOption('grant');
   await dialog.getByLabel('Capability').selectOption(Capability.PAYMENT_VOID);
   await expect(warning).toHaveCount(0);
+});
+
+test('permissions: granting class management, and completing the section-reach trio, explains the reach', async ({ page }) => {
+  const scope = (capability: Capability) => ({
+    capability,
+    group: capabilityGroupOf(capability),
+    scope: 'all' as const,
+    sources: [{ kind: 'system_role' as const, systemRole: 'office_staff' as const, customRoleId: null, customRoleName: null, grantId: null }],
+  });
+  await mockApi(page, {
+    me: PRINCIPAL_ME,
+    staff: [staffRow('st1', 'Bilal Accountant')],
+    permissions: { ...officePermissions([]), effective: [scope(Capability.STAFF_CREATE)] },
+  });
+  await page.goto('/staff/st1');
+  await page.getByRole('tab', { name: 'Permissions' }).click();
+  await page.getByRole('button', { name: 'Grant or revoke' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Capability').selectOption(Capability.CLASS_MANAGE);
+  await expect(dialog.getByText(/including other holders of this capability/)).toBeVisible();
+  await dialog.getByLabel('Capability').selectOption(Capability.PAYMENT_VOID);
+  await expect(dialog.getByText(/including other holders/)).toHaveCount(0);
+  await dialog.getByLabel('Change').selectOption('revoke');
+  await dialog.getByLabel('Capability').selectOption(Capability.CLASS_MANAGE);
+  await expect(dialog.getByText(/including other holders/)).toHaveCount(0);
+});
+
+test('permissions: the grant that completes class, staff and login management warns of whole-school reach', async ({ page }) => {
+  const held = (capability: Capability) => ({
+    capability,
+    group: capabilityGroupOf(capability),
+    scope: 'all' as const,
+    sources: [{ kind: 'system_role' as const, systemRole: 'office_staff' as const, customRoleId: null, customRoleName: null, grantId: null }],
+  });
+  await mockApi(page, {
+    me: PRINCIPAL_ME,
+    staff: [staffRow('st1', 'Bilal Accountant')],
+    permissions: {
+      ...officePermissions([]),
+      effective: [held(Capability.STAFF_CREATE), held(Capability.USER_ACCOUNT_MANAGE)],
+    },
+  });
+  await page.goto('/staff/st1');
+  await page.getByRole('tab', { name: 'Permissions' }).click();
+  await page.getByRole('button', { name: 'Grant or revoke' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Capability').selectOption(Capability.CLASS_MANAGE);
+  await expect(dialog.getByText(/reach every section’s pupils/)).toBeVisible();
 });
 
 test('custom-role-only staff: the login card names the custom role', async ({ page }) => {

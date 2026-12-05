@@ -665,6 +665,7 @@ test('no announce or inbox source uses the word "read" (R150, plan §0.13)', () 
     'inbox/inbox-model.ts',
     'inbox/InboxScreen.tsx',
     'inbox/InboxItemScreen.tsx',
+    'inbox/NoticesCard.tsx',
     'app/(tabs)/inbox/index.tsx',
     'app/(tabs)/inbox/[id].tsx',
   ]) {

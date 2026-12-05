@@ -146,6 +146,15 @@ export function StudentHomeCard() {
           <Button label="Timetable" variant="secondary" onPress={() => router.push('/student/timetable')} testID="home.student.timetable" />
         </View>
       </View>
+      {/* The brief's student Home: homework (the diary) and results, one tap each. */}
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button label="Homework" variant="secondary" onPress={() => router.push('/student/diary')} testID="home.student.diary" />
+        </View>
+        <View style={styles.action}>
+          <Button label="Results" variant="secondary" onPress={() => router.push('/student/results')} testID="home.student.results" />
+        </View>
+      </View>
     </Sheet>
   );
 }

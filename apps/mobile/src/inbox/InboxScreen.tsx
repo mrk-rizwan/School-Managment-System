@@ -22,17 +22,14 @@ import { CATEGORY_CHIPS, INBOX_LIMIT, sentLabel, viaLabel } from './inbox-model'
 type Page<T> = { data: T[]; page: number; limit: number; total: number };
 type Category = (typeof CATEGORY_CHIPS)[number]['value'];
 
-export function InboxScreen({ secure }: { secure: boolean }) {
-  const router = useRouter();
-  const online = useOnline();
-  const [category, setCategory] = useState<Category>('all');
-  const [page, setPage] = useState(1);
-  const query = useCachedQuery<Page<InboxItemDto>>(
-    queryKeys.inbox(category, page),
-    '/api/v1/me/inbox',
-    { limit: INBOX_LIMIT, page, category: category === 'all' ? undefined : category },
-    () =>
-      unwrapWithDate(
+/** One page of the inbox, one cached request: the Inbox tab and Home's Notices card share its key. */
+export function inboxPage(category: Category, page: number) {
+  return {
+    key: queryKeys.inbox(category, page),
+    path: '/api/v1/me/inbox',
+    params: { limit: INBOX_LIMIT, page, category: category === 'all' ? undefined : category },
+    fetch: () =>
+      unwrapWithDate<Page<InboxItemDto>>(
         api.GET('/api/v1/me/inbox', {
           params: {
             query: {
@@ -43,7 +40,16 @@ export function InboxScreen({ secure }: { secure: boolean }) {
           },
         }),
       ),
-  );
+  };
+}
+
+export function InboxScreen({ secure }: { secure: boolean }) {
+  const router = useRouter();
+  const online = useOnline();
+  const [category, setCategory] = useState<Category>('all');
+  const [page, setPage] = useState(1);
+  const source = inboxPage(category, page);
+  const query = useCachedQuery(source.key, source.path, source.params, source.fetch);
   const cached = query.data;
 
   const header = (
