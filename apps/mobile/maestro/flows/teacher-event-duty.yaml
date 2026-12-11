@@ -14,9 +14,10 @@ appId: pk.asms.app.dev
       IDENTITY: ${MAESTRO_TEACHER_CNIC}
 - tapOn:
     id: 'tabs.classes'
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: 'classes.events'
+    direction: DOWN
     timeout: 20000
 - tapOn:
     id: 'classes.events'

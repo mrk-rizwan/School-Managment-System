@@ -176,6 +176,19 @@ done before slice 0 are not counted.
   November and December charges were generated through the principal's own `generate-month`
   route (60 each), because the nightly job had not run since October. The other local demo
   schools (2-6) are partial fills; school 1 is terminated.
+- **CI run 48792333183 (`ece6268`): red, test-only causes, fixed.**
+  - API: 2 of 3,142 failed in `test/fees/charges.e2e-spec.ts`, both clock-dependent. Today
+    passed their fixed December dates. R184's campaign job now runs with a fixed clock
+    (`runner.messaging(..., karachi('2026-12-01'))`). R183 ends the concession with `Date` alone
+    faked to 2026-11-15, because ending stamps the system time, and a month already begun keeps
+    an ended concession. The file passes 14/14 locally.
+  - **Remaining date risk:** the fee tests' world is the fixed 2026-27 year, so expect more
+    clock failures from April 2027.
+  - Maestro: `parent-receipt` failed on "Verified". G3's taller dues card pushed the deposit slips
+    below the fold on the 320×640 emulator, so the flow now scrolls to it. `principal-approvals`
+    (below the new filter chips) and `teacher-event-duty` (`classes.events`) now scroll to their
+    first row instead of waiting for it. Those four later flows had not run since G3; the next CI
+    run is their first.
 
 ---
 

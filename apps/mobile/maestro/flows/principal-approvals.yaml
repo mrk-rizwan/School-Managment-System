@@ -15,9 +15,11 @@ appId: pk.asms.app.dev
 # Approvals is the principal's second tab since slice 27 (Inbox moved under More).
 - tapOn:
     id: 'tabs.approvals'
-- extendedWaitUntil:
-    visible:
+# Below the G3 filter chips; scrolls only if the row is not already on screen.
+- scrollUntilVisible:
+    element:
       id: 'approvals.claim.${CLAIM_ID}'
+    direction: DOWN
     timeout: 30000
 - tapOn:
     id: 'approvals.claim.${CLAIM_ID}'

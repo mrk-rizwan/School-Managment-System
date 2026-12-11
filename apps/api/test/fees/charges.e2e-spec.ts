@@ -33,6 +33,11 @@ import {
 
 const API = '/api/v1';
 const ORIGIN = new URL(process.env.APP_URL ?? 'http://localhost:3460').origin;
+/** Everything but `Date` stays real when a test fixes the clock for one request. */
+const REAL_TIMERS = [
+  'hrtime', 'nextTick', 'performance', 'queueMicrotask', 'setImmediate', 'clearImmediate',
+  'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout',
+] as const;
 
 interface ErrorBody {
   error: { code: string; details: Record<string, unknown> & { fields?: { path: string; code: string }[] } };
@@ -339,7 +344,14 @@ describe('slice 19: charges, concessions, campaigns over HTTP (e2e)', () => {
     await runMonth(app, w.school, w.year, '2026-11', karachi('2026-11-01'));
     const nov = await db().charge.findFirstOrThrow({ where: { schoolId: w.school.id, studentId: w.child.studentId, period: '2026-11', kind: 'generated' } });
     expect([nov.grossAmount, nov.concessionAmount, nov.amount]).toEqual([3000, 1500, 1500]);
-    await post(`/concessions/${concession.id}/end`, { reason: 'Back at work' }, w.principal).expect(200);
+    // Ended in mid-November. The end is stamped with the system clock, and a month already begun
+    // when it ends keeps the concession, so the clock is fixed for this one request (Date only).
+    jest.useFakeTimers({ now: karachi('2026-11-15'), doNotFake: [...REAL_TIMERS] });
+    try {
+      await post(`/concessions/${concession.id}/end`, { reason: 'Back at work' }, w.principal).expect(200);
+    } finally {
+      jest.useRealTimers();
+    }
     await runMonth(app, w.school, w.year, '2026-12', karachi('2026-12-01'));
     const dec = await db().charge.findFirstOrThrow({ where: { schoolId: w.school.id, studentId: w.child.studentId, period: '2026-12', kind: 'generated' } });
     expect(dec.concessionAmount).toBe(0);
@@ -502,7 +514,8 @@ describe('slice 19: charges, concessions, campaigns over HTTP (e2e)', () => {
     expect((await send('patch', `/charge-campaigns/${campaign.id}`, { amount: 1000 }, w.principal)).status).toBe(409);
 
     const runner = app.get(JobRunner, { strict: false });
-    expect(await runner.messaging(JOB.chargeRun, { schoolId: w.school.id.toString(), runId: run.id })).toBe('done');
+    // A fixed clock before the due date: a run after it would move the due date (R240).
+    expect(await runner.messaging(JOB.chargeRun, { schoolId: w.school.id.toString(), runId: run.id }, karachi('2026-12-01'))).toBe('done');
     const charges = await db().charge.findMany({ where: { schoolId: w.school.id, campaignId: BigInt(campaign.id) }, orderBy: { studentId: 'asc' } });
     expect(charges.map((c) => [c.studentId, c.kind, c.grossAmount, c.concessionAmount, c.amount, c.dueOn.toISOString().slice(0, 10)])).toEqual(
       [

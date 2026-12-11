@@ -14,9 +14,11 @@ appId: pk.asms.app.dev
     id: 'tabs.children'
 - tapOn:
     id: 'children.card.${STUDENT_ID}.fees'
-- extendedWaitUntil:
-    visible:
+# Since the G3 dues card the deposit slips sit below the fold on the CI emulator too.
+- scrollUntilVisible:
+    element:
       text: 'Verified'
+    direction: DOWN
     timeout: 30000
 # The receipts sit at the bottom of the Fees screen, below the fold on the CI emulator.
 - scrollUntilVisible:
