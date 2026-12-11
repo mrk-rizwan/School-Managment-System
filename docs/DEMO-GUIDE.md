@@ -89,15 +89,41 @@ Points worth saying:
 Emails the system sends, such as password resets, are captured at **http://127.0.0.1:8025** and
 never leave the laptop.
 
-## 6. Not part of this demo
+## 6. The Android app, on the laptop
 
-- **The Android app.** It is built and tested automatically, but there is no installable copy
-  for a phone yet (see below). Show the screenshots in `.claude/skills/asms-polaris-ui/mockups/`
-  if asked.
+The app runs on a virtual phone on the laptop, inside **Expo Go**, and uses the same demo school.
+First do steps 1 to 4 above.
+
+1. Open **Android Studio**, then **Device Manager**, and press Play next to **Medium_Phone**.
+   Wait until the phone shows its home screen.
+2. In a third Git Bash window, inside the project folder:
+   ```sh
+   cd apps/mobile
+   npx expo start --go --android
+   ```
+   The first time, it installs Expo Go on the virtual phone. Then it opens the app (about a
+   minute).
+3. If the phone stays on "Bundling 89%", run these in another window. They connect the phone to
+   the laptop directly, then reopen the app:
+   ```sh
+   ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
+   "$ADB" reverse tcp:8081 tcp:8081
+   "$ADB" shell am start -a android.intent.action.VIEW -d "exp://127.0.0.1:8081" host.exp.exponent
+   ```
+4. Sign in with the same school code and accounts as the website. To switch roles, use
+   **Account**, then **Sign out**.
+
+A note about push notifications appears at the bottom of the app. Push notifications do not work
+inside Expo Go; dismiss the note with its ×.
+
+The app cannot be installed on a real phone yet (see below).
+
+## 7. Not part of this demo
+
 - **Real WhatsApp and SMS sending.** No account is connected, so nothing leaves the laptop.
 - **The platform console** (how we manage all schools). It needs the owner's authenticator app.
 
-## 7. What is left before a real school can use it
+## 8. What is left before a real school can use it
 
 All the planned features (Phases 1 to 5) are built and tested. What remains is putting ASMS on a
 server, and the accounts and decisions only the owner can provide:
