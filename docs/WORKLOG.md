@@ -165,6 +165,20 @@ done before slice 0 are not counted.
 
 ---
 
+## 2026-12-11 — Pushed; demo guide for the owner's manager (Opus 5.5)
+
+- **Pushed** on the owner's instruction: origin/master `db73af9..623624b` (36 commits). CI run
+  48791198539 started on `623624b`.
+- **`docs/DEMO-GUIDE.md`** written for the manager presenting ASMS: start, sign in, demo data,
+  a 15-minute script, troubleshooting, what is left before go-live. Verified on this machine:
+  dev stack and worker start; the complete demo school is **`sth3200`** (school 7, filled
+  2026-10-28); principal, office, teacher 1 and parent 1 sign in; the main web pages answer 200.
+  November and December charges were generated through the principal's own `generate-month`
+  route (60 each), because the nightly job had not run since October. The other local demo
+  schools (2-6) are partial fills; school 1 is terminated.
+
+---
+
 ## 2026-12-05 — Leftovers closed; the rest of each role's Home (Opus 5.5)
 
 The owner asked for everything left that does not need them. Owner items unchanged: the push
