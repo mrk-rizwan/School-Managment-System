@@ -189,6 +189,17 @@ done before slice 0 are not counted.
     (below the new filter chips) and `teacher-event-duty` (`classes.events`) now scroll to their
     first row instead of waiting for it. Those four later flows had not run since G3; the next CI
     run is their first.
+- **The app runs locally in Expo Go, with no build.** On the `Medium_Phone` AVD (WHPX, Android 37)
+  it runs with `npx expo start --go --android`. The phone hung at "Bundling 89%" over the LAN
+  address; `adb reverse tcp:8081` plus opening `exp://127.0.0.1:8081` fixed it. Verified: signed
+  in as demo parent 1 on `sth3200`, and Home showed the child, Overdue, the amount owed and the
+  notices. Push notifications do not work in Expo Go. Every native module the app uses ships in
+  Expo Go. CI now also keeps its emulator APK (`e2e-apk` artifact, 7 days).
+- **`docs/RUN-ON-YOUR-PC.md`** (for the owner's manager): a from-scratch Windows setup covering the
+  tools, clone, `.env`, migrate, seed, platform console with TOTP, a demo school, the website and
+  the app. It relies on **`scripts/local-env.mjs`**, which writes `.env` from `.env.example` with
+  fresh secrets, local service passwords, a platform admin and `DEMO_DATA_ENABLED`. The script
+  never overwrites; its output passes the API's `parseEnv` and `seedAdminCredentials`.
 
 ---
 

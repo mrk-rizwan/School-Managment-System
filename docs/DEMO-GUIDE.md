@@ -3,6 +3,9 @@
 For whoever presents ASMS to a prospective school. The demo runs on the development laptop and is
 shown in a web browser. ASMS is not on a public server yet (see "What is left" below).
 
+To set ASMS up on a different PC (platform console, website and app), follow
+[RUN-ON-YOUR-PC.md](RUN-ON-YOUR-PC.md).
+
 ## 1. Start it (about 3 minutes)
 
 On the development laptop, in Git Bash, inside the project folder:
