@@ -395,6 +395,16 @@ jobs:
           # job limit. Store builds are made elsewhere and keep every ABI.
           cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
 
+      # Kept so the app can be tried on a laptop's emulator against that laptop's API (10.0.2.2 is
+      # the emulator's address for its host). Emulator only: x86_64, http, the .dev package.
+      - name: Keep the e2e APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Install Maestro
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
